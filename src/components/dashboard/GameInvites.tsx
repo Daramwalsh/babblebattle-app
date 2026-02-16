@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
-import { toast } from "sonner";
+
 
 interface GameInvite {
   id: string;
@@ -84,9 +84,8 @@ export const GameInvites = ({ userId }: { userId: string }) => {
       .eq("id", invite.id) as any);
 
     if (error) {
-      toast.error("Failed to accept invite");
+      console.error("Failed to accept invite");
     } else {
-      toast.success("Game invite accepted!");
       navigate(`/game/${invite.game_id}`);
     }
   };
@@ -98,9 +97,8 @@ export const GameInvites = ({ userId }: { userId: string }) => {
       .eq("id", invite.id);
 
     if (error) {
-      toast.error("Failed to decline invite");
+      console.error("Failed to decline invite");
     } else {
-      toast.success("Game invite declined");
       fetchInvites();
     }
   };

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "sonner";
+
 import logo from "@/assets/babble-battle-logo.png";
 
 const Index = () => {
@@ -41,10 +41,9 @@ const Index = () => {
         password: loginPassword,
       });
       if (error) throw error;
-      toast.success("Welcome back!");
       navigate("/dashboard");
     } catch (error: any) {
-      toast.error(error.message || "Failed to login");
+      console.error(error.message || "Failed to login");
     } finally {
       setIsLoading(false);
     }
@@ -65,10 +64,9 @@ const Index = () => {
         },
       });
       if (error) throw error;
-      toast.success("Account created! Welcome to BabbleBattle!");
       navigate("/dashboard");
     } catch (error: any) {
-      toast.error(error.message || "Failed to sign up");
+      console.error(error.message || "Failed to sign up");
     } finally {
       setIsLoading(false);
     }
@@ -111,17 +109,16 @@ const Index = () => {
         if (signupError) throw signupError;
         const { error: retryError } = await supabase.auth.signInWithPassword({ email, password });
         if (retryError) {
-          toast.error("Account created but email confirmation may be required.");
+          console.error("Account created but email confirmation may be required.");
           setLoginEmail(email);
           setLoginPassword(password);
           return;
         }
       }
       await ensureFriendshipAfterLogin();
-      toast.success(`Logged in as ${displayName}!`);
       navigate("/dashboard");
     } catch (error: any) {
-      toast.error(error.message || "Failed to login as test user");
+      console.error(error.message || "Failed to login as test user");
     } finally {
       setIsLoading(false);
     }

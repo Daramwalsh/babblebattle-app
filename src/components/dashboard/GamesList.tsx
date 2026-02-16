@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "sonner";
+
 
 interface Game {
   id: string;
@@ -208,11 +208,9 @@ export const GamesList = ({ userId }: { userId: string }) => {
       await supabase.from("game_words").delete().eq("game_id", game.id);
       await supabase.from("game_participants").delete().eq("game_id", game.id);
       await supabase.from("games").delete().eq("id", game.id);
-      toast.success("Game deleted");
       fetchGames();
     } catch (error) {
       console.error("Error deleting game:", error);
-      toast.error("Failed to delete game");
     }
   };
 
@@ -220,17 +218,15 @@ export const GamesList = ({ userId }: { userId: string }) => {
     try {
       const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
       const { error: resignError } = await supabase.from("games").update({ status: "resigned" }).eq("id", game.id);
-      if (resignError) { toast.error("Failed to resign: " + resignError.message); return; }
+      if (resignError) { console.error("Failed to resign: " + resignError.message); return; }
       if (opponent) {
         const { data: unsolvedWords } = await supabase.from("game_words").select("points").eq("game_id", game.id).eq("is_solved", false);
         const bonusPoints = (unsolvedWords || []).reduce((sum, w) => sum + w.points, 0);
         await supabase.from("game_participants").update({ score: opponent.score + bonusPoints }).eq("game_id", game.id).eq("user_id", opponent.user_id);
       }
-      toast.success("You resigned. Your opponent wins!");
       fetchGames();
     } catch (error) {
       console.error("Error resigning game:", error);
-      toast.error("Failed to resign");
     }
   };
 

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserPlus, Check, X, Gamepad2, Share2 } from "lucide-react";
-import { toast } from "sonner";
+
 import { useNavigate } from "react-router-dom";
 
 interface Friend {
@@ -65,14 +65,12 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       );
 
       if (lookupError || !foundUserId) {
-        toast.error("User not found");
         return;
       }
 
       const profileId = foundUserId as string;
 
       if (profileId === userId) {
-        toast.error("You cannot add yourself as a friend");
         return;
       }
 
@@ -84,17 +82,16 @@ export const FriendsList = ({ userId }: { userId: string }) => {
 
       if (error) {
         if (error.code === "23505") {
-          toast.error("Friend request already sent");
+          console.error("Friend request already sent");
         } else {
           throw error;
         }
       } else {
-        toast.success("Friend request sent!");
         setSearchUsername("");
         fetchFriends();
       }
     } catch (error: any) {
-      toast.error(error.message || "Failed to send friend request");
+      console.error(error.message || "Failed to send friend request");
     }
   };
 
@@ -105,9 +102,8 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       .eq("id", friendshipId);
 
     if (error) {
-      toast.error("Failed to accept request");
+      console.error("Failed to accept request");
     } else {
-      toast.success("Friend request accepted!");
       fetchFriends();
     }
   };
@@ -115,9 +111,8 @@ export const FriendsList = ({ userId }: { userId: string }) => {
   const rejectFriendRequest = async (friendshipId: string) => {
     const { error } = await supabase.from("friendships").delete().eq("id", friendshipId);
     if (error) {
-      toast.error("Failed to reject request");
+      console.error("Failed to reject request");
     } else {
-      toast.success("Friend request rejected");
       fetchFriends();
     }
   };
@@ -146,14 +141,11 @@ export const FriendsList = ({ userId }: { userId: string }) => {
           title: "Join me on BabbleBattle!",
           text: `I want to play BabbleBattle with you! Click the link to join and become friends in the game.\n\n${inviteUrl}`,
         });
-        toast.success("Invite shared!");
       } else {
         await navigator.clipboard.writeText(inviteUrl);
-        toast.success("Invite link copied to clipboard!");
       }
     } catch (error: any) {
       if (error.name !== "AbortError") {
-        toast.error("Failed to share invite");
         console.error("Share error:", error);
       }
     } finally {

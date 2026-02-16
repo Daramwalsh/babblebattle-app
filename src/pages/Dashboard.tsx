@@ -9,7 +9,7 @@ import { GamesList } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
 import { LogOut, Plus, User as UserIcon } from "lucide-react";
-import { toast } from "sonner";
+
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -60,7 +60,7 @@ const Dashboard = () => {
       const result = data as { status?: string; error?: string } | null;
       if (result?.error) return;
       if (result?.status === "friend_request_created") {
-        toast.success("You have a new friend request! Check your Friends tab.");
+        console.log("Friend request created via invite token");
       }
     } catch (error) {
       console.error("Error processing invite:", error);
@@ -71,7 +71,6 @@ const Dashboard = () => {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    toast.success("Logged out successfully");
     navigate("/");
   };
 
