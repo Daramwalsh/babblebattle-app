@@ -78,13 +78,12 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   };
 
   const acceptInvite = async (invite: GameInvite) => {
-    const { error } = await (supabase
-      .from("game_participants")
-      .update({ status: "accepted" } as any)
-      .eq("id", invite.id) as any);
+    const { error } = await (supabase.rpc as any)("accept_game_invite", {
+      p_participant_id: invite.id,
+    });
 
     if (error) {
-      console.error("Failed to accept invite");
+      console.error("Failed to accept invite", error);
     } else {
       navigate(`/game/${invite.game_id}`);
     }

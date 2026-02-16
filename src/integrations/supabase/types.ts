@@ -458,6 +458,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_game_invite: {
+        Args: { p_participant_id: string }
+        Returns: undefined
+      }
       claim_invite_token: { Args: { p_token: string }; Returns: Json }
       cleanup_expired_games: { Args: never; Returns: undefined }
       expire_stale_games: { Args: never; Returns: undefined }
