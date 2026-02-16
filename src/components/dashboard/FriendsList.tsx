@@ -191,7 +191,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
         disabled={sharing}
       >
         <Share2 className="h-4 w-4 mr-2" />
-        {sharing ? "Sharing..." : "Invite a Friend to Babble-Scramble"}
+        {sharing ? "Sharing..." : "Invite a Friend to BabbleBattle"}
       </Button>
 
       {/* Pending Requests */}
