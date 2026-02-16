@@ -192,21 +192,40 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     fetchGames();
+    let isActive = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout>;
+    let currentChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    const channel = supabase
-      .channel("games-changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { fetchGames(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => { fetchGames(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => { fetchGames(); })
-      .subscribe((status) => {
-        console.log(`Dashboard realtime subscription status: ${status}`);
-        if (status === 'SUBSCRIBED') {
-          fetchGames();
-        }
-      });
+    const createChannel = () => {
+      if (!isActive) return;
+      if (currentChannel) supabase.removeChannel(currentChannel);
+
+      const channel = supabase
+        .channel(`games-changes-${Date.now()}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { fetchGames(); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => { fetchGames(); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => { fetchGames(); })
+        .subscribe((status, err) => {
+          console.log(`Dashboard realtime status: ${status}`, err || '');
+          if (status === 'SUBSCRIBED') {
+            fetchGames();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.warn(`Dashboard channel ${status}, reconnecting in 3s...`);
+            if (isActive) {
+              reconnectTimeout = setTimeout(createChannel, 3000);
+            }
+          }
+        });
+
+      currentChannel = channel;
+    };
+
+    createChannel();
 
     return () => {
-      supabase.removeChannel(channel);
+      isActive = false;
+      clearTimeout(reconnectTimeout);
+      if (currentChannel) supabase.removeChannel(currentChannel);
     };
   }, [userId]);
 

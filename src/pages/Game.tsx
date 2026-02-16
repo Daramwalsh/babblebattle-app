@@ -270,62 +270,83 @@ const Game = () => {
     fetchGame();
   }, [gameId, navigate, toast]);
 
-  // Realtime subscription for game updates
+  // Realtime subscription for game updates with auto-reconnect
   useEffect(() => {
     if (!gameId) return;
+    let isActive = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout>;
+    let currentChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    const channel = supabase
-      .channel(`game-${gameId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
-        (payload) => {
-          setWords(prev => {
-            const updated = prev.map(w => w.id === payload.new.id ? payload.new as GameWord : w);
-            wordsRef.current = updated;
-            updateSolvedCells(updated);
-            return updated;
-          });
-        })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { fetchGameData(); })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
-        (payload) => {
-          const newData = payload.new as any;
-          const oldData = payload.old as any;
-          setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
-          if (newData.status !== oldData.status || newData.current_turn_user_id !== oldData.current_turn_user_id) {
+    const createChannel = () => {
+      if (!isActive) return;
+      // Remove previous channel if any
+      if (currentChannel) {
+        supabase.removeChannel(currentChannel);
+      }
+
+      const channel = supabase
+        .channel(`game-${gameId}-${Date.now()}`)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
+          (payload) => {
+            setWords(prev => {
+              const updated = prev.map(w => w.id === payload.new.id ? payload.new as GameWord : w);
+              wordsRef.current = updated;
+              updateSolvedCells(updated);
+              return updated;
+            });
+          })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { fetchGameData(); })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
+          (payload) => {
+            const newData = payload.new as any;
+            const oldData = payload.old as any;
+            setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
+            if (newData.status !== oldData.status || newData.current_turn_user_id !== oldData.current_turn_user_id) {
+              fetchGameData();
+              fetchWordsData();
+            }
+          })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
+          (payload) => {
+            const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
+            if (g.is_correct || g.user_id === userId) return;
+            const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+            const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+            fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+            setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
+            setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
+            const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
+            const guessUpper = g.guess.toUpperCase();
+            fbArray.forEach((fb, idx) => {
+              const letter = guessUpper[idx];
+              if (!letter) return;
+              const existing = usedKeysForWord.get(letter);
+              if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
+            });
+            setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
+          })
+        .subscribe((status, err) => {
+          console.log(`Game realtime status: ${status}`, err || '');
+          if (status === 'SUBSCRIBED') {
             fetchGameData();
             fetchWordsData();
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            console.warn(`Game channel ${status}, reconnecting in 3s...`);
+            if (isActive) {
+              reconnectTimeout = setTimeout(createChannel, 3000);
+            }
           }
-        })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
-        (payload) => {
-          const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
-          if (g.is_correct || g.user_id === userId) return;
-          const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-          const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-          fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-          setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
-          setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
-          const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
-          const guessUpper = g.guess.toUpperCase();
-          fbArray.forEach((fb, idx) => {
-            const letter = guessUpper[idx];
-            if (!letter) return;
-            const existing = usedKeysForWord.get(letter);
-            if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
-          });
-          setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
-        })
-      .subscribe((status) => {
-        console.log(`Game realtime subscription status: ${status}`);
-        if (status === 'SUBSCRIBED') {
-          // Fetch latest data on (re)connect to catch anything missed
-          fetchGameData();
-          fetchWordsData();
-        }
-      });
+        });
+
+      currentChannel = channel;
+    };
+
+    createChannel();
 
     return () => {
-      supabase.removeChannel(channel);
+      isActive = false;
+      clearTimeout(reconnectTimeout);
+      if (currentChannel) supabase.removeChannel(currentChannel);
     };
   }, [gameId, userId]);
 
