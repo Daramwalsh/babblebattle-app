@@ -296,23 +296,23 @@ export const WordSearchGrid = ({
 
             switch (premiumSquare) {
               case 'center':
-                boardBgColor = "bg-gradient-to-br from-pink-400 to-pink-500";
+                boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 break;
               case 'triple-word':
-                boardBgColor = "bg-gradient-to-br from-red-400 to-red-500";
-                premiumLabel = "TRIPLE WORD SCORE";
+                boardBgColor = "bg-gradient-to-br from-rose-700/50 to-rose-800/50";
+                premiumLabel = "3W";
                 break;
               case 'double-word':
-                boardBgColor = "bg-gradient-to-br from-pink-300 to-pink-400";
-                premiumLabel = "DOUBLE WORD SCORE";
+                boardBgColor = "bg-gradient-to-br from-rose-600/35 to-rose-700/35";
+                premiumLabel = "2W";
                 break;
               case 'triple-letter':
-                boardBgColor = "bg-gradient-to-br from-blue-500 to-blue-600";
-                premiumLabel = "TRIPLE LETTER SCORE";
+                boardBgColor = "bg-gradient-to-br from-sky-700/45 to-sky-800/45";
+                premiumLabel = "3L";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-cyan-400 to-cyan-500";
-                premiumLabel = "DOUBLE LETTER SCORE";
+                boardBgColor = "bg-gradient-to-br from-sky-600/30 to-sky-700/30";
+                premiumLabel = "2L";
                 break;
             }
 
@@ -348,7 +348,7 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label */}
                 {!showTile && premiumLabel && (
-                  <span className="text-[5px] xs:text-[6px] sm:text-[7px] font-bold text-center leading-tight px-0.5 text-white">
+                  <span className="text-[7px] xs:text-[8px] sm:text-[10px] font-bold text-center leading-tight text-white/70">
                     {premiumLabel}
                   </span>
                 )}
