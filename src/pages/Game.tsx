@@ -276,13 +276,15 @@ const Game = () => {
     fetchGame();
   }, [gameId, navigate, toast]);
 
-  // Realtime subscription for game updates with auto-reconnect and debouncing
+  // Realtime subscription for game updates with auto-reconnect, debouncing, and polling fallback
   useEffect(() => {
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let fetchDebounce: ReturnType<typeof setTimeout>;
+    let pollInterval: ReturnType<typeof setInterval>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
+    let intentionalRemoval = false;
 
     const debouncedFetch = () => {
       clearTimeout(fetchDebounce);
@@ -292,12 +294,25 @@ const Game = () => {
       }, 300);
     };
 
+    // Polling fallback: fetch game state every 5s in case realtime misses events
+    pollInterval = setInterval(() => {
+      if (isActive) {
+        fetchGameData();
+        fetchWordsData();
+      }
+    }, 5000);
+
     const createChannel = () => {
       if (!isActive) return;
-      if (currentChannel) supabase.removeChannel(currentChannel);
+      if (currentChannel) {
+        intentionalRemoval = true;
+        supabase.removeChannel(currentChannel);
+        currentChannel = null;
+      }
 
+      const channelName = `game-${gameId}-${Date.now()}`;
       const channel = supabase
-        .channel(`game-${gameId}-${Date.now()}`)
+        .channel(channelName)
         // Signal-based: only listen for new guesses (1 event per turn)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
@@ -340,11 +355,19 @@ const Game = () => {
           if (status === 'SUBSCRIBED') {
             fetchGameData();
             fetchWordsData();
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            console.warn(`Game channel ${status}, reconnecting in 3s...`);
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            // Only reconnect on actual errors, not intentional removals
+            console.warn(`Game channel ${status}, reconnecting in 5s...`);
             if (isActive) {
-              reconnectTimeout = setTimeout(createChannel, 3000);
+              reconnectTimeout = setTimeout(createChannel, 5000);
             }
+          } else if (status === 'CLOSED') {
+            // Only reconnect if this wasn't an intentional removal
+            if (!intentionalRemoval && isActive) {
+              console.warn(`Game channel unexpectedly CLOSED, reconnecting in 5s...`);
+              reconnectTimeout = setTimeout(createChannel, 5000);
+            }
+            intentionalRemoval = false;
           }
         });
 
@@ -357,7 +380,11 @@ const Game = () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
       clearTimeout(fetchDebounce);
-      if (currentChannel) supabase.removeChannel(currentChannel);
+      clearInterval(pollInterval);
+      if (currentChannel) {
+        intentionalRemoval = true;
+        supabase.removeChannel(currentChannel);
+      }
     };
   }, [gameId, userId]);
 
