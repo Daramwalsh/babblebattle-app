@@ -302,22 +302,22 @@ export const WordSearchGrid = ({
               case 'triple-word':
                 boardBgColor = "bg-gradient-to-br from-red-600/60 to-red-700/60";
                 premiumLabel = "3W";
-                premiumLabelColor = "text-red-200";
+                premiumLabelColor = "text-red-300/50";
                 break;
               case 'double-word':
                 boardBgColor = "bg-gradient-to-br from-amber-700/40 to-amber-800/40";
                 premiumLabel = "2W";
-                premiumLabelColor = "text-amber-300";
+                premiumLabelColor = "text-amber-400/50";
                 break;
               case 'triple-letter':
                 boardBgColor = "bg-gradient-to-br from-blue-600/55 to-blue-700/55";
                 premiumLabel = "3L";
-                premiumLabelColor = "text-blue-200";
+                premiumLabelColor = "text-blue-300/50";
                 break;
               case 'double-letter':
                 boardBgColor = "bg-gradient-to-br from-teal-600/35 to-teal-700/35";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-teal-300";
+                premiumLabelColor = "text-teal-300/50";
                 break;
             }
 
