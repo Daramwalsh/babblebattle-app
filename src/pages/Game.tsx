@@ -292,43 +292,36 @@ const Game = () => {
 
       const channel = supabase
         .channel(`game-${gameId}-${Date.now()}`)
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
-          (payload) => {
-            setWords(prev => {
-              const updated = prev.map(w => w.id === payload.new.id ? payload.new as GameWord : w);
-              wordsRef.current = updated;
-              updateSolvedCells(updated);
-              return updated;
-            });
-          })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { debouncedFetch(); })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
-          (payload) => {
-            const newData = payload.new as any;
-            const oldData = payload.old as any;
-            setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
-            if (newData.status !== oldData.status || newData.current_turn_user_id !== oldData.current_turn_user_id) {
-              debouncedFetch();
-            }
-          })
+        // Signal-based: only listen for new guesses (1 event per turn)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
-            if (g.is_correct || g.user_id === userId) return;
-            const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-            const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-            fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-            setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
-            setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
-            const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
-            const guessUpper = g.guess.toUpperCase();
-            fbArray.forEach((fb, idx) => {
-              const letter = guessUpper[idx];
-              if (!letter) return;
-              const existing = usedKeysForWord.get(letter);
-              if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
-            });
-            setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
+            // Update local feedback state for opponent guesses
+            if (!g.is_correct && g.user_id !== userId) {
+              const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+              const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+              fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+              setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
+              setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
+              const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
+              const guessUpper = g.guess.toUpperCase();
+              fbArray.forEach((fb, idx) => {
+                const letter = guessUpper[idx];
+                if (!letter) return;
+                const existing = usedKeysForWord.get(letter);
+                if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
+              });
+              setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
+            }
+            // Every new guess is a signal to refresh full game state
+            debouncedFetch();
+          })
+        // Keep games UPDATE only for status changes (completion/resignation) not triggered by guesses
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
+          (payload) => {
+            const newData = payload.new as any;
+            setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
+            debouncedFetch();
           })
         .subscribe((status, err) => {
           console.log(`Game realtime status: ${status}`, err || '');

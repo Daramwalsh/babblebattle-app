@@ -213,29 +213,36 @@ export const GamesList = ({ userId }: { userId: string }) => {
       if (!isActive) return;
       if (currentChannel) supabase.removeChannel(currentChannel);
 
+      // Build server-side filter for user's active game IDs
+      const ids = gameIdsRef.current;
+      const gamesFilter = ids.length > 0 ? `id=in.(${ids.join(',')})` : undefined;
+
       const channel = supabase
-        .channel(`games-changes-${Date.now()}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "games" }, (payload) => {
-          if (isRelevantGame(payload)) debouncedFetchGames();
-        })
-        .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, (payload) => {
-          // Also refetch if someone joined one of our games or a new participant row references us
-          if (isRelevantGame(payload) || (payload.new as any)?.user_id === userId) debouncedFetchGames();
-        })
-        .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, (payload) => {
-          if (isRelevantGame(payload)) debouncedFetchGames();
-        })
-        .subscribe((status, err) => {
-          console.log(`Dashboard realtime status: ${status}`, err || '');
-          if (status === 'SUBSCRIBED') {
-            fetchGames();
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-            console.warn(`Dashboard channel ${status}, reconnecting in 3s...`);
-            if (isActive) {
-              reconnectTimeout = setTimeout(createChannel, 3000);
-            }
-          }
+        .channel(`games-changes-${Date.now()}`);
+      
+      // Only subscribe to games the user is part of (server-side filtered)
+      if (gamesFilter) {
+        channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "games", filter: gamesFilter }, () => {
+          debouncedFetchGames();
         });
+      }
+
+      // Detect new game invites targeting this user
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "game_participants", filter: `user_id=eq.${userId}` }, () => {
+        debouncedFetchGames();
+      });
+
+      channel.subscribe((status, err) => {
+        console.log(`Dashboard realtime status: ${status}`, err || '');
+        if (status === 'SUBSCRIBED') {
+          fetchGames();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          console.warn(`Dashboard channel ${status}, reconnecting in 3s...`);
+          if (isActive) {
+            reconnectTimeout = setTimeout(createChannel, 3000);
+          }
+        }
+      });
 
       currentChannel = channel;
     };
