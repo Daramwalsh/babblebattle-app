@@ -83,9 +83,9 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
       <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-start gap-1">
             <img src={babbleBattleLogo} alt="BabbleBattle" className="h-12 w-auto" />
-            <p className="text-sm text-muted-foreground">Welcome back, {profile?.display_name}!</p>
+            <p className="text-sm text-muted-foreground">Welcome back, <span className="font-bold text-accent">{profile?.display_name}</span>!</p>
           </div>
           <Button variant="outline" onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" />Logout
