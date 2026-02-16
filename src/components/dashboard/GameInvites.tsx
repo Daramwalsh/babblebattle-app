@@ -38,10 +38,10 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   }, [userId]);
 
   const fetchInvites = async () => {
-    // Fetch pending game participations for this user
-    const { data, error } = await supabase
+    // Use `as any` to work around stale generated types
+    const { data, error } = await (supabase
       .from("game_participants")
-      .select("id, game_id, status, games(id, created_at, created_by)")
+      .select("id, game_id, status, games(id, created_at, created_by)") as any)
       .eq("user_id", userId)
       .eq("status", "pending");
 
@@ -55,8 +55,7 @@ export const GameInvites = ({ userId }: { userId: string }) => {
       return;
     }
 
-    // Fetch creator profiles
-    const creatorIds = [...new Set((data as any[]).map((d) => d.games?.created_by).filter(Boolean))];
+    const creatorIds = [...new Set((data as any[]).map((d: any) => d.games?.created_by).filter(Boolean))];
     const { data: profiles } = await supabase
       .from("profiles")
       .select("id, display_name")
@@ -64,7 +63,7 @@ export const GameInvites = ({ userId }: { userId: string }) => {
 
     const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
-    const mapped: GameInvite[] = (data as any[]).map((d) => ({
+    const mapped: GameInvite[] = (data as any[]).map((d: any) => ({
       id: d.id,
       game_id: d.game_id,
       status: d.status,
@@ -79,10 +78,10 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   };
 
   const acceptInvite = async (invite: GameInvite) => {
-    const { error } = await supabase
+    const { error } = await (supabase
       .from("game_participants")
-      .update({ status: "accepted" })
-      .eq("id", invite.id);
+      .update({ status: "accepted" } as any)
+      .eq("id", invite.id) as any);
 
     if (error) {
       toast.error("Failed to accept invite");
