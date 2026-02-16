@@ -334,27 +334,27 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile && !isSolved) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "ring-2 ring-inset ring-red-500/60";
+                  premiumBorderClass = "border-red-500/70";
                   premiumTileLabel = "3W";
                   premiumTileLabelColor = "text-red-400/40";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "ring-2 ring-inset ring-amber-500/60";
+                  premiumBorderClass = "border-amber-500/70";
                   premiumTileLabel = "2W";
                   premiumTileLabelColor = "text-amber-500/40";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "ring-2 ring-inset ring-blue-500/60";
+                  premiumBorderClass = "border-blue-500/70";
                   premiumTileLabel = "3L";
                   premiumTileLabelColor = "text-blue-500/40";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "ring-2 ring-inset ring-teal-500/60";
+                  premiumBorderClass = "border-teal-500/70";
                   premiumTileLabel = "2L";
                   premiumTileLabelColor = "text-teal-500/40";
                   break;
                 case 'center':
-                  premiumBorderClass = "ring-2 ring-inset ring-rose-500/60";
+                  premiumBorderClass = "border-rose-500/70";
                   break;
               }
             }
@@ -410,14 +410,12 @@ export const WordSearchGrid = ({
                 {showTile && (
                   <div className={cn(
                     "absolute inset-0 flex items-center justify-center",
-                    "rounded",
+                    "rounded border-2",
                     tileBgColor,
                     "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                    "border-t-2 border-l-2 border-white/40",
-                    "border-b-2 border-r-2 border-gray-400/60",
+                    premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                     tileTextColor,
-                    isPrevious && "opacity-60",
-                    premiumBorderClass
+                    isPrevious && "opacity-60"
                   )}>
                     <span className="text-sm xs:text-base sm:text-xl md:text-2xl font-bold drop-shadow-sm">
                       {letter}
@@ -425,7 +423,7 @@ export const WordSearchGrid = ({
                     {/* Premium label on tile */}
                     {premiumTileLabel && !feedback && (
                       <span className={cn(
-                        "absolute bottom-1 right-1 text-[5px] xs:text-[6px] sm:text-[7px] font-extrabold leading-none",
+                        "absolute bottom-0.5 right-0.5 text-[5px] xs:text-[6px] sm:text-[7px] font-extrabold leading-none",
                         premiumTileLabelColor
                       )}>
                         {premiumTileLabel}
