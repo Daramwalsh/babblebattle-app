@@ -285,11 +285,16 @@ const Game = () => {
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
 
+    const refreshAll = async () => {
+      await fetchGameData();
+      await fetchWordsData();
+      await fetchGuessesData();
+    };
+
     const debouncedFetch = () => {
       clearTimeout(fetchDebounce);
       fetchDebounce = setTimeout(() => {
-        fetchGameData();
-        fetchWordsData().then(() => fetchGuessesData());
+        refreshAll();
       }, 300);
     };
 
@@ -305,9 +310,10 @@ const Game = () => {
       const channelName = `game-${gameId}-${Date.now()}`;
       const channel = supabase
         .channel(channelName)
-        // Signal-based: only listen for new guesses (1 event per turn)
+        // Signal-based: listen for new guesses (1 event per turn)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
+            console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
             // Update local feedback state for opponent guesses
             if (!g.is_correct && g.user_id !== userIdRef.current) {
@@ -326,15 +332,20 @@ const Game = () => {
               });
               setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
             }
-            // Every new guess is a signal to refresh full game state
             debouncedFetch();
           })
-        // Keep games UPDATE only for status changes (completion/resignation) not triggered by guesses
+        // Listen for word solved events
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
+          () => {
+            console.log('[RT] game_words UPDATE received');
+            debouncedFetch();
+          })
+        // Listen for game status/turn changes
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
           (payload) => {
+            console.log('[RT] games UPDATE received');
             const newData = payload.new as any;
             setGame(prev => {
-              // Toast when turn switches to this player
               if (prev && newData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
                 toast({ title: "Your turn!", description: "It's your turn to guess." });
               }
@@ -343,10 +354,10 @@ const Game = () => {
             debouncedFetch();
           })
         .subscribe((status, err) => {
-          console.log(`Game realtime status: ${status}`, err || '');
+          console.log(`[RT] Game channel status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
-            fetchGameData();
-            fetchWordsData();
+            console.log('[RT] Channel subscribed, fetching all data...');
+            refreshAll();
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             // Only reconnect on actual errors, not intentional removals
             console.warn(`Game channel ${status}, reconnecting in 5s...`);
