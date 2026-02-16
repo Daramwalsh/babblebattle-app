@@ -84,11 +84,8 @@ const Dashboard = () => {
       <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 w-10 rounded-lg" />
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">BabbleBattle</h1>
-              <p className="text-sm text-muted-foreground">Welcome back, {profile?.display_name}!</p>
-            </div>
+            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-12 w-auto" />
+            <p className="text-sm text-muted-foreground">Welcome back, {profile?.display_name}!</p>
           </div>
           <Button variant="outline" onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" />Logout
