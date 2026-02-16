@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Sparkles, BookOpen } from "lucide-react";
+import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 interface Friend {
   id: string;
@@ -149,13 +150,17 @@ const NewGame = () => {
   return (
     <div className="min-h-screen bg-background py-8 px-4">
       <div className="max-w-2xl mx-auto">
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/dashboard")}
-          className="mb-6"
-        >
-          ← Back to Dashboard
-        </Button>
+        <div className="flex items-center gap-3 mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/dashboard")}
+            className="mr-auto"
+          >
+            ← Back
+          </Button>
+          <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 w-8 rounded-lg" />
+          <span className="text-lg font-bold text-foreground">BabbleBattle</span>
+        </div>
 
         <Card>
           <CardHeader>
@@ -164,7 +169,7 @@ const NewGame = () => {
               Start New Game
             </CardTitle>
             <CardDescription>
-              Create a new Babble-Scramble game and invite friends to play
+              Create a new BabbleBattle game and invite friends to play
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
