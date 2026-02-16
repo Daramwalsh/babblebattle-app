@@ -336,6 +336,42 @@ export type Database = {
           },
         ]
       }
+      player_stats: {
+        Row: {
+          created_at: string
+          draws: number
+          games_played: number
+          id: string
+          losses: number
+          total_points: number
+          updated_at: string
+          user_id: string
+          wins: number
+        }
+        Insert: {
+          created_at?: string
+          draws?: number
+          games_played?: number
+          id?: string
+          losses?: number
+          total_points?: number
+          updated_at?: string
+          user_id: string
+          wins?: number
+        }
+        Update: {
+          created_at?: string
+          draws?: number
+          games_played?: number
+          id?: string
+          losses?: number
+          total_points?: number
+          updated_at?: string
+          user_id?: string
+          wins?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -376,6 +412,7 @@ export type Database = {
         Returns: boolean
       }
       lookup_user_by_username: { Args: { p_username: string }; Returns: string }
+      record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
       submit_game_guess: {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
