@@ -195,6 +195,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
     const channel = supabase
       .channel("games-changes")
       .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => fetchGames())
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => fetchGames())
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => fetchGames())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
