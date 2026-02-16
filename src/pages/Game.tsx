@@ -669,7 +669,7 @@ const Game = () => {
               return (
                 <div key={participant.user_id} className={`bg-card rounded-lg p-2 border-2 transition-colors relative overflow-hidden ${isTurn ? "border-primary" : participant.user_id === userId ? "border-primary/30" : "border-border"}`}>
                   {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
-                  <div className="flex items-center gap-1.5 sm:gap-2">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
                     <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
                       {participant.profiles.avatar_url ? (
                         <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
