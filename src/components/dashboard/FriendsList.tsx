@@ -129,15 +129,16 @@ export const FriendsList = ({ userId }: { userId: string }) => {
     setSharing(true);
     try {
       // Create an invite link
+      const token = crypto.randomUUID();
       const { data, error } = await supabase
-        .from("invite_links" as any)
-        .insert({ inviter_id: userId } as any)
+        .from("invite_links")
+        .insert({ user_id: userId, token })
         .select("token")
         .single();
 
       if (error) throw error;
 
-      const inviteUrl = `${window.location.origin}/auth?invite=${(data as any).token}`;
+      const inviteUrl = `${window.location.origin}/auth?invite=${data.token}`;
 
       if (navigator.share) {
         await navigator.share({
