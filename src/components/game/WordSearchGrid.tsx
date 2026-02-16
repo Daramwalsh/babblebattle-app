@@ -294,25 +294,30 @@ export const WordSearchGrid = ({
             let boardBgColor = "bg-gray-700"; // Normal charcoal grey
             let premiumLabel = "";
 
+            let premiumLabelColor = "";
             switch (premiumSquare) {
               case 'center':
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 break;
               case 'triple-word':
-                boardBgColor = "bg-gradient-to-br from-rose-700/50 to-rose-800/50";
+                boardBgColor = "bg-gradient-to-br from-red-700/55 to-red-800/55";
                 premiumLabel = "3W";
+                premiumLabelColor = "text-red-300";
                 break;
               case 'double-word':
-                boardBgColor = "bg-gradient-to-br from-rose-600/35 to-rose-700/35";
+                boardBgColor = "bg-gradient-to-br from-rose-600/40 to-rose-700/40";
                 premiumLabel = "2W";
+                premiumLabelColor = "text-rose-300";
                 break;
               case 'triple-letter':
-                boardBgColor = "bg-gradient-to-br from-sky-700/45 to-sky-800/45";
+                boardBgColor = "bg-gradient-to-br from-blue-700/50 to-blue-800/50";
                 premiumLabel = "3L";
+                premiumLabelColor = "text-blue-300";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-sky-600/30 to-sky-700/30";
+                boardBgColor = "bg-gradient-to-br from-sky-600/35 to-sky-700/35";
                 premiumLabel = "2L";
+                premiumLabelColor = "text-sky-300";
                 break;
             }
 
@@ -348,7 +353,7 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label */}
                 {!showTile && premiumLabel && (
-                  <span className="text-[7px] xs:text-[8px] sm:text-[10px] font-bold text-center leading-tight text-white/70">
+                  <span className={cn("text-[8px] xs:text-[10px] sm:text-xs font-extrabold text-center leading-tight", premiumLabelColor)}>
                     {premiumLabel}
                   </span>
                 )}
