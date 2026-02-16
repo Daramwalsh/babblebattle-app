@@ -138,8 +138,8 @@ const Auth = () => {
     }
   };
 
-  const handleTestLogin = () => loginAsTestUser("testuser@babble-scramble.dev", "testpass123!", "DaveTest", "Dave Test");
-  const handleTestLogin2 = () => loginAsTestUser("testuser2@babble-scramble.dev", "testpass123!", "PeterTest", "Peter Test");
+  const handleTestLogin = () => loginAsTestUser("testuser1@test.com", "testpass123", "testuser1", "TestUser1");
+  const handleTestLogin2 = () => loginAsTestUser("testuser2@test.com", "testpass123", "testuser2", "TestUser2");
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-primary/5 to-accent/5 p-4">
