@@ -64,6 +64,10 @@ const Game = () => {
   const previousFeedbackRef = useRef<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(previousFeedback);
   const userIdRef = useRef<string>(userId);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
+  const dictionaryRef = useRef<Set<string>>(dictionary);
+  useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
+  const gameRef = useRef<GameData | null>(game);
+  useEffect(() => { gameRef.current = game; }, [game]);
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -515,7 +519,14 @@ const Game = () => {
   const handleEnter = async () => {
     const currentActiveId = activeWordIdRef.current;
     if (!currentActiveId) return;
-    if (isMultiplayer && !isMyTurn) {
+    // Use refs to avoid stale closures from keydown handler
+    const currentGame = gameRef.current;
+    const currentUserId = userIdRef.current;
+    const currentDict = dictionaryRef.current;
+    const currentAccepted = currentGame ? currentGame.game_participants.filter(p => p.status === 'accepted') : [];
+    const currentIsMultiplayer = currentAccepted.length > 1;
+    const currentIsMyTurn = !currentIsMultiplayer || currentGame?.current_turn_user_id === currentUserId;
+    if (currentIsMultiplayer && !currentIsMyTurn) {
       toast({ title: "Not your turn", description: "Wait for the other player to guess.", variant: "destructive" });
       return;
     }
@@ -528,11 +539,11 @@ const Game = () => {
       toast({ title: "Incomplete guess", description: `Please enter all ${activeWord.word.length} letters.`, variant: "destructive" });
       return;
     }
-    if (dictionary.size === 0) {
+    if (currentDict.size === 0) {
       toast({ title: "Dictionary loading", description: "Please wait a moment and try again.", variant: "destructive" });
       return;
     }
-    if (!isWordInDictionary(currentGuess, dictionary)) {
+    if (!isWordInDictionary(currentGuess, currentDict)) {
       toast({ title: "Invalid word", description: `"${currentGuess}" is not in our dictionary, try again!`, variant: "destructive" });
       return;
     }
