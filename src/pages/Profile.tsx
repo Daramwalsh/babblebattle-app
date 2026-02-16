@@ -119,7 +119,7 @@ const Profile = () => {
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ username: username.trim(), display_name: displayName.trim() })
+        .update({ username: username.trim() })
         .eq("id", user.id);
 
       if (error) throw error;
@@ -227,8 +227,7 @@ const Profile = () => {
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
             </div>
             <div className="text-center">
-              <p className="text-lg font-semibold">{profile?.display_name}</p>
-              <p className="text-sm text-muted-foreground">@{profile?.username}</p>
+              <p className="text-lg font-semibold">@{profile?.username}</p>
             </div>
           </CardContent>
         </Card>
@@ -263,10 +262,6 @@ const Profile = () => {
             <div className="space-y-2">
               <label className="text-sm text-muted-foreground">Username</label>
               <Input value={username} onChange={(e) => setUsername(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Display Name</label>
-              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             </div>
             <Button onClick={handleUpdateProfile} disabled={saving} className="w-full">
               {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
