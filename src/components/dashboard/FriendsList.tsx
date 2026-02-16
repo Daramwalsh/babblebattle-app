@@ -59,25 +59,26 @@ export const FriendsList = ({ userId }: { userId: string }) => {
   const sendFriendRequest = async () => {
     if (!searchUsername.trim()) return;
     try {
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("username", searchUsername.trim())
-        .single();
+      const { data: foundUserId, error: lookupError } = await (supabase.rpc as any)(
+        "lookup_user_by_username",
+        { p_username: searchUsername.trim() }
+      );
 
-      if (profileError || !profile) {
+      if (lookupError || !foundUserId) {
         toast.error("User not found");
         return;
       }
 
-      if (profile.id === userId) {
+      const profileId = foundUserId as string;
+
+      if (profileId === userId) {
         toast.error("You cannot add yourself as a friend");
         return;
       }
 
       const { error } = await supabase.from("friendships").insert({
         user_id: userId,
-        friend_id: profile.id,
+        friend_id: profileId,
         status: "pending",
       });
 

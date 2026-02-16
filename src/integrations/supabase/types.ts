@@ -337,6 +337,7 @@ export type Database = {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean
       }
+      lookup_user_by_username: { Args: { p_username: string }; Returns: string }
       submit_game_guess: {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
