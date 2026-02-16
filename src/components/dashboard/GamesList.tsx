@@ -192,13 +192,31 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     fetchGames();
+    let pollTimeout: ReturnType<typeof setTimeout>;
+    let pollInterval = 5000;
+    let isActive = true;
+
     const channel = supabase
       .channel("games-changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => fetchGames())
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => fetchGames())
-      .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => fetchGames())
+      .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { pollInterval = 5000; fetchGames(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => { pollInterval = 5000; fetchGames(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => { pollInterval = 5000; fetchGames(); })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+
+    // Fallback polling in case realtime fails silently
+    const poll = async () => {
+      if (!isActive) return;
+      await fetchGames();
+      pollInterval = Math.min(pollInterval * 1.5, 30000);
+      if (isActive) pollTimeout = setTimeout(poll, pollInterval);
+    };
+    pollTimeout = setTimeout(poll, pollInterval);
+
+    return () => {
+      isActive = false;
+      clearTimeout(pollTimeout);
+      supabase.removeChannel(channel);
+    };
   }, [userId]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
