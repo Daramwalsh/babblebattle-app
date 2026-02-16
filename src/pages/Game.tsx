@@ -526,7 +526,11 @@ const Game = () => {
       toast({ title: "Incomplete guess", description: `Please enter all ${activeWord.word.length} letters.`, variant: "destructive" });
       return;
     }
-    if (dictionary.size > 0 && !isWordInDictionary(currentGuess, dictionary)) {
+    if (dictionary.size === 0) {
+      toast({ title: "Dictionary loading", description: "Please wait a moment and try again.", variant: "destructive" });
+      return;
+    }
+    if (!isWordInDictionary(currentGuess, dictionary)) {
       toast({ title: "Invalid word", description: `"${currentGuess}" is not in our dictionary, try again!`, variant: "destructive" });
       return;
     }
