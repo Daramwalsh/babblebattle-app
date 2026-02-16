@@ -114,6 +114,7 @@ export type Database = {
           id: string
           joined_at: string
           score: number
+          status: string
           user_id: string
         }
         Insert: {
@@ -121,6 +122,7 @@ export type Database = {
           id?: string
           joined_at?: string
           score?: number
+          status?: string
           user_id: string
         }
         Update: {
@@ -128,6 +130,7 @@ export type Database = {
           id?: string
           joined_at?: string
           score?: number
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -205,31 +208,92 @@ export type Database = {
         Row: {
           board_seed: string
           created_at: string
+          created_by: string | null
           current_turn_user_id: string | null
+          dictionary: string
           id: string
+          stats_recorded: boolean
           status: string
           updated_at: string
         }
         Insert: {
           board_seed: string
           created_at?: string
+          created_by?: string | null
           current_turn_user_id?: string | null
+          dictionary?: string
           id?: string
+          stats_recorded?: boolean
           status: string
           updated_at?: string
         }
         Update: {
           board_seed?: string
           created_at?: string
+          created_by?: string | null
           current_turn_user_id?: string | null
+          dictionary?: string
           id?: string
+          stats_recorded?: boolean
           status?: string
           updated_at?: string
         }
         Relationships: [
           {
+            foreignKeyName: "games_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "games_current_turn_user_id_fkey"
             columns: ["current_turn_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invite_links: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          token: string
+          used_at: string | null
+          used_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token: string
+          used_at?: string | null
+          used_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token?: string
+          used_at?: string | null
+          used_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_links_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invite_links_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -268,9 +332,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_invite_token: { Args: { p_token: string }; Returns: Json }
       is_user_in_game: {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean
+      }
+      submit_game_guess: {
+        Args: { p_game_id: string; p_guess: string; p_word_id: string }
+        Returns: Json
       }
     }
     Enums: {
