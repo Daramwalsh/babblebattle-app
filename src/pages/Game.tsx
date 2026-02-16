@@ -270,18 +270,14 @@ const Game = () => {
     fetchGame();
   }, [gameId, navigate, toast]);
 
-  // Realtime subscription + fallback polling for game updates
+  // Realtime subscription for game updates
   useEffect(() => {
     if (!gameId) return;
-    let pollTimeout: ReturnType<typeof setTimeout>;
-    let pollInterval = 3000;
-    let isActive = true;
 
     const channel = supabase
       .channel(`game-${gameId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
         (payload) => {
-          pollInterval = 3000; // Reset polling on realtime event
           setWords(prev => {
             const updated = prev.map(w => w.id === payload.new.id ? payload.new as GameWord : w);
             wordsRef.current = updated;
@@ -289,20 +285,19 @@ const Game = () => {
             return updated;
           });
         })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { pollInterval = 3000; fetchGameData(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { fetchGameData(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
         (payload) => {
-          pollInterval = 3000;
           const newData = payload.new as any;
+          const oldData = payload.old as any;
           setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
-          if (newData.status === 'active' || newData.current_turn_user_id !== (payload.old as any)?.current_turn_user_id) {
+          if (newData.status !== oldData.status || newData.current_turn_user_id !== oldData.current_turn_user_id) {
             fetchGameData();
             fetchWordsData();
           }
         })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
         (payload) => {
-          pollInterval = 3000;
           const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
           if (g.is_correct || g.user_id === userId) return;
           const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
@@ -320,25 +315,16 @@ const Game = () => {
           });
           setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
         })
-      .subscribe();
-
-    // Fallback polling in case realtime fails silently
-    const poll = async () => {
-      if (!isActive) return;
-      try {
-        await fetchGameData();
-        await fetchWordsData();
-      } catch (e) {
-        console.error("Poll error:", e);
-      }
-      pollInterval = Math.min(pollInterval * 1.5, 15000);
-      if (isActive) pollTimeout = setTimeout(poll, pollInterval);
-    };
-    pollTimeout = setTimeout(poll, pollInterval);
+      .subscribe((status) => {
+        console.log(`Game realtime subscription status: ${status}`);
+        if (status === 'SUBSCRIBED') {
+          // Fetch latest data on (re)connect to catch anything missed
+          fetchGameData();
+          fetchWordsData();
+        }
+      });
 
     return () => {
-      isActive = false;
-      clearTimeout(pollTimeout);
       supabase.removeChannel(channel);
     };
   }, [gameId, userId]);
