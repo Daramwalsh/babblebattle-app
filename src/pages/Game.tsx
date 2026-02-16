@@ -283,9 +283,14 @@ const Game = () => {
             return updated;
           });
         })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants' }, () => { fetchGameData(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { fetchGameData(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
-        (payload) => { setGame(prev => prev ? { ...prev, current_turn_user_id: (payload.new as any).current_turn_user_id } : prev); })
+        (payload) => {
+          const newData = payload.new as any;
+          setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
+          // When game becomes active (invite accepted), refresh full data
+          if (newData.status === 'active') fetchGameData();
+        })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
         (payload) => {
           const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
@@ -573,13 +578,7 @@ const Game = () => {
     setActiveWordIdSafe(null);
     toast({ title: "Not quite!", description: "Check the color hints and try again." });
 
-    // Optimistically switch turn in multiplayer before RPC completes
-    if (isMultiplayer && game) {
-      const otherPlayer = acceptedParticipants.find(p => p.user_id !== userId);
-      if (otherPlayer) {
-        setGame(prev => prev ? { ...prev, current_turn_user_id: otherPlayer.user_id } : prev);
-      }
-    }
+    // Server-side RPC handles turn switching; fetchGameData() below will refresh state
 
     if (gameId && userId) {
       try {
@@ -631,6 +630,17 @@ const Game = () => {
   }
 
   if (!game) return null;
+
+  // Show waiting state for multiplayer games not yet accepted
+  if (game.status === 'waiting') {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-lg font-medium text-foreground text-center">Waiting for your opponent to accept the invite...</p>
+        <Button variant="outline" onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
+      </div>
+    );
+  }
 
 
   const sortedParticipants = [...game.game_participants].sort((a, b) => {

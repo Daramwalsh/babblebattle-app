@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Loader2, Users, Sparkles, BookOpen } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 interface Friend {
@@ -20,6 +21,7 @@ interface Friend {
 
 const NewGame = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,9 +86,9 @@ const NewGame = () => {
       const { data: gameData, error: gameError } = await supabase
         .from("games")
         .insert({
-          status: "active",
+          status: selectedFriends.length > 0 ? "waiting" : "active",
           board_seed: crypto.randomUUID(),
-          current_turn_user_id: userId,
+          current_turn_user_id: selectedFriends.length > 0 ? null : userId,
           created_by: userId,
           dictionary,
         } as any)
@@ -114,7 +116,12 @@ const NewGame = () => {
 
 
 
-      navigate(`/game/${gameData.id}`);
+      if (selectedFriends.length > 0) {
+        toast({ title: "Game created!", description: "Invite sent — waiting for your opponent to accept." });
+        navigate("/dashboard");
+      } else {
+        navigate(`/game/${gameData.id}`);
+      }
     } catch (error) {
       console.error("Error creating game:", error);
     } finally {
