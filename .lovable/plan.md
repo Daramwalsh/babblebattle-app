@@ -1,25 +1,38 @@
 
 
-## Fix Missing Color Tokens on the Homepage
+## CSS Loading Issues - Analysis and Fixes
 
-The homepage references several color tokens -- `success`, `warning`, `success-foreground`, and `warning-foreground` -- that were never defined in the Tailwind config or CSS variables. This means:
+### Issues Found
 
-- The "Score Points" and "Async Gaming" cards have invisible borders, icons, and background tints
-- The step circles for steps 3 and 4 in "How to Play" have no visible background color
+**1. Missing ThemeProvider (Primary Cause of Patchiness)**
+The Sonner toast component (`src/components/ui/sonner.tsx`) calls `useTheme()` from `next-themes`, but there is no `<ThemeProvider>` wrapping the app. This means the theme defaults to `"system"`, which can cause a flash/mismatch as the browser evaluates the system preference against your always-dark design. This is the most likely cause of the "patchy" CSS loading.
 
-This was **not caused by the migration** (which only touched an RLS policy). These tokens were simply never added when the homepage was first built.
+**Fix:** Wrap the app in `next-themes` `ThemeProvider` with `defaultTheme="dark"` and `forcedTheme="dark"` (since your design is always dark anyway).
 
-### What will change
+**2. Stale `App.css` File (Minor)**
+`src/App.css` contains leftover Vite boilerplate styles (e.g., `#root { max-width: 1280px; padding: 2rem; text-align: center; }` and a `.card { padding: 2em }` rule). While it is not currently imported anywhere, it's dead code that could accidentally be imported and cause layout conflicts. It should be deleted.
 
-1. **Add CSS variables** in `src/index.css` for both light and dark themes:
-   - `--success` (a green tone, e.g. `142 71% 45%`)
-   - `--success-foreground` (white text)
-   - `--warning` (an amber/orange tone, e.g. `38 92% 50%`)
-   - `--warning-foreground` (dark text)
+**3. Duplicate Toast Systems (Minor)**
+The app renders both a Radix-based `<Toaster />` and a Sonner-based `<Toaster />` simultaneously. While not directly causing CSS patchiness, it adds unnecessary DOM elements on every page. Consider removing the one you are not actively using.
 
-2. **Register colors in `tailwind.config.ts`** so Tailwind generates the utility classes:
-   - `success.DEFAULT` and `success.foreground`
-   - `warning.DEFAULT` and `warning.foreground`
+---
 
-No changes to the homepage component itself -- the classes are already correct, they just need the underlying tokens to exist.
+### Implementation Steps
+
+1. **Add ThemeProvider to `src/App.tsx`**
+   - Import `ThemeProvider` from `next-themes`
+   - Wrap the app content with `<ThemeProvider defaultTheme="dark" forcedTheme="dark" attribute="class">`
+   - This ensures the dark class is applied immediately on mount, preventing any theme flash
+
+2. **Delete `src/App.css`**
+   - Remove the unused boilerplate file entirely
+
+3. **Optionally consolidate toast systems**
+   - The codebase uses `sonner`'s `toast()` for actual toasts — the Radix `<Toaster />` can likely be removed from `App.tsx` if it's unused
+
+---
+
+### Technical Details
+
+The root cause is that `useTheme()` without a provider returns `"system"`, which Sonner interprets dynamically. On page load, the browser must evaluate `prefers-color-scheme`, potentially rendering light-themed toast styles momentarily before CSS variables resolve to your dark palette. Forcing the theme to `"dark"` eliminates this race condition entirely.
 
