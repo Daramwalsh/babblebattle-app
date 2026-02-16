@@ -325,6 +325,8 @@ export const WordSearchGrid = ({
             let tileBgColor = "bg-white";
             let tileTextColor = "text-gray-900";
             let showTile = isWordCell; // Show tile for all word positions
+            const isOnPremium = premiumSquare !== 'normal';
+            const tileOnPremiumInactive = isOnPremium && !isActive && !isSolved;
 
             if (feedback === 'correct') {
               tileBgColor = "bg-green-500";
@@ -377,13 +379,14 @@ export const WordSearchGrid = ({
                 {showTile && (
                   <div className={cn(
                     "absolute inset-0 flex items-center justify-center",
-                    "rounded",
+                    "rounded transition-opacity duration-200",
                     tileBgColor,
                     "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
                     "border-t-2 border-l-2 border-white/40",
                     "border-b-2 border-r-2 border-gray-400/60",
                     tileTextColor,
-                    isPrevious && "opacity-60"
+                    isPrevious && "opacity-60",
+                    tileOnPremiumInactive && !isPrevious && !feedback && "opacity-50"
                   )}>
                     <span className="text-sm xs:text-base sm:text-xl md:text-2xl font-bold drop-shadow-sm">
                       {letter}
