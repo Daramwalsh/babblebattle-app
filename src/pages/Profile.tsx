@@ -25,6 +25,7 @@ const Profile = () => {
   const [displayName, setDisplayName] = useState("");
 
   // Password change
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
@@ -130,13 +131,26 @@ const Profile = () => {
   };
 
   const handleChangePassword = async () => {
+    if (!currentPassword) { return; }
     if (newPassword.length < 6) { return; }
     if (newPassword !== confirmPassword) { return; }
+    if (!user?.email) { return; }
 
     setChangingPassword(true);
     try {
+      // Verify current password first
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+      if (verifyError) {
+        console.error("Current password incorrect");
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
@@ -271,6 +285,7 @@ const Profile = () => {
             <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Change Password</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            <Input type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
             <Input type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             <Input type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             <Button onClick={handleChangePassword} disabled={changingPassword} variant="secondary" className="w-full">
