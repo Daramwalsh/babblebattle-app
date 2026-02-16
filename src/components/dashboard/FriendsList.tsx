@@ -143,8 +143,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       if (navigator.share) {
         await navigator.share({
           title: "Join me on BabbleBattle!",
-          text: "I want to play BabbleBattle with you! Click the link to join and become friends in the game.",
-          url: inviteUrl,
+          text: `I want to play BabbleBattle with you! Click the link to join and become friends in the game.\n\n${inviteUrl}`,
         });
         toast.success("Invite shared!");
       } else {
