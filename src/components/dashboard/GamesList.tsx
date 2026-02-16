@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -164,8 +164,10 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmGame, setConfirmGame] = useState<Game | null>(null);
+  const gameIdsRef = useRef<string[]>([]);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-  const fetchGames = async () => {
+  const fetchGames = useCallback(async () => {
     const { data, error } = await (supabase
       .from("game_participants")
       .select(`
@@ -186,9 +188,15 @@ export const GamesList = ({ userId }: { userId: string }) => {
         .map((item: any) => ({ ...item.games, participants: item.games.game_participants }))
         .filter(Boolean);
       setGames(gamesData);
+      gameIdsRef.current = gamesData.map((g: Game) => g.id);
     }
     setLoading(false);
-  };
+  }, [userId]);
+
+  const debouncedFetchGames = useCallback(() => {
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(fetchGames, 300);
+  }, [fetchGames]);
 
   useEffect(() => {
     fetchGames();
@@ -196,15 +204,27 @@ export const GamesList = ({ userId }: { userId: string }) => {
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
 
+    const isRelevantGame = (payload: any) => {
+      const gameId = payload.new?.id || payload.new?.game_id || payload.old?.id || payload.old?.game_id;
+      return gameId && gameIdsRef.current.includes(gameId);
+    };
+
     const createChannel = () => {
       if (!isActive) return;
       if (currentChannel) supabase.removeChannel(currentChannel);
 
       const channel = supabase
         .channel(`games-changes-${Date.now()}`)
-        .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => { fetchGames(); })
-        .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => { fetchGames(); })
-        .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, () => { fetchGames(); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "games" }, (payload) => {
+          if (isRelevantGame(payload)) debouncedFetchGames();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, (payload) => {
+          // Also refetch if someone joined one of our games or a new participant row references us
+          if (isRelevantGame(payload) || (payload.new as any)?.user_id === userId) debouncedFetchGames();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "game_words" }, (payload) => {
+          if (isRelevantGame(payload)) debouncedFetchGames();
+        })
         .subscribe((status, err) => {
           console.log(`Dashboard realtime status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
@@ -225,9 +245,10 @@ export const GamesList = ({ userId }: { userId: string }) => {
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
+      clearTimeout(debounceRef.current);
       if (currentChannel) supabase.removeChannel(currentChannel);
     };
-  }, [userId]);
+  }, [userId, fetchGames, debouncedFetchGames]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
   const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned";
