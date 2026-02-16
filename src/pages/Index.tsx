@@ -181,17 +181,19 @@ const Index = () => {
             </TabsContent>
           </Tabs>
 
-          <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
-            <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
-            <div className="space-y-2">
-              <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin} disabled={isLoading}>
-                {isLoading ? "Logging in..." : "🧪 Login as Dave Test"}
-              </Button>
-              <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin2} disabled={isLoading}>
-                {isLoading ? "Logging in..." : "🧪 Login as Peter Test"}
-              </Button>
+          {searchParams.get("debug") === "1" && (
+            <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
+              <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
+              <div className="space-y-2">
+                <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin} disabled={isLoading}>
+                  {isLoading ? "Logging in..." : "🧪 Login as Dave Test"}
+                </Button>
+                <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin2} disabled={isLoading}>
+                  {isLoading ? "Logging in..." : "🧪 Login as Peter Test"}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
