@@ -103,7 +103,7 @@ export const WordSearchGrid = ({
       left: tlRect.left - gridRect.left - 2,
       width: brRect.right - tlRect.left + 4,
       height: brRect.bottom - tlRect.top + 4,
-      border: '3px solid rgb(249, 115, 22)',
+      border: '3px solid hsl(var(--primary))',
       borderRadius: '0.5rem',
       pointerEvents: 'none',
       zIndex: 20,
@@ -390,7 +390,7 @@ export const WordSearchGrid = ({
           })
         )}
 
-        {/* Pixel-perfect orange border overlay using measured cell positions */}
+        {/* Pixel-perfect border overlay using measured cell positions */}
         {overlayStyle && (
           <div style={overlayStyle}>
             {(() => {
@@ -398,7 +398,7 @@ export const WordSearchGrid = ({
               if (!activeWord) return null;
               return (
                 <div
-                  className="absolute flex items-center justify-center bg-orange-500 rounded-full text-white font-bold text-[10px] sm:text-xs shadow-md"
+                  className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
                   style={{
                     width: 22,
                     height: 22,

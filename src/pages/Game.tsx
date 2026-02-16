@@ -664,7 +664,7 @@ const Game = () => {
               const isTurn = isMultiplayer && game?.current_turn_user_id === participant.user_id;
               return (
                 <div key={participant.user_id} className={`bg-card rounded-lg p-2 border-2 transition-colors relative overflow-hidden ${participant.user_id === userId ? "border-primary" : "border-border"}`}>
-                  {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-orange-500" />}
+                  {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
                   <div className="flex items-center gap-1.5 sm:gap-2">
                     <div className="flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-muted flex items-center justify-center">
                       <span className="text-sm sm:text-base font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
@@ -699,7 +699,7 @@ const Game = () => {
         </div>
 
         {isMultiplayer && !isMyTurn && (
-          <div className="text-center text-orange-400 text-sm font-medium mb-2">Waiting for opponent's turn...</div>
+          <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
         )}
 
         <div className="flex justify-center">
