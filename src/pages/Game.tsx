@@ -653,7 +653,7 @@ const Game = () => {
                       <span className="text-sm sm:text-base font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-xs font-medium truncate ${isTurn ? "underline decoration-primary decoration-2 underline-offset-2" : ""}`}>{participant.profiles.display_name}{participant.user_id === userId && " (You)"}</p>
+                      <p className="text-xs font-medium truncate">{participant.profiles.display_name}{participant.user_id === userId && " (You)"}</p>
                       <p className="text-lg sm:text-xl font-bold text-primary">{participant.score}</p>
                     </div>
                   </div>
