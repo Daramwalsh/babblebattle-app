@@ -4,9 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import logo from "@/assets/babble-battle-logo.png";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -25,7 +26,6 @@ const Index = () => {
     }
   }, [inviteToken]);
 
-  // Check if already logged in
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) navigate("/dashboard");
@@ -131,20 +131,15 @@ const Index = () => {
   const handleTestLogin2 = () => loginAsTestUser("testuser2@test.com", "testpass123", "testuser2", "TestUser2");
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex flex-col items-center justify-center p-4 gap-8">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8">
+      {/* Logo */}
+      <img src={logo} alt="BabbleBattle" className="h-12 md:h-14" />
+
       {/* Login Card */}
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="text-center space-y-2">
-          <CardTitle className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-            BabbleBattle
-          </CardTitle>
-          <CardDescription>
-            The ultimate multiplayer word puzzle
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Card className="w-full max-w-md border-primary/30 shadow-[0_0_30px_-5px_hsl(340_82%_52%/0.15)]">
+        <CardContent className="pt-6">
           <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-2 bg-muted">
               <TabsTrigger value="login">Login</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>
@@ -159,7 +154,7 @@ const Index = () => {
                   <Label htmlFor="login-password">Password</Label>
                   <Input id="login-password" type="password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
                   {isLoading ? "Logging in..." : "Login"}
                 </Button>
               </form>
@@ -179,7 +174,7 @@ const Index = () => {
                   <Label htmlFor="signup-password">Password</Label>
                   <Input id="signup-password" type="password" placeholder="••••••••" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required />
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
                   {isLoading ? "Creating account..." : "Sign Up"}
                 </Button>
               </form>
@@ -189,10 +184,10 @@ const Index = () => {
           <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
             <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
             <div className="space-y-2">
-              <Button variant="outline" className="w-full border-dashed border-orange-500/50 text-orange-500 hover:bg-orange-500/10" onClick={handleTestLogin} disabled={isLoading}>
+              <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin} disabled={isLoading}>
                 {isLoading ? "Logging in..." : "🧪 Login as Dave Test"}
               </Button>
-              <Button variant="outline" className="w-full border-dashed border-purple-500/50 text-purple-500 hover:bg-purple-500/10" onClick={handleTestLogin2} disabled={isLoading}>
+              <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin2} disabled={isLoading}>
                 {isLoading ? "Logging in..." : "🧪 Login as Peter Test"}
               </Button>
             </div>
@@ -200,9 +195,9 @@ const Index = () => {
         </CardContent>
       </Card>
 
-      {/* Simple How to Play */}
+      {/* How to Play */}
       <div className="w-full max-w-md text-center space-y-3 text-sm text-muted-foreground">
-        <h2 className="text-lg font-semibold text-foreground">How to Play</h2>
+        <h2 className="text-lg font-semibold text-primary">How to Play</h2>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border bg-card p-3">
             <p className="font-medium text-foreground mb-1">🎯 Find Words</p>
