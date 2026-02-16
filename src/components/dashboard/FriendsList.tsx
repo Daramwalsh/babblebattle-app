@@ -138,7 +138,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
 
       if (error) throw error;
 
-      const inviteUrl = `${window.location.origin}/auth?invite=${data.token}`;
+      const inviteUrl = `${window.location.origin}/?invite=${data.token}`;
 
       if (navigator.share) {
         await navigator.share({

@@ -138,7 +138,7 @@ const Index = () => {
       {/* Login Card */}
       <Card className="w-full max-w-md border-primary/30 shadow-[0_0_30px_-5px_hsl(340_82%_52%/0.15)]">
         <CardContent className="pt-6">
-          <Tabs defaultValue="login" className="w-full">
+          <Tabs defaultValue={inviteToken ? "signup" : "login"} className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-muted">
               <TabsTrigger value="login">Login</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
