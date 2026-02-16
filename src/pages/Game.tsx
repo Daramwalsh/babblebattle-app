@@ -289,7 +289,7 @@ const Game = () => {
       clearTimeout(fetchDebounce);
       fetchDebounce = setTimeout(() => {
         fetchGameData();
-        fetchWordsData();
+        fetchWordsData().then(() => fetchGuessesData());
       }, 300);
     };
 
@@ -431,6 +431,49 @@ const Game = () => {
       updateSolvedCells(latestWords);
       setWords(latestWords);
     }
+  };
+
+  const fetchGuessesData = async () => {
+    if (!gameId) return;
+    const { data: savedGuesses } = await supabase
+      .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
+      .eq("game_id", gameId).order("created_at", { ascending: false });
+
+    if (!savedGuesses || savedGuesses.length === 0) return;
+
+    const latestWords = wordsRef.current;
+    const prevGuessMap = new Map<string, string>();
+    const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
+    const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
+    const seenWords = new Set<string>();
+
+    for (const g of savedGuesses) {
+      if (seenWords.has(g.word_id)) continue;
+      const wordObj = latestWords.find(w => w.id === g.word_id);
+      if (!wordObj || wordObj.is_solved || g.is_correct) continue;
+      seenWords.add(g.word_id);
+      prevGuessMap.set(g.word_id, g.guess);
+      const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+      const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+      fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+      prevFbMap.set(g.word_id, fbMap);
+      const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
+      const guessUpper = g.guess.toUpperCase();
+      fbArray.forEach((fb, idx) => {
+        const letter = guessUpper[idx];
+        if (!letter) return;
+        const existing = usedKeysForWord.get(letter);
+        if (fb === 'correct' || (!existing && fb === 'present') || (!existing && fb === 'absent')) {
+          usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb);
+        }
+      });
+      keyboardMap.set(g.word_id, usedKeysForWord);
+    }
+    setPreviousGuesses(prevGuessMap);
+    previousGuessesRef.current = prevGuessMap;
+    setPreviousFeedback(prevFbMap);
+    previousFeedbackRef.current = prevFbMap;
+    setPerWordUsedKeys(keyboardMap);
   };
 
   const updateSolvedCells = (currentWords: GameWord[]) => {
