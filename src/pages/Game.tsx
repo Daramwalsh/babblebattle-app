@@ -320,7 +320,13 @@ const Game = () => {
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
           (payload) => {
             const newData = payload.new as any;
-            setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
+            setGame(prev => {
+              // Toast when turn switches to this player
+              if (prev && newData.current_turn_user_id === userId && prev.current_turn_user_id !== userId) {
+                toast({ title: "Your turn!", description: "It's your turn to guess." });
+              }
+              return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
+            });
             debouncedFetch();
           })
         .subscribe((status, err) => {
