@@ -255,9 +255,11 @@ export const WordSearchGrid = ({
         const prevGuess = previousGuesses.get(word.id) || '';
         const prevFeedback2 = previousFeedback.get(word.id);
         if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
+          // Use previousFeedback first, fall back to letterFeedback (which persists after guess submission)
+          const fb = prevFeedback2?.get(cellIndex) ?? feedback?.get(cellIndex) ?? null;
           return {
             letter: prevGuess[cellIndex],
-            feedback: prevFeedback2?.get(cellIndex) || null,
+            feedback: fb,
             isPrevious: false // Show at full opacity when word is inactive
           };
         }
