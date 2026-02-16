@@ -8,7 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GamesList } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell } from "lucide-react";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,6 +25,18 @@ const Dashboard = () => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const { isSupported, permission, isSubscribed, subscribe } = usePushNotifications(user?.id ?? null);
+
+  // Auto-subscribe to push notifications after login
+  useEffect(() => {
+    if (user && isSupported && permission === "default" && !isSubscribed) {
+      // Small delay to not overwhelm the user immediately
+      const timer = setTimeout(() => {
+        subscribe();
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [user, isSupported, permission, isSubscribed, subscribe]);
 
   useEffect(() => {
     const checkUser = async () => {
