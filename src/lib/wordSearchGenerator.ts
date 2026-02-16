@@ -1,0 +1,763 @@
+// Scrabble-style word search board generator
+
+export interface WordPlacement {
+  word: string;
+  startRow: number;
+  startCol: number;
+  direction: 'horizontal' | 'vertical';
+  points: number;
+}
+
+export interface BoardCell {
+  letter: string;
+  row: number;
+  col: number;
+  isWordCell: boolean;
+}
+
+// Dictionary is now passed in from the caller (loaded via dictionaryLoader)
+let ACTIVE_DICTIONARY: Set<string> = new Set();
+
+const DIRECTIONS = ['horizontal', 'vertical'] as const;
+
+// ============= Scrabble Letter Distribution & Points =============
+
+const SCRABBLE_LETTER_POINTS: Record<string, number> = {
+  E: 1, A: 1, I: 1, O: 1, N: 1, R: 1, T: 1, L: 1, S: 1, U: 1,
+  D: 2, G: 2,
+  B: 3, C: 3, M: 3, P: 3,
+  F: 4, H: 4, V: 4, W: 4, Y: 4,
+  K: 5,
+  J: 8, X: 8,
+  Q: 10, Z: 10,
+};
+
+const SCRABBLE_TILE_COUNTS: Record<string, number> = {
+  E: 12, A: 9, I: 9, O: 8, N: 6, R: 6, T: 6, L: 4, S: 4, U: 4,
+  D: 4, G: 3,
+  B: 2, C: 2, M: 2, P: 2,
+  F: 2, H: 2, V: 2, W: 2, Y: 2,
+  K: 1,
+  J: 1, X: 1,
+  Q: 1, Z: 1,
+};
+
+function calculateWordPoints(word: string): number {
+  let points = 0;
+  for (const letter of word) {
+    points += SCRABBLE_LETTER_POINTS[letter.toUpperCase()] || 0;
+  }
+  return points;
+}
+
+function canFormWordFromTiles(word: string, availableTiles: Record<string, number>): boolean {
+  const needed: Record<string, number> = {};
+  for (const letter of word.toUpperCase()) {
+    needed[letter] = (needed[letter] || 0) + 1;
+  }
+  for (const [letter, count] of Object.entries(needed)) {
+    if ((availableTiles[letter] || 0) < count) return false;
+  }
+  return true;
+}
+
+function consumeTilesForWord(word: string, availableTiles: Record<string, number>): void {
+  for (const letter of word.toUpperCase()) {
+    availableTiles[letter]--;
+  }
+}
+
+// ============= Core Validation Functions =============
+
+function extractAllSequences(board: BoardCell[][]): Array<{ word: string; row: number; col: number; direction: 'horizontal' | 'vertical' }> {
+  const sequences: Array<{ word: string; row: number; col: number; direction: 'horizontal' | 'vertical' }> = [];
+  const size = board.length;
+
+  for (let row = 0; row < size; row++) {
+    let word = '';
+    let startCol = -1;
+
+    for (let col = 0; col <= size; col++) {
+      const letter = col < size ? board[row][col].letter : '';
+
+      if (letter) {
+        if (word === '') startCol = col;
+        word += letter;
+      } else {
+        if (word.length >= 2) {
+          sequences.push({ word, row, col: startCol, direction: 'horizontal' });
+        }
+        word = '';
+        startCol = -1;
+      }
+    }
+  }
+
+  for (let col = 0; col < size; col++) {
+    let word = '';
+    let startRow = -1;
+
+    for (let row = 0; row <= size; row++) {
+      const letter = row < size ? board[row][col].letter : '';
+
+      if (letter) {
+        if (word === '') startRow = row;
+        word += letter;
+      } else {
+        if (word.length >= 2) {
+          sequences.push({ word, row: startRow, col, direction: 'vertical' });
+        }
+        word = '';
+        startRow = -1;
+      }
+    }
+  }
+
+  return sequences;
+}
+
+function isValidWord(word: string): boolean {
+  return ACTIVE_DICTIONARY.has(word.toUpperCase());
+}
+
+function validateAllSequences(board: BoardCell[][]): { valid: boolean; invalidWords: string[] } {
+  const sequences = extractAllSequences(board);
+  const invalidWords: string[] = [];
+
+  for (const seq of sequences) {
+    if (!isValidWord(seq.word)) {
+      invalidWords.push(seq.word);
+    }
+  }
+
+  return { valid: invalidWords.length === 0, invalidWords };
+}
+
+function findWordAtPosition(board: BoardCell[][], row: number, col: number, direction: 'horizontal' | 'vertical'): string {
+  const size = board.length;
+  let word = '';
+
+  if (direction === 'horizontal') {
+    let startCol = col;
+    while (startCol > 0 && board[row][startCol - 1].letter) {
+      startCol--;
+    }
+    let c = startCol;
+    while (c < size && board[row][c].letter) {
+      word += board[row][c].letter;
+      c++;
+    }
+  } else {
+    let startRow = row;
+    while (startRow > 0 && board[startRow - 1][col].letter) {
+      startRow--;
+    }
+    let r = startRow;
+    while (r < size && board[r][col].letter) {
+      word += board[r][col].letter;
+      r++;
+    }
+  }
+
+  return word;
+}
+
+// ============= Intersection Validation =============
+
+function validateIntersection(
+  board: BoardCell[][],
+  word: string,
+  startRow: number,
+  startCol: number,
+  direction: 'horizontal' | 'vertical'
+): boolean {
+  const size = board.length;
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+  const perpDir = direction === 'horizontal' ? 'vertical' : 'horizontal';
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    const existingLetter = board[row][col].letter;
+
+    if (existingLetter) {
+      if (existingLetter !== word[i]) {
+        return false;
+      }
+
+      const crossWord = findWordAtPosition(board, row, col, perpDir);
+      if (crossWord.length >= 2 && !isValidWord(crossWord)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+// ============= Adjacency Validation =============
+
+function hasInvalidAdjacent(
+  board: BoardCell[][],
+  startRow: number,
+  startCol: number,
+  word: string,
+  direction: 'horizontal' | 'vertical',
+  size: number
+): boolean {
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+
+  if (direction === 'horizontal') {
+    if (startCol > 0 && board[startRow][startCol - 1].letter) {
+      return true;
+    }
+    if (startCol + word.length < size && board[startRow][startCol + word.length].letter) {
+      return true;
+    }
+  } else {
+    if (startRow > 0 && board[startRow - 1][startCol].letter) {
+      return true;
+    }
+    if (startRow + word.length < size && board[startRow + word.length][startCol].letter) {
+      return true;
+    }
+  }
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    const hasExistingLetter = board[row][col].letter === word[i];
+
+    if (hasExistingLetter) continue;
+
+    if (direction === 'horizontal') {
+      if (row > 0 && board[row - 1][col].letter) {
+        const vertWord = findWordAtPosition(board, row - 1, col, 'vertical');
+        if (vertWord.length === 1) {
+          return true;
+        }
+      }
+      if (row < size - 1 && board[row + 1][col].letter) {
+        const vertWord = findWordAtPosition(board, row + 1, col, 'vertical');
+        if (vertWord.length === 1) {
+          return true;
+        }
+      }
+    } else {
+      if (col > 0 && board[row][col - 1].letter) {
+        const horizWord = findWordAtPosition(board, row, col - 1, 'horizontal');
+        if (horizWord.length === 1) {
+          return true;
+        }
+      }
+      if (col < size - 1 && board[row][col + 1].letter) {
+        const horizWord = findWordAtPosition(board, row, col + 1, 'horizontal');
+        if (horizWord.length === 1) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+// ============= Connectivity Validation =============
+
+function validateConnectivity(board: BoardCell[][]): boolean {
+  const size = board.length;
+  const visited = Array(size).fill(null).map(() => Array(size).fill(false));
+
+  let startRow = -1, startCol = -1;
+  for (let row = 0; row < size && startRow === -1; row++) {
+    for (let col = 0; col < size; col++) {
+      if (board[row][col].letter) {
+        startRow = row;
+        startCol = col;
+        break;
+      }
+    }
+  }
+
+  if (startRow === -1) return true;
+
+  const queue: Array<[number, number]> = [[startRow, startCol]];
+  visited[startRow][startCol] = true;
+  let reachableCount = 0;
+  let totalLetters = 0;
+
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (board[row][col].letter) totalLetters++;
+    }
+  }
+
+  while (queue.length > 0) {
+    const [row, col] = queue.shift()!;
+    reachableCount++;
+
+    const neighbors = [
+      [row - 1, col], [row + 1, col],
+      [row, col - 1], [row, col + 1]
+    ];
+
+    for (const [nr, nc] of neighbors) {
+      if (nr >= 0 && nr < size && nc >= 0 && nc < size &&
+          !visited[nr][nc] && board[nr][nc].letter) {
+        visited[nr][nc] = true;
+        queue.push([nr, nc]);
+      }
+    }
+  }
+
+  return reachableCount === totalLetters;
+}
+
+// ============= Word Placement Functions =============
+
+function findAllIntersections(
+  newWord: string,
+  existingWord: WordPlacement,
+  newDirection: 'horizontal' | 'vertical'
+): Array<{ row: number; col: number; newWordIndex: number; existingWordIndex: number }> {
+  const intersections: Array<{ row: number; col: number; newWordIndex: number; existingWordIndex: number }> = [];
+
+  if (newDirection === existingWord.direction) return intersections;
+
+  for (let i = 0; i < newWord.length; i++) {
+    for (let j = 0; j < existingWord.word.length; j++) {
+      if (newWord[i] === existingWord.word[j]) {
+        let row: number, col: number;
+
+        if (newDirection === 'horizontal' && existingWord.direction === 'vertical') {
+          row = existingWord.startRow + j;
+          col = existingWord.startCol - i;
+        } else if (newDirection === 'vertical' && existingWord.direction === 'horizontal') {
+          row = existingWord.startRow - i;
+          col = existingWord.startCol + j;
+        } else {
+          continue;
+        }
+
+        intersections.push({ row, col, newWordIndex: i, existingWordIndex: j });
+      }
+    }
+  }
+
+  return intersections;
+}
+
+function canPlaceWord(
+  board: BoardCell[][],
+  word: string,
+  startRow: number,
+  startCol: number,
+  direction: 'horizontal' | 'vertical',
+  size: number
+): boolean {
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+
+  if (startRow < 0 || startCol < 0) return false;
+  if (startRow + rowDelta * (word.length - 1) >= size) return false;
+  if (startCol + colDelta * (word.length - 1) >= size) return false;
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    const cell = board[row][col];
+
+    if (cell.letter && cell.letter !== word[i]) {
+      return false;
+    }
+  }
+
+  if (!validateIntersection(board, word, startRow, startCol, direction)) {
+    return false;
+  }
+
+  if (hasInvalidAdjacent(board, startRow, startCol, word, direction, size)) {
+    return false;
+  }
+
+  return true;
+}
+
+function placeWord(
+  board: BoardCell[][],
+  word: string,
+  startRow: number,
+  startCol: number,
+  direction: 'horizontal' | 'vertical'
+): void {
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    board[row][col].letter = word[i];
+    board[row][col].isWordCell = true;
+  }
+}
+
+// ============= Main Generation Algorithm =============
+
+const TOTAL_TILES = 98;
+
+function countTilesOnBoard(placedWords: WordPlacement[], board: BoardCell[][]): number {
+  let count = 0;
+  const size = board.length;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (board[r][c].letter) count++;
+    }
+  }
+  return count;
+}
+
+function tryPlaceWordOnBoard(
+  board: BoardCell[][],
+  word: string,
+  existingWords: WordPlacement[],
+  size: number,
+  seededRandom: () => number,
+  maxAttempts: number
+): { row: number; col: number; direction: 'horizontal' | 'vertical' } | null {
+  let attempts = 0;
+
+  while (attempts < maxAttempts) {
+    attempts++;
+
+    const shuffledWords = [...existingWords].sort(() => seededRandom() - 0.5);
+
+    for (const existingWord of shuffledWords) {
+      for (const direction of DIRECTIONS) {
+        const possibleIntersections = findAllIntersections(word, existingWord, direction);
+        const shuffled = possibleIntersections.sort(() => seededRandom() - 0.5);
+
+        for (const intersection of shuffled) {
+          if (canPlaceWord(board, word, intersection.row, intersection.col, direction, size)) {
+            const newCells: Array<{ r: number; c: number; prevLetter: string; prevIsWord: boolean }> = [];
+            const rowDelta = direction === 'vertical' ? 1 : 0;
+            const colDelta = direction === 'horizontal' ? 1 : 0;
+
+            for (let i = 0; i < word.length; i++) {
+              const r = intersection.row + rowDelta * i;
+              const c = intersection.col + colDelta * i;
+              newCells.push({ r, c, prevLetter: board[r][c].letter, prevIsWord: board[r][c].isWordCell });
+              board[r][c].letter = word[i];
+              board[r][c].isWordCell = true;
+            }
+
+            const connected = validateConnectivity(board);
+            const seqValid = connected ? validateAllSequences(board).valid : false;
+
+            if (connected && seqValid) {
+              return { row: intersection.row, col: intersection.col, direction };
+            }
+
+            for (const cell of newCells) {
+              board[cell.r][cell.c].letter = cell.prevLetter;
+              board[cell.r][cell.c].isWordCell = cell.prevIsWord;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+function tryPlaceWordRelaxed(
+  board: BoardCell[][],
+  word: string,
+  size: number,
+  seededRandom: () => number
+): { row: number; col: number; direction: 'horizontal' | 'vertical' } | null {
+  const positions: Array<{ row: number; col: number; direction: 'horizontal' | 'vertical' }> = [];
+
+  for (const direction of DIRECTIONS) {
+    const rowDelta = direction === 'vertical' ? 1 : 0;
+    const colDelta = direction === 'horizontal' ? 1 : 0;
+    const maxRow = size - rowDelta * (word.length - 1);
+    const maxCol = size - colDelta * (word.length - 1);
+
+    for (let row = 0; row < maxRow; row++) {
+      for (let col = 0; col < maxCol; col++) {
+        positions.push({ row, col, direction });
+      }
+    }
+  }
+
+  positions.sort(() => seededRandom() - 0.5);
+
+  for (const pos of positions) {
+    if (!canPlaceWord(board, word, pos.row, pos.col, pos.direction, size)) continue;
+
+    const rowDelta = pos.direction === 'vertical' ? 1 : 0;
+    const colDelta = pos.direction === 'horizontal' ? 1 : 0;
+    let touchesExisting = false;
+
+    for (let i = 0; i < word.length; i++) {
+      const r = pos.row + rowDelta * i;
+      const c = pos.col + colDelta * i;
+
+      if (board[r][c].letter) { touchesExisting = true; break; }
+
+      const neighbors = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+      for (const [nr, nc] of neighbors) {
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size && board[nr][nc].letter) {
+          touchesExisting = true;
+          break;
+        }
+      }
+      if (touchesExisting) break;
+    }
+
+    if (!touchesExisting) continue;
+
+    const newCells: Array<{ r: number; c: number; prevLetter: string; prevIsWord: boolean }> = [];
+    for (let i = 0; i < word.length; i++) {
+      const r = pos.row + rowDelta * i;
+      const c = pos.col + colDelta * i;
+      newCells.push({ r, c, prevLetter: board[r][c].letter, prevIsWord: board[r][c].isWordCell });
+      board[r][c].letter = word[i];
+      board[r][c].isWordCell = true;
+    }
+
+    const connected = validateConnectivity(board);
+    const seqValid = connected ? validateAllSequences(board).valid : false;
+
+    if (connected && seqValid) {
+      return pos;
+    }
+
+    for (const cell of newCells) {
+      board[cell.r][cell.c].letter = cell.prevLetter;
+      board[cell.r][cell.c].isWordCell = cell.prevIsWord;
+    }
+  }
+
+  return null;
+}
+
+export function generateBoard(seed: string, size: number = 15, dictionary?: Set<string>): { board: BoardCell[][], words: WordPlacement[] } {
+  if (dictionary) {
+    ACTIVE_DICTIONARY = dictionary;
+  }
+
+  const center = Math.floor(size / 2);
+
+  let seedNum = 0;
+  for (let i = 0; i < seed.length; i++) {
+    seedNum += seed.charCodeAt(i);
+  }
+  const seededRandom = () => {
+    seedNum = (seedNum * 9301 + 49297) % 233280;
+    return seedNum / 233280;
+  };
+
+  const board: BoardCell[][] = Array(size).fill(null).map((_, row) =>
+    Array(size).fill(null).map((_, col) => ({
+      letter: '',
+      row,
+      col,
+      isWordCell: false
+    }))
+  );
+
+  const words: WordPlacement[] = [];
+  const availableTiles = { ...SCRABBLE_TILE_COUNTS };
+
+  const allWords = Array.from(ACTIVE_DICTIONARY);
+  const bucketPools: Record<string, string[]> = {
+    '8+': allWords.filter(w => w.length >= 8 && w.length <= 15),
+    '7': allWords.filter(w => w.length === 7),
+    '6': allWords.filter(w => w.length === 6),
+    '5': allWords.filter(w => w.length === 5),
+    '4': allWords.filter(w => w.length === 4),
+    '3': allWords.filter(w => w.length === 3),
+    '2': allWords.filter(w => w.length === 2),
+  };
+  for (const key of Object.keys(bucketPools)) {
+    bucketPools[key].sort(() => seededRandom() - 0.5);
+  }
+
+  const targetCounts: Array<{ key: string; target: number }> = [
+    { key: '8+', target: 2 },
+    { key: '7', target: 3 },
+    { key: '6', target: 4 },
+    { key: '5', target: 6 },
+    { key: '4', target: 10 },
+    { key: '3', target: 13 },
+    { key: '2', target: 23 },
+  ];
+
+  // ---- Place first word through center ----
+  let firstPlaced = false;
+  for (const bucket of targetCounts) {
+    if (firstPlaced) break;
+    const pool = bucketPools[bucket.key];
+    for (let wi = 0; wi < pool.length; wi++) {
+      if (firstPlaced) break;
+      const w = pool[wi];
+      if (!canFormWordFromTiles(w, availableTiles)) continue;
+
+      for (const direction of ['horizontal', 'vertical'] as const) {
+        let startRow: number, startCol: number;
+        if (direction === 'horizontal') {
+          startRow = center;
+          startCol = Math.max(0, center - Math.floor(w.length / 2));
+        } else {
+          startRow = Math.max(0, center - Math.floor(w.length / 2));
+          startCol = center;
+        }
+
+        if (canPlaceWord(board, w, startRow, startCol, direction, size)) {
+          placeWord(board, w, startRow, startCol, direction);
+          words.push({ word: w, startRow, startCol, direction, points: calculateWordPoints(w) });
+          consumeTilesForWord(w, availableTiles);
+          pool.splice(wi, 1);
+          bucket.target--;
+          firstPlaced = true;
+          break;
+        }
+      }
+    }
+  }
+
+  if (!firstPlaced) {
+    console.error('Failed to place first word through center');
+    return { board, words: [] };
+  }
+
+  // ---- Pass 1: Strict intersection placement ----
+  for (const bucket of targetCounts) {
+    const pool = bucketPools[bucket.key];
+    let placed = 0;
+    let poolIdx = 0;
+    const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
+
+    while (placed < bucket.target && poolIdx < pool.length) {
+      const tilesUsed = countTilesOnBoard(words, board);
+      if (tilesUsed >= TOTAL_TILES) break;
+
+      const w = pool[poolIdx];
+      if (!canFormWordFromTiles(w, availableTiles)) {
+        poolIdx++;
+        continue;
+      }
+
+      const result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, maxAttemptsPerWord);
+      if (result) {
+        words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPoints(w) });
+        consumeTilesForWord(w, availableTiles);
+        pool.splice(poolIdx, 1);
+        placed++;
+      } else {
+        poolIdx++;
+      }
+    }
+  }
+
+  // ---- Pass 2: Relaxed placement for remaining tiles ----
+  const tilesAfterPass1 = countTilesOnBoard(words, board);
+  if (tilesAfterPass1 < TOTAL_TILES) {
+    for (const bucket of targetCounts) {
+      const pool = bucketPools[bucket.key];
+      let poolIdx = 0;
+
+      while (bucket.target > 0 && poolIdx < pool.length) {
+        const tilesUsed = countTilesOnBoard(words, board);
+        if (tilesUsed >= TOTAL_TILES) break;
+
+        const w = pool[poolIdx];
+        if (!canFormWordFromTiles(w, availableTiles)) {
+          poolIdx++;
+          continue;
+        }
+
+        const result = tryPlaceWordRelaxed(board, w, size, seededRandom);
+        if (result) {
+          words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPoints(w) });
+          consumeTilesForWord(w, availableTiles);
+          pool.splice(poolIdx, 1);
+          bucket.target--;
+        } else {
+          poolIdx++;
+        }
+      }
+    }
+  }
+
+  const validation = validateAllSequences(board);
+  if (!validation.valid) {
+    console.warn('Board has invalid sequences:', validation.invalidWords);
+  }
+  if (!validateConnectivity(board)) {
+    console.warn('Board has disconnected sections');
+  }
+
+  const totalTiles = countTilesOnBoard(words, board);
+  console.log(`Board generated: ${words.length} words, ${totalTiles} tiles used out of ${TOTAL_TILES}`);
+
+  return { board, words };
+}
+
+// ============= Board Reconstruction =============
+
+export function reconstructBoardFromWords(
+  words: Array<{ word: string; start_row: number; start_col: number; direction: string }>,
+  seed: string,
+  size: number = 15
+): BoardCell[][] {
+  const board: BoardCell[][] = Array(size).fill(null).map((_, row) =>
+    Array(size).fill(null).map((_, col) => ({
+      letter: '',
+      row,
+      col,
+      isWordCell: false
+    }))
+  );
+
+  words.forEach(word => {
+    const direction = word.direction as 'horizontal' | 'vertical';
+    for (let i = 0; i < word.word.length; i++) {
+      const row = direction === 'horizontal' ? word.start_row : word.start_row + i;
+      const col = direction === 'horizontal' ? word.start_col + i : word.start_col;
+
+      if (row >= 0 && row < size && col >= 0 && col < size) {
+        board[row][col].letter = word.word[i];
+        board[row][col].isWordCell = true;
+      }
+    }
+  });
+
+  return board;
+}
+
+// ============= Utility Functions =============
+
+export function getCellsForWord(
+  startRow: number,
+  startCol: number,
+  word: string,
+  direction: string
+): { row: number; col: number }[] {
+  const cells: { row: number; col: number }[] = [];
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+
+  for (let i = 0; i < word.length; i++) {
+    cells.push({
+      row: startRow + rowDelta * i,
+      col: startCol + colDelta * i
+    });
+  }
+
+  return cells;
+}
