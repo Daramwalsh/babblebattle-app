@@ -20,36 +20,22 @@ const Dashboard = () => {
   useEffect(() => {
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) {
-        navigate("/auth");
-        return;
-      }
-
+      if (!user) { navigate("/auth"); return; }
       setUser(user);
 
       const { data: profileData } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
+        .from("profiles").select("*").eq("id", user.id).single();
       setProfile(profileData);
 
-      // Process any pending invite token
       await processInviteToken(user.id);
-
       setLoading(false);
     };
 
     checkUser();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        navigate("/auth");
-      } else {
-        setUser(session.user);
-      }
+      if (!session) navigate("/auth");
+      else setUser(session.user);
     });
 
     return () => subscription.unsubscribe();
@@ -60,20 +46,11 @@ const Dashboard = () => {
     if (!token) return;
 
     try {
-      const { data, error } = await supabase.rpc("claim_invite_token", { p_token: token });
-
-      if (error) {
-        console.error("Error claiming invite:", error);
-        return;
-      }
+      const { data, error } = await (supabase.rpc as any)("claim_invite_token", { p_token: token });
+      if (error) { console.error("Error claiming invite:", error); return; }
 
       const result = data as { status?: string; error?: string } | null;
-
-      if (result?.error) {
-        // Invite invalid/expired/self - silently ignore
-        return;
-      }
-
+      if (result?.error) return;
       if (result?.status === "friend_request_created") {
         toast.success("You have a new friend request! Check your Friends tab.");
       }
@@ -104,21 +81,16 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
       <div className="container mx-auto p-4 space-y-6">
-        {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Babble-Scramble
-            </h1>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Babble-Scramble</h1>
             <p className="text-muted-foreground">Welcome back, {profile?.display_name}!</p>
           </div>
           <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
+            <LogOut className="mr-2 h-4 w-4" />Logout
           </Button>
         </div>
 
-        {/* Main Content */}
         <Tabs defaultValue="games" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="games">My Games</TabsTrigger>
@@ -134,8 +106,7 @@ const Dashboard = () => {
                     <CardDescription>Active and completed games</CardDescription>
                   </div>
                   <Button onClick={() => navigate("/new-game")}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    New Game
+                    <Plus className="mr-2 h-4 w-4" />New Game
                   </Button>
                 </div>
               </CardHeader>

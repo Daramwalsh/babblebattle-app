@@ -27,17 +27,9 @@ interface Game {
 }
 
 const SwipeableGameCard = ({
-  game,
-  userId,
-  canSwipe,
-  onNavigate,
-  onDelete,
+  game, userId, canSwipe, onNavigate, onDelete,
 }: {
-  game: Game;
-  userId: string;
-  canSwipe: boolean;
-  onNavigate: () => void;
-  onDelete: () => void;
+  game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
@@ -45,7 +37,6 @@ const SwipeableGameCard = ({
   const swipingRef = useRef(false);
   const [offset, setOffset] = useState(0);
   const [revealed, setRevealed] = useState(false);
-
   const THRESHOLD = 70;
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -54,91 +45,51 @@ const SwipeableGameCard = ({
     currentXRef.current = 0;
     swipingRef.current = false;
   };
-
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!canSwipe) return;
     const diff = startXRef.current - e.touches[0].clientX;
     currentXRef.current = diff;
     if (diff > 10) swipingRef.current = true;
-
     if (revealed) {
-      // Allow swiping back
-      const newOffset = Math.max(0, THRESHOLD - (startXRef.current - e.touches[0].clientX) * -1);
       setOffset(diff < 0 ? Math.max(0, THRESHOLD + diff) : THRESHOLD);
     } else {
       setOffset(Math.max(0, Math.min(diff, THRESHOLD)));
     }
   };
-
   const handleTouchEnd = () => {
-    if (offset > THRESHOLD / 2) {
-      setOffset(THRESHOLD);
-      setRevealed(true);
-    } else {
-      setOffset(0);
-      setRevealed(false);
-    }
+    if (offset > THRESHOLD / 2) { setOffset(THRESHOLD); setRevealed(true); }
+    else { setOffset(0); setRevealed(false); }
   };
-
   const handleClick = () => {
     if (swipingRef.current) return;
-    if (revealed) {
-      setOffset(0);
-      setRevealed(false);
-      return;
-    }
+    if (revealed) { setOffset(0); setRevealed(false); return; }
     onNavigate();
   };
 
-  const isSolo = game.participants.filter(p => p.status === "accepted").length <= 1;
   const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
 
   return (
     <div className="relative overflow-hidden rounded-lg" ref={containerRef}>
-      {/* Delete button behind */}
-      <div
-        className="absolute inset-y-0 right-0 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer"
-        style={{ width: THRESHOLD }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete();
-          setOffset(0);
-          setRevealed(false);
-        }}
-      >
+      <div className="absolute inset-y-0 right-0 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" style={{ width: THRESHOLD }}
+        onClick={(e) => { e.stopPropagation(); onDelete(); setOffset(0); setRevealed(false); }}>
         <Trash2 className="h-5 w-5" />
       </div>
-
-      {/* Main card */}
-      <div
-        className="relative flex items-center justify-between p-4 border rounded-lg bg-background transition-transform cursor-pointer"
+      <div className="relative flex items-center justify-between p-4 border rounded-lg bg-background transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onClick={handleClick}
-      >
+        onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>
-              {game.status}
-            </Badge>
-            <span className="text-sm text-muted-foreground">
-              {new Date(game.created_at).toLocaleDateString()}
-            </span>
+            <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>{game.status}</Badge>
+            <span className="text-sm text-muted-foreground">{new Date(game.created_at).toLocaleDateString()}</span>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <Users className="h-4 w-4 text-muted-foreground" />
-            <span>
-              {opponent ? opponent.profiles.display_name : "Solo game"}
-            </span>
+            <span>{opponent ? opponent.profiles.display_name : "Solo game"}</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <Trophy className="h-4 w-4 text-warning" />
-          <span className="font-semibold">
-            {game.participants.find((p: any) => p.user_id === userId)?.score || 0}
-          </span>
+          <span className="font-semibold">{game.participants.find((p: any) => p.user_id === userId)?.score || 0}</span>
         </div>
       </div>
     </div>
@@ -152,36 +103,25 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const [confirmGame, setConfirmGame] = useState<Game | null>(null);
 
   const fetchGames = async () => {
-    const { data, error } = await supabase
+    // Use `as any` to work around stale generated types
+    const { data, error } = await (supabase
       .from("game_participants")
       .select(`
         game_id,
         status,
         games (
-          id,
-          status,
-          created_at,
-          created_by,
-          current_turn_user_id,
-          game_participants (
-            user_id,
-            score,
-            status,
-            profiles (display_name)
-          )
+          id, status, created_at, created_by, current_turn_user_id,
+          game_participants (user_id, score, status, profiles (display_name))
         )
-      `)
+      `) as any)
       .eq("user_id", userId)
       .eq("status", "accepted");
 
     if (error) {
       console.error("Error fetching games:", error);
     } else {
-      const gamesData = data
-        .map((item: any) => ({
-          ...item.games,
-          participants: item.games.game_participants,
-        }))
+      const gamesData = (data as any[])
+        .map((item: any) => ({ ...item.games, participants: item.games.game_participants }))
         .filter(Boolean);
       setGames(gamesData);
     }
@@ -190,20 +130,15 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     fetchGames();
-
     const channel = supabase
       .channel("games-changes")
       .on("postgres_changes", { event: "*", schema: "public", table: "games" }, () => fetchGames())
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [userId]);
 
-  const isSoloGame = (game: Game) =>
-    game.participants.filter(p => p.status === "accepted").length <= 1;
-
-  const isFinishedGame = (game: Game) =>
-    game.status === "completed" || game.status === "resigned";
+  const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
+  const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned";
 
   const handleDeleteGame = async (game: Game) => {
     try {
@@ -222,33 +157,13 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const handleResignGame = async (game: Game) => {
     try {
       const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
-      const { error: resignError } = await supabase
-        .from("games")
-        .update({ status: "resigned" })
-        .eq("id", game.id);
-
-      if (resignError) {
-        console.error("Resign error:", resignError);
-        toast.error("Failed to resign: " + resignError.message);
-        return;
-      }
-
+      const { error: resignError } = await supabase.from("games").update({ status: "resigned" }).eq("id", game.id);
+      if (resignError) { toast.error("Failed to resign: " + resignError.message); return; }
       if (opponent) {
-        const { data: unsolvedWords } = await supabase
-          .from("game_words")
-          .select("points")
-          .eq("game_id", game.id)
-          .eq("is_solved", false);
-
+        const { data: unsolvedWords } = await supabase.from("game_words").select("points").eq("game_id", game.id).eq("is_solved", false);
         const bonusPoints = (unsolvedWords || []).reduce((sum, w) => sum + w.points, 0);
-
-        await supabase
-          .from("game_participants")
-          .update({ score: opponent.score + bonusPoints })
-          .eq("game_id", game.id)
-          .eq("user_id", opponent.user_id);
+        await supabase.from("game_participants").update({ score: opponent.score + bonusPoints }).eq("game_id", game.id).eq("user_id", opponent.user_id);
       }
-
       toast.success("You resigned. Your opponent wins!");
       fetchGames();
     } catch (error) {
@@ -258,17 +173,12 @@ export const GamesList = ({ userId }: { userId: string }) => {
   };
 
   const handleDeleteOrResign = async (game: Game) => {
-    if (isFinishedGame(game) || isSoloGame(game)) {
-      await handleDeleteGame(game);
-    } else {
-      await handleResignGame(game);
-    }
+    if (isFinishedGame(game) || isSoloGame(game)) await handleDeleteGame(game);
+    else await handleResignGame(game);
   };
 
-  if (loading) {
-    return <div className="text-center py-8 text-muted-foreground">Loading games...</div>;
-  }
-
+  if (loading) return <div className="text-center py-8 text-muted-foreground">Loading games...</div>;
+  
   if (games.length === 0) {
     return (
       <div className="text-center py-12">
@@ -281,7 +191,6 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId);
   const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId);
   const finishedGames = games.filter(g => g.status !== "active" && g.status !== "pending");
-
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && finishedGames.length === 0;
 
   return (
@@ -297,14 +206,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3">
           <h3 className="font-semibold text-sm text-muted-foreground">Your Turn</h3>
           {yourTurnGames.map((game) => (
-            <SwipeableGameCard
-              key={game.id}
-              game={game}
-              userId={userId}
-              canSwipe={game.created_by === userId}
-              onNavigate={() => navigate(`/game/${game.id}`)}
-              onDelete={() => setConfirmGame(game)}
-            />
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+              onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
       )}
@@ -313,14 +216,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Opponent's Turn</h3>
           {opponentTurnGames.map((game) => (
-            <SwipeableGameCard
-              key={game.id}
-              game={game}
-              userId={userId}
-              canSwipe={game.created_by === userId}
-              onNavigate={() => navigate(`/game/${game.id}`)}
-              onDelete={() => setConfirmGame(game)}
-            />
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+              onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
       )}
@@ -329,14 +226,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Finished Games <span className="font-normal text-xs">(auto-removed after 7 days)</span></h3>
           {finishedGames.map((game) => (
-            <SwipeableGameCard
-              key={game.id}
-              game={game}
-              userId={userId}
-              canSwipe={game.created_by === userId}
-              onNavigate={() => navigate(`/game/${game.id}`)}
-              onDelete={() => setConfirmGame(game)}
-            />
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+              onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
       )}
@@ -355,13 +246,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (confirmGame) handleDeleteOrResign(confirmGame);
-                setConfirmGame(null);
-              }}
-            >
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { if (confirmGame) handleDeleteOrResign(confirmGame); setConfirmGame(null); }}>
               {confirmGame && (isFinishedGame(confirmGame) || isSoloGame(confirmGame)) ? "Delete" : "Resign"}
             </AlertDialogAction>
           </AlertDialogFooter>
