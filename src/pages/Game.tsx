@@ -421,8 +421,8 @@ const Game = () => {
     }
   };
 
-  const isMultiplayer = game ? game.game_participants.length > 1 : false;
-  const hasPendingParticipants = game ? game.game_participants.some(p => p.status === 'pending') : false;
+  const acceptedParticipants = game ? game.game_participants.filter(p => p.status === 'accepted') : [];
+  const isMultiplayer = acceptedParticipants.length > 1;
   const isMyTurn = !isMultiplayer || game?.current_turn_user_id === userId;
 
   const handleEnter = async () => {
@@ -597,23 +597,6 @@ const Game = () => {
 
   if (!game) return null;
 
-  if (isMultiplayer && hasPendingParticipants) {
-    return (
-      <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center gap-4 px-4">
-        <div className="text-center space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-          <h2 className="text-xl font-bold text-white">Waiting for opponent</h2>
-          <p className="text-gray-400 text-sm max-w-xs">
-            Your opponent hasn't accepted the game invite yet. The game will start once they join.
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => navigate("/dashboard")} className="mt-4">
-          <Home className="h-4 w-4 mr-2" />
-          Back to Dashboard
-        </Button>
-      </div>
-    );
-  }
 
   const sortedParticipants = [...game.game_participants].sort((a, b) => {
     if (a.user_id === userId) return -1;
