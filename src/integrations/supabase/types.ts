@@ -369,6 +369,7 @@ export type Database = {
     }
     Functions: {
       claim_invite_token: { Args: { p_token: string }; Returns: Json }
+      expire_stale_games: { Args: never; Returns: undefined }
       is_user_in_game: {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean
