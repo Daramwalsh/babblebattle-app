@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
     if (gameError || !game) {
       console.error("Game not found:", gameError);
       return new Response(
-        JSON.stringify({ error: "Game not found" }),
+        JSON.stringify({ error: "not_found" }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
     if (subError) {
       console.error("Error fetching subscriptions:", subError);
       return new Response(
-        JSON.stringify({ error: "Failed to fetch subscriptions" }),
+        JSON.stringify({ error: "internal_error" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
