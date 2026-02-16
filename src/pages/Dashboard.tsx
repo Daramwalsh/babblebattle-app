@@ -10,6 +10,7 @@ import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
 import { LogOut, Plus } from "lucide-react";
 import { toast } from "sonner";
+import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -82,9 +83,12 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
       <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Babble-Scramble</h1>
-            <p className="text-muted-foreground">Welcome back, {profile?.display_name}!</p>
+          <div className="flex items-center gap-3">
+            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 w-10 rounded-lg" />
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">BabbleBattle</h1>
+              <p className="text-sm text-muted-foreground">Welcome back, {profile?.display_name}!</p>
+            </div>
           </div>
           <Button variant="outline" onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" />Logout
