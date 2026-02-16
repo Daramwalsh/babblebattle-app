@@ -81,13 +81,14 @@ const NewGame = () => {
   const handleCreateGame = async () => {
     setCreating(true);
     try {
-      // Create game - created_by is automatically set by database
+      // Create game
       const { data: gameData, error: gameError } = await supabase
         .from("games")
         .insert({
           status: "active",
           board_seed: crypto.randomUUID(),
           current_turn_user_id: userId,
+          created_by: userId,
           dictionary,
         } as any)
         .select()
