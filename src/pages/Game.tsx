@@ -62,6 +62,8 @@ const Game = () => {
   const activeWordIdRef = useRef<string | null>(activeWordId);
   const previousGuessesRef = useRef<Map<string, string>>(previousGuesses);
   const previousFeedbackRef = useRef<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(previousFeedback);
+  const userIdRef = useRef<string>(userId);
+  useEffect(() => { userIdRef.current = userId; }, [userId]);
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -297,7 +299,7 @@ const Game = () => {
           (payload) => {
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
             // Update local feedback state for opponent guesses
-            if (!g.is_correct && g.user_id !== userId) {
+            if (!g.is_correct && g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
               fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
@@ -322,7 +324,7 @@ const Game = () => {
             const newData = payload.new as any;
             setGame(prev => {
               // Toast when turn switches to this player
-              if (prev && newData.current_turn_user_id === userId && prev.current_turn_user_id !== userId) {
+              if (prev && newData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
                 toast({ title: "Your turn!", description: "It's your turn to guess." });
               }
               return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
