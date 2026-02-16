@@ -96,7 +96,7 @@ const Dashboard = () => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring">
+              <button className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring ring-2 ring-primary">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={profile?.avatar_url} />
                   <AvatarFallback className="bg-primary text-primary-foreground">
