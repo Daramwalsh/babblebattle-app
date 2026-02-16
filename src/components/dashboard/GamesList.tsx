@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Users, Trash2 } from "lucide-react";
+import { Trophy, Users, Trash2, AlertTriangle, Clock } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,11 +20,37 @@ interface Game {
   id: string;
   status: string;
   created_at: string;
+  updated_at: string;
   created_by: string;
   current_turn_user_id: string | null;
   stats_recorded: boolean;
   participants: { user_id: string; score: number; status: string; profiles: { display_name: string } }[];
 }
+
+const formatStartDate = (dateStr: string) => {
+  const d = new Date(dateStr);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `Started on ${months[d.getMonth()]} ${d.getDate()}`;
+};
+
+const getTimeSinceLastPlay = (updatedAt: string) => {
+  const now = Date.now();
+  const updated = new Date(updatedAt).getTime();
+  const diffMs = now - updated;
+  const diffMins = diffMs / (1000 * 60);
+  const diffHours = diffMs / (1000 * 60 * 60);
+
+  if (diffMins < 60) {
+    return { label: `${Math.ceil(diffMins)}m`, hours: diffHours };
+  }
+  return { label: `${Math.ceil(diffHours)}h`, hours: diffHours };
+};
+
+const getTimeColor = (hours: number) => {
+  if (hours < 3) return "text-green-500";
+  if (hours < 6) return "text-orange-500";
+  return "text-red-500";
+};
 
 const SwipeableGameCard = ({
   game, userId, canSwipe, onNavigate, onDelete,
@@ -67,6 +93,20 @@ const SwipeableGameCard = ({
   };
 
   const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
+  const myScore = game.participants.find(p => p.user_id === userId)?.score || 0;
+  const opponentScore = opponent?.score || 0;
+  const isActive = game.status === "active";
+
+  const timeSince = getTimeSinceLastPlay(game.updated_at);
+  const timeColor = getTimeColor(timeSince.hours);
+
+  // 48h expiry: warn in last 2 hours (46-48h)
+  const hoursTotal = timeSince.hours;
+  const isExpiring = isActive && hoursTotal >= 46 && hoursTotal < 48;
+  const remainingMins = Math.max(0, Math.ceil((48 - hoursTotal) * 60));
+  const expiryLabel = remainingMins >= 60 
+    ? `Game expires in ${Math.ceil(remainingMins / 60)}h — hurry up!`
+    : `Game expires in ${remainingMins}m — hurry up!`;
 
   return (
     <div className="relative overflow-hidden rounded-lg" ref={containerRef}>
@@ -74,22 +114,45 @@ const SwipeableGameCard = ({
         onClick={(e) => { e.stopPropagation(); onDelete(); setOffset(0); setRevealed(false); }}>
         <Trash2 className="h-5 w-5" />
       </div>
-      <div className="relative flex items-center justify-between p-4 border rounded-lg bg-background transition-transform cursor-pointer"
+      <div className="relative border rounded-lg bg-background transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
         onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>{game.status}</Badge>
-            <span className="text-sm text-muted-foreground">{new Date(game.created_at).toLocaleDateString()}</span>
+        
+        {isExpiring && (
+          <div className="flex items-center gap-1.5 px-4 py-1.5 bg-destructive/10 text-destructive text-xs font-semibold border-b border-destructive/20 rounded-t-lg">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            {expiryLabel}
           </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <span>{opponent ? opponent.profiles.display_name : "Solo game"}</span>
+        )}
+
+        <div className="flex items-center justify-between p-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>{game.status}</Badge>
+              <span className="text-xs text-muted-foreground">{formatStartDate(game.created_at)}</span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <span>
+                {opponent 
+                  ? `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
+                  : `You ${myScore} (Solo)`
+                }
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-warning" />
-          <span className="font-semibold">{game.participants.find((p: any) => p.user_id === userId)?.score || 0}</span>
+          {isActive && (
+            <div className="flex items-center gap-1.5">
+              <Clock className={`h-4 w-4 ${timeColor}`} />
+              <span className={`font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
+            </div>
+          )}
+          {!isActive && (
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-warning" />
+              <span className="font-semibold">{myScore}</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -103,14 +166,13 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const [confirmGame, setConfirmGame] = useState<Game | null>(null);
 
   const fetchGames = async () => {
-    // Use `as any` to work around stale generated types
     const { data, error } = await (supabase
       .from("game_participants")
       .select(`
         game_id,
         status,
         games (
-          id, status, created_at, created_by, current_turn_user_id,
+          id, status, created_at, updated_at, created_by, current_turn_user_id,
           game_participants (user_id, score, status, profiles (display_name))
         )
       `) as any)
