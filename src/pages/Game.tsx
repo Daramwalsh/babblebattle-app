@@ -270,19 +270,25 @@ const Game = () => {
     fetchGame();
   }, [gameId, navigate, toast]);
 
-  // Realtime subscription for game updates with auto-reconnect
+  // Realtime subscription for game updates with auto-reconnect and debouncing
   useEffect(() => {
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
+    let fetchDebounce: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const debouncedFetch = () => {
+      clearTimeout(fetchDebounce);
+      fetchDebounce = setTimeout(() => {
+        fetchGameData();
+        fetchWordsData();
+      }, 300);
+    };
 
     const createChannel = () => {
       if (!isActive) return;
-      // Remove previous channel if any
-      if (currentChannel) {
-        supabase.removeChannel(currentChannel);
-      }
+      if (currentChannel) supabase.removeChannel(currentChannel);
 
       const channel = supabase
         .channel(`game-${gameId}-${Date.now()}`)
@@ -295,15 +301,14 @@ const Game = () => {
               return updated;
             });
           })
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { fetchGameData(); })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_participants', filter: `game_id=eq.${gameId}` }, () => { debouncedFetch(); })
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
           (payload) => {
             const newData = payload.new as any;
             const oldData = payload.old as any;
             setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
             if (newData.status !== oldData.status || newData.current_turn_user_id !== oldData.current_turn_user_id) {
-              fetchGameData();
-              fetchWordsData();
+              debouncedFetch();
             }
           })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
@@ -346,6 +351,7 @@ const Game = () => {
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
+      clearTimeout(fetchDebounce);
       if (currentChannel) supabase.removeChannel(currentChannel);
     };
   }, [gameId, userId]);
