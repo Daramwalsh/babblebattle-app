@@ -276,13 +276,12 @@ const Game = () => {
     fetchGame();
   }, [gameId, navigate, toast]);
 
-  // Realtime subscription for game updates with auto-reconnect, debouncing, and polling fallback
+  // Realtime subscription for game updates with auto-reconnect and debouncing
   useEffect(() => {
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let fetchDebounce: ReturnType<typeof setTimeout>;
-    let pollInterval: ReturnType<typeof setInterval>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
 
@@ -294,13 +293,6 @@ const Game = () => {
       }, 300);
     };
 
-    // Polling fallback: fetch game state every 5s in case realtime misses events
-    pollInterval = setInterval(() => {
-      if (isActive) {
-        fetchGameData();
-        fetchWordsData();
-      }
-    }, 5000);
 
     const createChannel = () => {
       if (!isActive) return;
@@ -380,7 +372,7 @@ const Game = () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
       clearTimeout(fetchDebounce);
-      clearInterval(pollInterval);
+      
       if (currentChannel) {
         intentionalRemoval = true;
         supabase.removeChannel(currentChannel);
