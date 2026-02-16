@@ -62,7 +62,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("id")
-        .eq("username", searchUsername.trim())
+        .ilike("username", searchUsername.trim())
         .single();
 
       if (profileError || !profile) {
