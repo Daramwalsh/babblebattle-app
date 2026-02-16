@@ -241,26 +241,34 @@ const Game = () => {
         const prevGuessMap = new Map<string, string>();
         const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
         const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
-        const seenWords = new Set<string>();
 
         for (const g of savedGuesses) {
-          if (seenWords.has(g.word_id)) continue;
           const wordObj = finalWords.find(w => w.id === g.word_id);
           if (!wordObj || wordObj.is_solved || g.is_correct) continue;
-          seenWords.add(g.word_id);
-          prevGuessMap.set(g.word_id, g.guess);
+
           const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-          const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-          fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-          prevFbMap.set(g.word_id, fbMap);
-          const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
+
+          // Only store the most recent guess/feedback for display
+          if (!prevGuessMap.has(g.word_id)) {
+            prevGuessMap.set(g.word_id, g.guess);
+            const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+            fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+            prevFbMap.set(g.word_id, fbMap);
+          }
+
+          // Accumulate keyboard state from ALL guesses
+          const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
           const guessUpper = g.guess.toUpperCase();
           fbArray.forEach((fb, idx) => {
             const letter = guessUpper[idx];
             if (!letter) return;
             const existing = usedKeysForWord.get(letter);
-            if (fb === 'correct' || (!existing && fb === 'present') || (!existing && fb === 'absent')) {
-              usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb);
+            if (fb === 'correct') {
+              usedKeysForWord.set(letter, 'correct');
+            } else if (fb === 'present' && existing !== 'correct') {
+              usedKeysForWord.set(letter, 'present');
+            } else if (!existing) {
+              usedKeysForWord.set(letter, 'absent');
             }
           });
           keyboardMap.set(g.word_id, usedKeysForWord);
@@ -456,26 +464,36 @@ const Game = () => {
     const prevGuessMap = new Map<string, string>();
     const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
     const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
-    const seenWords = new Set<string>();
 
+    // Process ALL guesses to accumulate keyboard state across every attempt
     for (const g of savedGuesses) {
-      if (seenWords.has(g.word_id)) continue;
       const wordObj = latestWords.find(w => w.id === g.word_id);
       if (!wordObj || wordObj.is_solved || g.is_correct) continue;
-      seenWords.add(g.word_id);
-      prevGuessMap.set(g.word_id, g.guess);
+
       const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-      const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-      fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-      prevFbMap.set(g.word_id, fbMap);
-      const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
+
+      // Only store the most recent guess/feedback for display (first seen = most recent due to desc order)
+      if (!prevGuessMap.has(g.word_id)) {
+        prevGuessMap.set(g.word_id, g.guess);
+        const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+        fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+        prevFbMap.set(g.word_id, fbMap);
+      }
+
+      // Accumulate keyboard state from ALL guesses for this word
+      const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
       const guessUpper = g.guess.toUpperCase();
       fbArray.forEach((fb, idx) => {
         const letter = guessUpper[idx];
         if (!letter) return;
         const existing = usedKeysForWord.get(letter);
-        if (fb === 'correct' || (!existing && fb === 'present') || (!existing && fb === 'absent')) {
-          usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb);
+        // Priority: correct > present > absent
+        if (fb === 'correct') {
+          usedKeysForWord.set(letter, 'correct');
+        } else if (fb === 'present' && existing !== 'correct') {
+          usedKeysForWord.set(letter, 'present');
+        } else if (!existing) {
+          usedKeysForWord.set(letter, 'absent');
         }
       });
       keyboardMap.set(g.word_id, usedKeysForWord);
