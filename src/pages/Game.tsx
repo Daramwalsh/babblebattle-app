@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
+import { generateBoard, reconstructBoardFromWords, getCellsForWord, calculateWordPointsWithBonuses, type BoardCell } from "@/lib/wordSearchGenerator";
 import { loadDictionary, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
 import { WordSearchGrid } from "@/components/game/WordSearchGrid";
 import { Keyboard } from "@/components/game/Keyboard";
@@ -177,7 +177,27 @@ const Game = () => {
       let finalBoard: BoardCell[][];
 
       if (existingWords && existingWords.length > 0) {
-        finalWords = existingWords;
+        // Recalculate points with bonus tile multipliers for existing games
+        const updatedWords: GameWord[] = [];
+        const updatePromises: PromiseLike<any>[] = [];
+        for (const w of existingWords) {
+          const newPoints = calculateWordPointsWithBonuses(
+            w.word, w.start_row, w.start_col, w.direction as 'horizontal' | 'vertical'
+          );
+          if (newPoints !== w.points && !w.is_solved) {
+            updatePromises.push(
+              supabase.from("game_words").update({ points: newPoints }).eq("id", w.id).then()
+            );
+            updatedWords.push({ ...w, points: newPoints });
+          } else {
+            updatedWords.push(w);
+          }
+        }
+        if (updatePromises.length > 0) {
+          await Promise.all(updatePromises);
+          console.log(`Recalculated bonus scores for ${updatePromises.length} words`);
+        }
+        finalWords = updatedWords;
         finalBoard = reconstructBoardFromWords(
           existingWords.map(w => ({ word: w.word, start_row: w.start_row, start_col: w.start_col, direction: w.direction })),
           data.board_seed

@@ -87,7 +87,7 @@ function getPremiumSquareType(row: number, col: number): 'triple-word' | 'double
 }
 
 // Calculate word points with premium square multipliers (standard Scrabble rules)
-function calculateWordPointsWithBonuses(
+export function calculateWordPointsWithBonuses(
   word: string,
   startRow: number,
   startCol: number,
