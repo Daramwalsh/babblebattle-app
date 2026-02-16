@@ -1,108 +1,226 @@
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Sparkles, Users, Trophy, Zap } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
 
 const Index = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get("invite");
+  const [isLoading, setIsLoading] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupUsername, setSignupUsername] = useState("");
+
+  useEffect(() => {
+    if (inviteToken) {
+      localStorage.setItem("babble_invite_token", inviteToken);
+    }
+  }, [inviteToken]);
+
+  // Check if already logged in
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) navigate("/dashboard");
+    });
+  }, [navigate]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: loginEmail,
+        password: loginPassword,
+      });
+      if (error) throw error;
+      toast.success("Welcome back!");
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to login");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: signupEmail,
+        password: signupPassword,
+        options: {
+          data: {
+            username: signupUsername,
+            display_name: signupUsername,
+          },
+        },
+      });
+      if (error) throw error;
+      toast.success("Account created! Welcome to BabbleBattle!");
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign up");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const ensureFriendshipAfterLogin = async () => {
+    try {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, username")
+        .in("username", ["DaveTest", "PeterTest"]);
+      if (!profiles || profiles.length < 2) return;
+      const user1 = profiles.find(p => p.username === "DaveTest")!;
+      const user2 = profiles.find(p => p.username === "PeterTest")!;
+      const { data: existing } = await supabase
+        .from("friendships")
+        .select("id")
+        .or(`and(user_id.eq.${user1.id},friend_id.eq.${user2.id}),and(user_id.eq.${user2.id},friend_id.eq.${user1.id})`);
+      if (existing && existing.length > 0) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || (user.id !== user1.id && user.id !== user2.id)) return;
+      const friendId = user.id === user1.id ? user2.id : user1.id;
+      await supabase.from("friendships").insert({
+        user_id: user.id,
+        friend_id: friendId,
+        status: "accepted",
+      });
+    } catch { /* silently ignore */ }
+  };
+
+  const loginAsTestUser = async (email: string, password: string, username: string, displayName: string) => {
+    setIsLoading(true);
+    try {
+      const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+      if (loginError) {
+        const { error: signupError } = await supabase.auth.signUp({
+          email, password,
+          options: { data: { username, display_name: displayName } },
+        });
+        if (signupError) throw signupError;
+        const { error: retryError } = await supabase.auth.signInWithPassword({ email, password });
+        if (retryError) {
+          toast.error("Account created but email confirmation may be required.");
+          setLoginEmail(email);
+          setLoginPassword(password);
+          return;
+        }
+      }
+      await ensureFriendshipAfterLogin();
+      toast.success(`Logged in as ${displayName}!`);
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to login as test user");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleTestLogin = () => loginAsTestUser("testuser1@test.com", "testpass123", "testuser1", "TestUser1");
+  const handleTestLogin2 = () => loginAsTestUser("testuser2@test.com", "testpass123", "testuser2", "TestUser2");
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
-      <div className="container mx-auto px-4 py-16">
-        <div className="text-center space-y-6 mb-16">
-          <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-in fade-in duration-1000">
-            Babble-Scramble
-          </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto">
-            The ultimate word puzzle game combining Scrabble and Wordle
-          </p>
-          <div className="flex gap-4 justify-center pt-4">
-            <Button size="lg" onClick={() => navigate("/auth")} className="bg-gradient-to-r from-primary to-accent hover:opacity-90 transition-opacity">
-              Start Playing
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => navigate("/auth")}>
-              Learn More
-            </Button>
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex flex-col items-center justify-center p-4 gap-8">
+      {/* Login Card */}
+      <Card className="w-full max-w-md shadow-lg">
+        <CardHeader className="text-center space-y-2">
+          <CardTitle className="text-4xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            BabbleBattle
+          </CardTitle>
+          <CardDescription>
+            The ultimate multiplayer word puzzle
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="login" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Login</TabsTrigger>
+              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="login">
+              <form onSubmit={handleLogin} className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email">Email</Label>
+                  <Input id="login-email" type="email" placeholder="you@example.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Password</Label>
+                  <Input id="login-password" type="password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Logging in..." : "Login"}
+                </Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignup} className="space-y-4 mt-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-username">Username</Label>
+                  <Input id="signup-username" type="text" placeholder="wordmaster" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <Input id="signup-email" type="email" placeholder="you@example.com" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Password</Label>
+                  <Input id="signup-password" type="password" placeholder="••••••••" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required />
+                </div>
+                <Button type="submit" className="w-full" disabled={isLoading}>
+                  {isLoading ? "Creating account..." : "Sign Up"}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+
+          <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
+            <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
+            <div className="space-y-2">
+              <Button variant="outline" className="w-full border-dashed border-orange-500/50 text-orange-500 hover:bg-orange-500/10" onClick={handleTestLogin} disabled={isLoading}>
+                {isLoading ? "Logging in..." : "🧪 Login as Dave Test"}
+              </Button>
+              <Button variant="outline" className="w-full border-dashed border-purple-500/50 text-purple-500 hover:bg-purple-500/10" onClick={handleTestLogin2} disabled={isLoading}>
+                {isLoading ? "Logging in..." : "🧪 Login as Peter Test"}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Simple How to Play */}
+      <div className="w-full max-w-md text-center space-y-3 text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-foreground">How to Play</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg border bg-card p-3">
+            <p className="font-medium text-foreground mb-1">🎯 Find Words</p>
+            <p>Guess hidden words on a Scrabble-style board</p>
+          </div>
+          <div className="rounded-lg border bg-card p-3">
+            <p className="font-medium text-foreground mb-1">🟢 Get Clues</p>
+            <p>Green = right spot, orange = wrong spot</p>
+          </div>
+          <div className="rounded-lg border bg-card p-3">
+            <p className="font-medium text-foreground mb-1">⭐ Score Points</p>
+            <p>Claim points with letter &amp; word multipliers</p>
+          </div>
+          <div className="rounded-lg border bg-card p-3">
+            <p className="font-medium text-foreground mb-1">🏆 Win</p>
+            <p>Most points when all words are solved wins!</p>
           </div>
         </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
-          <Card className="border-2 hover:border-primary transition-colors hover:shadow-md">
-            <CardContent className="pt-6 text-center space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-                <Sparkles className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-semibold text-lg">Word Puzzles</h3>
-              <p className="text-sm text-muted-foreground">Solve hidden words on a Scrabble board with Wordle-style clues</p>
-            </CardContent>
-          </Card>
-          <Card className="border-2 hover:border-accent transition-colors hover:shadow-md">
-            <CardContent className="pt-6 text-center space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-accent/10 flex items-center justify-center">
-                <Users className="h-6 w-6 text-accent" />
-              </div>
-              <h3 className="font-semibold text-lg">Play with Friends</h3>
-              <p className="text-sm text-muted-foreground">Challenge friends in turn-based multiplayer games</p>
-            </CardContent>
-          </Card>
-          <Card className="border-2 hover:border-success transition-colors hover:shadow-md">
-            <CardContent className="pt-6 text-center space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-success/10 flex items-center justify-center">
-                <Trophy className="h-6 w-6 text-success" />
-              </div>
-              <h3 className="font-semibold text-lg">Score Points</h3>
-              <p className="text-sm text-muted-foreground">Earn points with letter and word multipliers</p>
-            </CardContent>
-          </Card>
-          <Card className="border-2 hover:border-warning transition-colors hover:shadow-md">
-            <CardContent className="pt-6 text-center space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-warning/10 flex items-center justify-center">
-                <Zap className="h-6 w-6 text-warning" />
-              </div>
-              <h3 className="font-semibold text-lg">Async Gaming</h3>
-              <p className="text-sm text-muted-foreground">Play at your own pace, anytime you want</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card className="max-w-3xl mx-auto border-2">
-          <CardContent className="pt-6 space-y-4">
-            <h2 className="text-2xl font-bold text-center mb-6">How to Play</h2>
-            <div className="space-y-4">
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold">1</div>
-                <div>
-                  <h4 className="font-semibold mb-1">Join or Create a Game</h4>
-                  <p className="text-sm text-muted-foreground">Invite friends or start a new game</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-bold">2</div>
-                <div>
-                  <h4 className="font-semibold mb-1">Guess Hidden Words</h4>
-                  <p className="text-sm text-muted-foreground">Green = correct position, orange = wrong position</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-success text-success-foreground flex items-center justify-center font-bold">3</div>
-                <div>
-                  <h4 className="font-semibold mb-1">Score Points</h4>
-                  <p className="text-sm text-muted-foreground">Correctly guess a word to claim its points!</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-warning text-warning-foreground flex items-center justify-center font-bold">4</div>
-                <div>
-                  <h4 className="font-semibold mb-1">Win the Game</h4>
-                  <p className="text-sm text-muted-foreground">Most points when all words are solved wins!</p>
-                </div>
-              </div>
-            </div>
-            <div className="text-center pt-6">
-              <Button size="lg" onClick={() => navigate("/auth")}>Get Started Now</Button>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
