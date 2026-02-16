@@ -291,7 +291,7 @@ export const WordSearchGrid = ({
 
 
             // Determine premium square background
-            let boardBgColor = "bg-gray-700"; // Normal charcoal grey
+            let boardBgColor = "bg-gray-800";
             let premiumLabel = "";
 
             let premiumLabelColor = "";
