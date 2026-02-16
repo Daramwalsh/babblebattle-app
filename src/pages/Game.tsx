@@ -288,8 +288,10 @@ const Game = () => {
         (payload) => {
           const newData = payload.new as any;
           setGame(prev => prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev);
-          // When game becomes active (invite accepted), refresh full data
-          if (newData.status === 'active') fetchGameData();
+          // Refresh full data when game becomes active or when turn changes
+          if (newData.status === 'active' || newData.current_turn_user_id !== (payload.old as any)?.current_turn_user_id) {
+            fetchGameData();
+          }
         })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
         (payload) => {
