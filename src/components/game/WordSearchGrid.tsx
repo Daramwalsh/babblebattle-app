@@ -336,22 +336,22 @@ export const WordSearchGrid = ({
                 case 'triple-word':
                   premiumBorderClass = "border-red-500/70";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-red-400/40";
+                  premiumTileLabelColor = "text-red-500/80";
                   break;
                 case 'double-word':
                   premiumBorderClass = "border-amber-500/70";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-amber-500/40";
+                  premiumTileLabelColor = "text-amber-600/80";
                   break;
                 case 'triple-letter':
                   premiumBorderClass = "border-blue-500/70";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-blue-500/40";
+                  premiumTileLabelColor = "text-blue-600/80";
                   break;
                 case 'double-letter':
                   premiumBorderClass = "border-teal-500/70";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-teal-500/40";
+                  premiumTileLabelColor = "text-teal-600/80";
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-500/70";
@@ -423,7 +423,7 @@ export const WordSearchGrid = ({
                     {/* Premium label on tile */}
                     {premiumTileLabel && !feedback && (
                       <span className={cn(
-                        "absolute bottom-0.5 right-0.5 text-[5px] xs:text-[6px] sm:text-[7px] font-extrabold leading-none",
+                        "absolute bottom-0 right-0.5 text-[7px] xs:text-[8px] sm:text-[9px] font-black leading-none drop-shadow-sm",
                         premiumTileLabelColor
                       )}>
                         {premiumTileLabel}
