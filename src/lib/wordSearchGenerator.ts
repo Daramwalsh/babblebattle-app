@@ -50,6 +50,83 @@ function calculateWordPoints(word: string): number {
   return points;
 }
 
+// Premium square definitions matching the board layout
+function getPremiumSquareType(row: number, col: number): 'triple-word' | 'double-word' | 'triple-letter' | 'double-letter' | 'center' | 'normal' {
+  if (row === 7 && col === 7) return 'center';
+
+  const tripleWord = [
+    [0, 0], [0, 7], [0, 14],
+    [7, 0], [7, 14],
+    [14, 0], [14, 7], [14, 14]
+  ];
+  if (tripleWord.some(([r, c]) => r === row && c === col)) return 'triple-word';
+
+  const doubleWord = [
+    [1, 1], [2, 2], [3, 3], [4, 4],
+    [1, 13], [2, 12], [3, 11], [4, 10],
+    [13, 1], [12, 2], [11, 3], [10, 4],
+    [13, 13], [12, 12], [11, 11], [10, 10]
+  ];
+  if (doubleWord.some(([r, c]) => r === row && c === col)) return 'double-word';
+
+  const tripleLetter = [
+    [1, 5], [1, 9], [5, 1], [5, 5], [5, 9], [5, 13],
+    [9, 1], [9, 5], [9, 9], [9, 13], [13, 5], [13, 9]
+  ];
+  if (tripleLetter.some(([r, c]) => r === row && c === col)) return 'triple-letter';
+
+  const doubleLetter = [
+    [0, 3], [0, 11], [2, 6], [2, 8], [3, 0], [3, 7], [3, 14],
+    [6, 2], [6, 6], [6, 8], [6, 12], [7, 3], [7, 11],
+    [8, 2], [8, 6], [8, 8], [8, 12], [11, 0], [11, 7], [11, 14],
+    [12, 6], [12, 8], [14, 3], [14, 11]
+  ];
+  if (doubleLetter.some(([r, c]) => r === row && c === col)) return 'double-letter';
+
+  return 'normal';
+}
+
+// Calculate word points with premium square multipliers (standard Scrabble rules)
+function calculateWordPointsWithBonuses(
+  word: string,
+  startRow: number,
+  startCol: number,
+  direction: 'horizontal' | 'vertical'
+): number {
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+
+  let letterSum = 0;
+  let wordMultiplier = 1;
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    let letterValue = SCRABBLE_LETTER_POINTS[word[i].toUpperCase()] || 0;
+
+    const premium = getPremiumSquareType(row, col);
+    switch (premium) {
+      case 'double-letter':
+        letterValue *= 2;
+        break;
+      case 'triple-letter':
+        letterValue *= 3;
+        break;
+      case 'double-word':
+      case 'center':
+        wordMultiplier *= 2;
+        break;
+      case 'triple-word':
+        wordMultiplier *= 3;
+        break;
+    }
+
+    letterSum += letterValue;
+  }
+
+  return letterSum * wordMultiplier;
+}
+
 function canFormWordFromTiles(word: string, availableTiles: Record<string, number>): boolean {
   const needed: Record<string, number> = {};
   for (const letter of word.toUpperCase()) {
@@ -619,7 +696,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 
         if (canPlaceWord(board, w, startRow, startCol, direction, size)) {
           placeWord(board, w, startRow, startCol, direction);
-          words.push({ word: w, startRow, startCol, direction, points: calculateWordPoints(w) });
+          words.push({ word: w, startRow, startCol, direction, points: calculateWordPointsWithBonuses(w, startRow, startCol, direction) });
           consumeTilesForWord(w, availableTiles);
           pool.splice(wi, 1);
           bucket.target--;
@@ -654,7 +731,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 
       const result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, maxAttemptsPerWord);
       if (result) {
-        words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPoints(w) });
+        words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
         consumeTilesForWord(w, availableTiles);
         pool.splice(poolIdx, 1);
         placed++;
@@ -683,7 +760,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 
         const result = tryPlaceWordRelaxed(board, w, size, seededRandom);
         if (result) {
-          words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPoints(w) });
+          words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
           consumeTilesForWord(w, availableTiles);
           pool.splice(poolIdx, 1);
           bucket.target--;
