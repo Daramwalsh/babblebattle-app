@@ -408,16 +408,9 @@ const Game = () => {
     const { data: latestWords } = await supabase
       .from("game_words").select("*").eq("game_id", gameId);
     if (latestWords && latestWords.length > 0) {
-      setWords(prev => {
-        const changed = latestWords.some(nw => {
-          const old = prev.find(p => p.id === nw.id);
-          return !old || old.is_solved !== nw.is_solved || old.solved_by_user_id !== nw.solved_by_user_id;
-        });
-        if (!changed) return prev;
-        wordsRef.current = latestWords;
-        updateSolvedCells(latestWords);
-        return latestWords;
-      });
+      wordsRef.current = latestWords;
+      updateSolvedCells(latestWords);
+      setWords(latestWords);
     }
   };
 
@@ -665,7 +658,7 @@ const Game = () => {
         if (data?.error === 'not_your_turn') {
           toast({ title: "Not your turn", description: "Wait for the other player.", variant: "destructive" });
         }
-        await fetchGameData();
+        await Promise.all([fetchGameData(), fetchWordsData()]);
       } catch (err) {
         console.error("Error submitting guess:", err);
       }
@@ -689,7 +682,7 @@ const Game = () => {
       if (error) throw error;
       const result = data as { is_correct?: boolean; error?: string; points?: number } | null;
       if (result?.error) throw new Error(result.error);
-      await fetchGameData();
+      await Promise.all([fetchGameData(), fetchWordsData()]);
       toast({ title: "Word Found!", description: `You found "${word.word}" and earned ${word.points} points!` });
     } catch (error) {
       console.error("Error submitting guess:", error);
