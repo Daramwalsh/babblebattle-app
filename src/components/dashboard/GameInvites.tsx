@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Check, X } from "lucide-react";
-
+import { toast } from "sonner";
 
 interface GameInvite {
   id: string;
@@ -78,13 +78,15 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   };
 
   const acceptInvite = async (invite: GameInvite) => {
-    const { error } = await (supabase.rpc as any)("accept_game_invite", {
+    const { error } = await supabase.rpc("accept_game_invite", {
       p_participant_id: invite.id,
     });
 
     if (error) {
       console.error("Failed to accept invite", error);
+      toast.error("Failed to accept invite: " + error.message);
     } else {
+      toast.success("Invite accepted!");
       navigate(`/game/${invite.game_id}`);
     }
   };
