@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const Profile = () => {
@@ -105,9 +105,8 @@ const Profile = () => {
       if (updateError) throw updateError;
 
       setProfile((p: any) => ({ ...p, avatar_url: publicUrl }));
-      toast.success("Avatar updated!");
     } catch (err: any) {
-      toast.error(err.message || "Failed to upload avatar");
+      console.error(err.message || "Failed to upload avatar");
     } finally {
       setUploadingAvatar(false);
     }
@@ -123,27 +122,25 @@ const Profile = () => {
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Profile updated!");
     } catch (err: any) {
-      toast.error(err.message || "Failed to update profile");
+      console.error(err.message || "Failed to update profile");
     } finally {
       setSaving(false);
     }
   };
 
   const handleChangePassword = async () => {
-    if (newPassword.length < 6) { toast.error("Password must be at least 6 characters"); return; }
-    if (newPassword !== confirmPassword) { toast.error("Passwords don't match"); return; }
+    if (newPassword.length < 6) { return; }
+    if (newPassword !== confirmPassword) { return; }
 
     setChangingPassword(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
-      toast.success("Password changed!");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      toast.error(err.message || "Failed to change password");
+      console.error(err.message || "Failed to change password");
     } finally {
       setChangingPassword(false);
     }
@@ -156,8 +153,8 @@ const Profile = () => {
         "lookup_user_by_username",
         { p_username: blockUsername.trim() }
       );
-      if (lookupError || !foundUserId) { toast.error("User not found"); return; }
-      if (foundUserId === user.id) { toast.error("You cannot block yourself"); return; }
+      if (lookupError || !foundUserId) { return; }
+      if (foundUserId === user.id) { return; }
 
       const { error } = await supabase.from("blocked_users").insert({
         user_id: user.id,
@@ -165,23 +162,21 @@ const Profile = () => {
       });
 
       if (error) {
-        if (error.code === "23505") toast.error("User already blocked");
+        if (error.code === "23505") console.error("User already blocked");
         else throw error;
       } else {
-        toast.success("User blocked");
         setBlockUsername("");
         fetchBlockedUsers(user.id);
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to block user");
+      console.error(err.message || "Failed to block user");
     }
   };
 
   const handleUnblock = async (blockId: string) => {
     const { error } = await supabase.from("blocked_users").delete().eq("id", blockId);
-    if (error) toast.error("Failed to unblock");
+    if (error) console.error("Failed to unblock");
     else {
-      toast.success("User unblocked");
       if (user) fetchBlockedUsers(user.id);
     }
   };

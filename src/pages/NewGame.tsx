@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Sparkles, BookOpen } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
@@ -21,7 +20,6 @@ interface Friend {
 
 const NewGame = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,19 +111,12 @@ const NewGame = () => {
 
       if (participantsError) throw participantsError;
 
-      toast({
-        title: "Game created!",
-        description: "Your new game is ready to play.",
-      });
+
+
 
       navigate(`/game/${gameData.id}`);
     } catch (error) {
       console.error("Error creating game:", error);
-      toast({
-        title: "Error",
-        description: "Failed to create game. Please try again.",
-        variant: "destructive",
-      });
     } finally {
       setCreating(false);
     }
