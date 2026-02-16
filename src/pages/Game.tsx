@@ -569,18 +569,32 @@ const Game = () => {
 
     setLastGuess({ word: finalGuess.toUpperCase(), feedback });
 
-    if (gameId && userId) {
-      (supabase.rpc as any)("submit_game_guess", {
-        p_game_id: gameId, p_word_id: currentActiveId, p_guess: finalGuess,
-      }).then(({ error }: any) => {
-        if (error) console.error("Error saving guess:", error);
-        fetchGameData();
-      });
-    }
-
     setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
     setActiveWordIdSafe(null);
     toast({ title: "Not quite!", description: "Check the color hints and try again." });
+
+    // Optimistically switch turn in multiplayer before RPC completes
+    if (isMultiplayer && game) {
+      const otherPlayer = acceptedParticipants.find(p => p.user_id !== userId);
+      if (otherPlayer) {
+        setGame(prev => prev ? { ...prev, current_turn_user_id: otherPlayer.user_id } : prev);
+      }
+    }
+
+    if (gameId && userId) {
+      try {
+        const { data, error } = await (supabase.rpc as any)("submit_game_guess", {
+          p_game_id: gameId, p_word_id: currentActiveId, p_guess: finalGuess,
+        });
+        if (error) console.error("Error saving guess:", error);
+        if (data?.error === 'not_your_turn') {
+          toast({ title: "Not your turn", description: "Wait for the other player.", variant: "destructive" });
+        }
+        await fetchGameData();
+      } catch (err) {
+        console.error("Error submitting guess:", err);
+      }
+    }
   };
 
   const submitGuess = async (word: GameWord) => {
