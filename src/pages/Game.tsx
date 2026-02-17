@@ -56,12 +56,14 @@ const Game = () => {
   const [perWordUsedKeys, setPerWordUsedKeys] = useState<Map<string, Map<string, 'correct' | 'present' | 'absent'>>>(new Map());
   const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent'> } | null>(null);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
+  const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
   const activeWordIdRef = useRef<string | null>(activeWordId);
   const previousGuessesRef = useRef<Map<string, string>>(previousGuesses);
   const previousFeedbackRef = useRef<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(previousFeedback);
+  const confirmedCorrectRef = useRef<Map<string, Map<number, string>>>(confirmedCorrect);
   const userIdRef = useRef<string>(userId);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
   const dictionaryRef = useRef<Set<string>>(dictionary);
@@ -106,12 +108,12 @@ const Game = () => {
         }
       }
     });
-    const prevFb = previousFeedbackRef.current.get(targetWord.id);
-    const prevGuess = previousGuessesRef.current.get(targetWord.id);
-    if (prevFb && prevGuess) {
-      for (let i = 0; i < prefilledArray.length; i++) {
-        if (prefilledArray[i] === ' ' && prevFb.get(i) === 'correct' && prevGuess[i]) {
-          prefilledArray[i] = prevGuess[i];
+    // Use confirmedCorrect for accumulated green positions
+    const confirmed = confirmedCorrectRef.current.get(targetWord.id);
+    if (confirmed) {
+      for (const [pos, letter] of confirmed.entries()) {
+        if (pos < prefilledArray.length && prefilledArray[pos] === ' ') {
+          prefilledArray[pos] = letter;
         }
       }
     }
@@ -123,10 +125,9 @@ const Game = () => {
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
         if (otherIndex !== -1) {
-          const otherFb = previousFeedbackRef.current.get(otherWord.id);
-          const otherGuess = previousGuessesRef.current.get(otherWord.id);
-          if (otherFb?.get(otherIndex) === 'correct' && otherGuess?.[otherIndex]) {
-            prefilledArray[index] = otherGuess[otherIndex];
+          const otherConfirmed = confirmedCorrectRef.current.get(otherWord.id);
+          if (otherConfirmed?.has(otherIndex)) {
+            prefilledArray[index] = otherConfirmed.get(otherIndex)!;
             break;
           }
         }
@@ -241,6 +242,7 @@ const Game = () => {
         const prevGuessMap = new Map<string, string>();
         const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
         const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
+        const confirmedMap = new Map<string, Map<number, string>>();
 
         for (const g of savedGuesses) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
@@ -256,9 +258,18 @@ const Game = () => {
             prevFbMap.set(g.word_id, fbMap);
           }
 
+          // Accumulate confirmed correct positions from ALL guesses
+          const guessUpper = g.guess.toUpperCase();
+          fbArray.forEach((fb, idx) => {
+            if (fb === 'correct') {
+              const wordConfirmed = confirmedMap.get(g.word_id) || new Map<number, string>();
+              wordConfirmed.set(idx, guessUpper[idx]);
+              confirmedMap.set(g.word_id, wordConfirmed);
+            }
+          });
+
           // Accumulate keyboard state from ALL guesses
           const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-          const guessUpper = g.guess.toUpperCase();
           fbArray.forEach((fb, idx) => {
             const letter = guessUpper[idx];
             if (!letter) return;
@@ -278,6 +289,8 @@ const Game = () => {
         setPreviousFeedback(prevFbMap);
         previousFeedbackRef.current = prevFbMap;
         setPerWordUsedKeys(keyboardMap);
+        setConfirmedCorrect(confirmedMap);
+        confirmedCorrectRef.current = confirmedMap;
       }
       setLoading(false);
     };
@@ -339,6 +352,16 @@ const Game = () => {
                 if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
               });
               setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
+              // Update confirmed correct for opponent guesses
+              setConfirmedCorrect(prev => {
+                const next = new Map(prev);
+                const existing = next.get(g.word_id) || new Map<number, string>();
+                const copy = new Map(existing);
+                fbArray.forEach((fb, idx) => { if (fb === 'correct') copy.set(idx, guessUpper[idx]); });
+                next.set(g.word_id, copy);
+                confirmedCorrectRef.current = next;
+                return next;
+              });
             }
             debouncedFetch();
           })
@@ -465,7 +488,8 @@ const Game = () => {
     const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
     const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
 
-    // Process ALL guesses to accumulate keyboard state across every attempt
+    // Process ALL guesses to accumulate keyboard state and confirmed correct positions
+    const confirmedMap = new Map<string, Map<number, string>>();
     for (const g of savedGuesses) {
       const wordObj = latestWords.find(w => w.id === g.word_id);
       if (!wordObj || wordObj.is_solved || g.is_correct) continue;
@@ -480,9 +504,18 @@ const Game = () => {
         prevFbMap.set(g.word_id, fbMap);
       }
 
+      // Accumulate confirmed correct positions from ALL guesses
+      const guessUpper = g.guess.toUpperCase();
+      fbArray.forEach((fb, idx) => {
+        if (fb === 'correct') {
+          const wordConfirmed = confirmedMap.get(g.word_id) || new Map<number, string>();
+          wordConfirmed.set(idx, guessUpper[idx]);
+          confirmedMap.set(g.word_id, wordConfirmed);
+        }
+      });
+
       // Accumulate keyboard state from ALL guesses for this word
       const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-      const guessUpper = g.guess.toUpperCase();
       fbArray.forEach((fb, idx) => {
         const letter = guessUpper[idx];
         if (!letter) return;
@@ -503,6 +536,8 @@ const Game = () => {
     setPreviousFeedback(prevFbMap);
     previousFeedbackRef.current = prevFbMap;
     setPerWordUsedKeys(keyboardMap);
+    setConfirmedCorrect(confirmedMap);
+    confirmedCorrectRef.current = confirmedMap;
   };
 
   const updateSolvedCells = (currentWords: GameWord[]) => {
@@ -648,6 +683,7 @@ const Game = () => {
       setPreviousGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); previousGuessesRef.current = next; return next; });
       setPreviousFeedback(prev => { const next = new Map(prev); next.delete(currentActiveId); previousFeedbackRef.current = next; return next; });
       setPerWordUsedKeys(prev => { const next = new Map(prev); next.delete(currentActiveId); return next; });
+      setConfirmedCorrect(prev => { const next = new Map(prev); next.delete(currentActiveId); confirmedCorrectRef.current = next; return next; });
       setActiveWordIdSafe(null);
       return;
     }
@@ -671,18 +707,22 @@ const Game = () => {
       }
     }
     
-    // Pre-decrement counts for previously confirmed correct positions
-    // where the current guess does NOT have the correct letter (already handled above)
-    const prevFb = previousFeedback.get(currentActiveId);
-    if (prevFb) {
-      for (const [pos, status] of prevFb.entries()) {
-        if (status === 'correct' && !feedback.has(pos)) {
-          // This position was previously confirmed green but current guess has a different letter
-          const correctLetter = targetWord[pos];
-          const remaining = targetLetterCounts.get(correctLetter) || 0;
-          if (remaining > 0) {
-            targetLetterCounts.set(correctLetter, remaining - 1);
-          }
+    // After first pass, merge new greens into confirmedCorrect
+    const wordConfirmed = new Map(confirmedCorrect.get(currentActiveId) || new Map<number, string>());
+    for (let i = 0; i < guessWord.length; i++) {
+      if (feedback.get(i) === 'correct') {
+        wordConfirmed.set(i, guessWord[i]);
+      }
+    }
+    
+    // Pre-decrement counts for ALL confirmed correct positions (accumulated across all guesses)
+    // where the current guess does NOT have the correct letter (already handled in first pass above)
+    for (const [pos, letter] of wordConfirmed.entries()) {
+      if (!feedback.has(pos)) {
+        // This position was confirmed green in a previous guess but current guess has a different letter
+        const remaining = targetLetterCounts.get(letter) || 0;
+        if (remaining > 0) {
+          targetLetterCounts.set(letter, remaining - 1);
         }
       }
     }
@@ -704,6 +744,8 @@ const Game = () => {
     setPreviousFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); previousFeedbackRef.current = next; return next; });
     setLetterFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); return next; });
     setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(currentActiveId, newUsedKeys); return next; });
+    // Persist accumulated confirmed correct positions
+    setConfirmedCorrect(prev => { const next = new Map(prev); next.set(currentActiveId, wordConfirmed); confirmedCorrectRef.current = next; return next; });
 
     // Propagate green letters to overlapping words
     const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
@@ -747,6 +789,15 @@ const Game = () => {
           const fbCopy = new Map(existing); fbCopy.set(upd.index, 'correct'); next.set(upd.wordId, fbCopy);
         }
         return next;
+      });
+      // Propagate confirmed correct positions to crossing words
+      setConfirmedCorrect(prev => {
+        const next = new Map(prev);
+        for (const upd of prevGuessUpdates) {
+          const existing = next.get(upd.wordId) || new Map<number, string>();
+          const copy = new Map(existing); copy.set(upd.index, upd.letter); next.set(upd.wordId, copy);
+        }
+        confirmedCorrectRef.current = next; return next;
       });
     }
 
