@@ -812,24 +812,6 @@ const Game = () => {
 
   const submitGuess = async (word: GameWord) => {
     if (!gameId || !userId) return;
-    setWords(prev => {
-      const updated = prev.map(w => w.id === word.id ? { ...w, is_solved: true, solved_by_user_id: userId } : w);
-      wordsRef.current = updated;
-      updateSolvedCells(updated);
-      return updated;
-    });
-    // Optimistically update score locally
-    setGame(prev => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        game_participants: prev.game_participants.map(p =>
-          p.user_id === userId ? { ...p, score: p.score + word.points } : p
-        )
-      };
-    });
-    setGuesses(prev => { const next = new Map(prev); next.delete(word.id); guessesRef.current = next; return next; });
-    setLetterFeedback(prev => { const next = new Map(prev); next.delete(word.id); return next; });
     try {
       const { data, error } = await (supabase.rpc as any)("submit_game_guess", {
         p_game_id: gameId, p_word_id: word.id, p_guess: word.word,
@@ -837,6 +819,24 @@ const Game = () => {
       if (error) throw error;
       const result = data as { is_correct?: boolean; error?: string; points?: number } | null;
       if (result?.error) throw new Error(result.error);
+      // Only update local state after RPC succeeds
+      setWords(prev => {
+        const updated = prev.map(w => w.id === word.id ? { ...w, is_solved: true, solved_by_user_id: userId } : w);
+        wordsRef.current = updated;
+        updateSolvedCells(updated);
+        return updated;
+      });
+      setGame(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          game_participants: prev.game_participants.map(p =>
+            p.user_id === userId ? { ...p, score: p.score + word.points } : p
+          )
+        };
+      });
+      setGuesses(prev => { const next = new Map(prev); next.delete(word.id); guessesRef.current = next; return next; });
+      setLetterFeedback(prev => { const next = new Map(prev); next.delete(word.id); return next; });
       toast({ title: "Word Found!", description: `You found "${word.word}" and earned ${word.points} points!` });
     } catch (error) {
       console.error("Error submitting guess:", error);
