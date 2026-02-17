@@ -805,7 +805,7 @@ const Game = () => {
 
     setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
     setActiveWordIdSafe(null);
-    toast({ title: "Not quite!", description: "Check the color hints and try again." });
+    // No toast for incorrect guesses — color hints speak for themselves
 
     // Server-side RPC handles turn switching; fetchGameData() below will refresh state
 
