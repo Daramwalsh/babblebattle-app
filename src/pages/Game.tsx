@@ -708,7 +708,7 @@ const Game = () => {
     }
     
     // After first pass, merge new greens into confirmedCorrect
-    const wordConfirmed = new Map(confirmedCorrect.get(currentActiveId) || new Map<number, string>());
+    const wordConfirmed = new Map(confirmedCorrectRef.current.get(currentActiveId) || new Map<number, string>());
     for (let i = 0; i < guessWord.length; i++) {
       if (feedback.get(i) === 'correct') {
         wordConfirmed.set(i, guessWord[i]);
