@@ -128,69 +128,108 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { game_id, next_player_id, previous_player_id } = await req.json();
+    const body = await req.json();
+    const type = body.type || "turn"; // backward compat: old trigger doesn't send type
 
-    if (!game_id || !next_player_id) {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
+    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
+    const vapidSubject = Deno.env.get("VAPID_SUBJECT")!;
+
+    let targetUserId: string;
+    let notificationPayload: string;
+
+    if (type === "game_accepted") {
+      // Game invite was accepted
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      notificationPayload = JSON.stringify({
+        title: "Game accepted!",
+        body: `${actorName} accepted your game invite`,
+        icon: "/favicon.ico",
+        url: `/game/${gameId}`,
+      });
+    } else if (type === "friend_accepted") {
+      // Friendship accepted
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      notificationPayload = JSON.stringify({
+        title: "Friend request accepted!",
+        body: `${actorName} accepted your friend request`,
+        icon: "/favicon.ico",
+        url: "/dashboard",
+      });
+    } else {
+      // Turn change (original behavior)
+      const { game_id, next_player_id, previous_player_id } = body;
+
+      if (!game_id || !next_player_id) {
+        return new Response(
+          JSON.stringify({ error: "Missing game_id or next_player_id" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Verify game is still active
+      const { data: game, error: gameError } = await supabase
+        .from("games")
+        .select("id, status, current_turn_user_id")
+        .eq("id", game_id)
+        .single();
+
+      if (gameError || !game) {
+        return new Response(
+          JSON.stringify({ error: "not_found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (game.status !== "active") {
+        return new Response(
+          JSON.stringify({ skipped: true, reason: "game_not_active" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (game.current_turn_user_id !== next_player_id) {
+        return new Response(
+          JSON.stringify({ skipped: true, reason: "turn_already_changed" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (next_player_id === previous_player_id) {
+        return new Response(
+          JSON.stringify({ skipped: true, reason: "same_player" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      targetUserId = next_player_id;
+      notificationPayload = JSON.stringify({
+        title: "Your turn!",
+        body: "It's your move in BabbleBattle",
+        icon: "/favicon.ico",
+        url: `/game/${game_id}`,
+      });
+    }
+
+    if (!targetUserId) {
       return new Response(
-        JSON.stringify({ error: "Missing game_id or next_player_id" }),
+        JSON.stringify({ error: "No target user" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Verify caller is service role (trigger calls with service role key)
-    const authHeader = req.headers.get("Authorization");
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
-
-    // UX Rule: Verify game is still active
-    const { data: game, error: gameError } = await supabase
-      .from("games")
-      .select("id, status, current_turn_user_id")
-      .eq("id", game_id)
-      .single();
-
-    if (gameError || !game) {
-      console.error("Game not found:", gameError);
-      return new Response(
-        JSON.stringify({ error: "not_found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Don't send if game is finished
-    if (game.status !== "active") {
-      console.log("Game not active, skipping notification");
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "game_not_active" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Don't send if turn hasn't actually changed to this player
-    if (game.current_turn_user_id !== next_player_id) {
-      console.log("Turn already changed again, skipping");
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "turn_already_changed" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Don't send to the player who just made the move
-    if (next_player_id === previous_player_id) {
-      console.log("Same player, skipping");
-      return new Response(
-        JSON.stringify({ skipped: true, reason: "same_player" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Fetch all push subscriptions for the next player (multi-device)
+    // Fetch all push subscriptions for the target user
     const { data: subscriptions, error: subError } = await supabase
       .from("push_subscriptions")
       .select("id, subscription")
-      .eq("user_id", next_player_id);
+      .eq("user_id", targetUserId);
 
     if (subError) {
       console.error("Error fetching subscriptions:", subError);
@@ -208,21 +247,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
-    const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
-    const vapidSubject = Deno.env.get("VAPID_SUBJECT")!;
-
-    const notificationPayload = JSON.stringify({
-      title: "Your turn!",
-      body: "It's your move in BabbleBattle",
-      icon: "/favicon.ico",
-      url: `/game/${game_id}`,
-    });
-
     let sent = 0;
     const expiredIds: string[] = [];
 
-    // Send to all devices
     for (const sub of subscriptions) {
       try {
         const subData = sub.subscription as {
@@ -241,12 +268,11 @@ Deno.serve(async (req) => {
         if (response.status === 201 || response.status === 200) {
           sent++;
         } else if (response.status === 404 || response.status === 410) {
-          // Subscription expired or invalid — mark for deletion
           console.log(`Subscription ${sub.id} expired (${response.status})`);
           expiredIds.push(sub.id);
         } else {
-          const body = await response.text();
-          console.error(`Push failed for ${sub.id}: ${response.status} ${body}`);
+          const respBody = await response.text();
+          console.error(`Push failed for ${sub.id}: ${response.status} ${respBody}`);
         }
       } catch (err) {
         console.error(`Error sending to subscription ${sub.id}:`, err);
@@ -255,19 +281,11 @@ Deno.serve(async (req) => {
 
     // Clean up expired subscriptions
     if (expiredIds.length > 0) {
-      const { error: deleteError } = await supabase
-        .from("push_subscriptions")
-        .delete()
-        .in("id", expiredIds);
-
-      if (deleteError) {
-        console.error("Error deleting expired subscriptions:", deleteError);
-      } else {
-        console.log(`Deleted ${expiredIds.length} expired subscriptions`);
-      }
+      await supabase.from("push_subscriptions").delete().in("id", expiredIds);
+      console.log(`Deleted ${expiredIds.length} expired subscriptions`);
     }
 
-    console.log(`Sent ${sent}/${subscriptions.length} notifications for game ${game_id}`);
+    console.log(`[${type}] Sent ${sent}/${subscriptions.length} notifications`);
 
     return new Response(
       JSON.stringify({ sent, total: subscriptions.length, expired: expiredIds.length }),

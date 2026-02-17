@@ -34,7 +34,7 @@ self.addEventListener("push", (event) => {
     badge: "/favicon.ico",
     data: { url: data.url || "/dashboard" },
     vibrate: [200, 100, 200],
-    tag: "turn-notification",
+    tag: data.tag || "babble-notification",
     renotify: true,
     requireInteraction: true,
   };
