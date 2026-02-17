@@ -49,8 +49,14 @@ const Index = () => {
     }
   };
 
+  const usernamePattern = /^[a-zA-Z0-9_-]{3,20}$/;
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!usernamePattern.test(signupUsername)) {
+      console.error("Username must be 3-20 characters and contain only letters, numbers, underscores, or dashes.");
+      return;
+    }
     setIsLoading(true);
     try {
       const { error } = await supabase.auth.signUp({
@@ -161,7 +167,7 @@ const Index = () => {
               <form onSubmit={handleSignup} className="space-y-4 mt-4">
                 <div className="space-y-2">
                   <Label htmlFor="signup-username">Username</Label>
-                  <Input id="signup-username" type="text" placeholder="wordmaster" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required />
+                  <Input id="signup-username" type="text" placeholder="wordmaster" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required minLength={3} maxLength={20} pattern="^[a-zA-Z0-9_-]{3,20}$" title="3-20 characters: letters, numbers, underscores, or dashes" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="signup-email">Email</Label>
