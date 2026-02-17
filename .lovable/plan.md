@@ -1,39 +1,45 @@
 
 
-## Fix: Letter Feedback Following Standard Wordle Rules
+## Fix: Wordle Feedback Algorithm for Duplicate Letters
 
 ### Problem
-When you guess a letter correctly (green) in one attempt, then guess that same letter in a wrong position on a later attempt, it incorrectly shows as orange ("present") instead of gray ("absent"). This happens because the game only remembers feedback from the **most recent** guess, losing track of green positions discovered in earlier guesses.
-
-### How Wordle Rules Work
-- Green: letter is in the correct position
-- Orange: letter is in the word but in a different position, AND there are still undiscovered instances of that letter remaining
-- Gray: letter is not in the word, OR all instances of that letter have already been accounted for (found green)
+When guessing "TWEED" for the target word "TUBED", the first E (position 3) is incorrectly marked as "present" (orange). Since the only E in "TUBED" is at position 4 -- which matches the second E in "TWEED" (green) -- the first E should be "absent" (gray).
 
 ### Root Cause
-The `previousFeedback` map stores only the **last guess's** feedback per word. When calculating the next guess, the pre-decrement logic checks this map for previously confirmed green positions -- but if the most recent guess didn't also have the correct letter in that position, the green knowledge is lost.
+The **server-side SQL function** `submit_game_guess` uses a naive single-pass algorithm with `position()` to check if a letter exists anywhere in the target word. This does not account for:
+1. Letters already matched as "correct" (green) consuming the available count
+2. Duplicate letters in the guess exceeding the count in the target
+
+The client-side code (Game.tsx lines 691-741) already has the correct two-pass Wordle algorithm, but the feedback **stored in the database** comes from the broken server-side function. This stored feedback is used when loading previous guesses and on page reload.
 
 ### Solution
-Introduce a new **accumulated correct positions** map (`confirmedCorrect`) per word that persists all green discoveries across every guess, independent of individual guess feedback.
+Rewrite the feedback section of the `submit_game_guess` SQL function to use a proper two-pass algorithm:
+
+**Pass 1 -- Greens:** Mark exact position matches as "correct" and decrement that letter's available count.
+
+**Pass 2 -- Oranges/Grays:** For remaining positions, check if the letter still has remaining count. If yes, mark "present" and decrement. If no, mark "absent".
 
 ### Technical Details
 
-**File: `src/pages/Game.tsx`**
+**Database migration:** Replace the feedback loop in `submit_game_guess` with:
 
-1. Add new state: `confirmedCorrect` -- a `Map<string, Map<number, string>>` mapping word ID to a map of position to confirmed letter. This is the "permanent memory" of all green discoveries for each word.
+```text
+Step 1: Build a letter frequency map from the target word
+Step 2: Create a feedback array initialized to 'absent'
+Step 3: First pass - mark greens and decrement counts
+Step 4: Second pass - mark remaining letters as present or absent
+        based on remaining counts
+```
 
-2. Update the feedback algorithm (around line 660):
-   - After the first pass (marking greens in current guess), merge any new greens into `confirmedCorrect`
-   - Before the second pass (marking oranges), pre-decrement `targetLetterCounts` for ALL positions in `confirmedCorrect` that the current guess did NOT match (replacing the current `prevFb` logic)
-   - This ensures that if position 2 was confirmed green in guess #1, and the current guess has a different letter at position 2, that letter's count is still reduced -- preventing a false orange
+The SQL will use arrays and loops instead of the current single-pass `position()` approach. No changes needed to the client-side code since it already has the correct algorithm -- once the server stores correct feedback, everything will be consistent.
 
-3. Update state persistence (line 703-706): After each guess, merge new greens into `confirmedCorrect`
+**Files changed:**
+- New migration SQL file (to `CREATE OR REPLACE FUNCTION submit_game_guess`)
 
-4. Update the "word solved" reset (line 647-650): Clear `confirmedCorrect` entry when a word is solved
+**No client-side changes required.**
 
-5. Update the cross-word green propagation (lines 735-742): When a green letter is propagated to a crossing word, also add it to `confirmedCorrect` for that word
-
-6. Update `fetchGuessesData` and initial load: Build `confirmedCorrect` from the full guess history (all guesses, not just the latest), accumulating every green position discovered
-
-This change is purely in the feedback calculation logic and does not affect the UI components or database schema.
+### Impact
+- Fixes all duplicate-letter feedback bugs going forward
+- Existing incorrect feedback stored in the database for past guesses will remain as-is (only affects display of old previous guesses)
+- No schema changes, no new tables or columns
 
