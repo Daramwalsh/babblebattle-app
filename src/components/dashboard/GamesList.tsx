@@ -114,7 +114,7 @@ const SwipeableGameCard = ({
         onClick={(e) => { e.stopPropagation(); onDelete(); setOffset(0); setRevealed(false); }}>
         <Trash2 className="h-5 w-5" />
       </div>
-      <div className="relative border rounded-lg bg-background transition-transform cursor-pointer"
+      <div className="relative border border-border rounded-lg bg-card transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
         onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
         
