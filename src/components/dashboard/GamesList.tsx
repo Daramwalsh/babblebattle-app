@@ -304,10 +304,11 @@ export const GamesList = ({ userId }: { userId: string }) => {
     );
   }
 
-  const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId);
-  const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId);
-  const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending");
-  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned");
+  const byRecent = (a: Game, b: Game) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+  const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId).sort(byRecent);
+  const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId).sort(byRecent);
+  const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending").sort(byRecent);
+  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned").sort(byRecent);
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
 
   return (
