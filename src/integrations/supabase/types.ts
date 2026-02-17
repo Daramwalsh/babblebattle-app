@@ -471,15 +471,10 @@ export type Database = {
       }
       lookup_user_by_username: { Args: { p_username: string }; Returns: string }
       record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
-      submit_game_guess:
-        | {
-            Args: { p_game_id: string; p_guess: string; p_word_id: string }
-            Returns: Json
-          }
-        | {
-            Args: { p_game_id: string; p_guess: string; p_word_id: string }
-            Returns: Json
-          }
+      submit_game_guess: {
+        Args: { p_game_id: string; p_guess: string; p_word_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
