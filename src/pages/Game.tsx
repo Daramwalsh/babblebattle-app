@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Home } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { generateBoard, reconstructBoardFromWords, getCellsForWord, calculateWordPointsWithBonuses, type BoardCell } from "@/lib/wordSearchGenerator";
+import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
 import { loadDictionary, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
 import { WordSearchGrid } from "@/components/game/WordSearchGrid";
 import { Keyboard } from "@/components/game/Keyboard";
@@ -185,27 +185,7 @@ const Game = () => {
       let finalBoard: BoardCell[][];
 
       if (existingWords && existingWords.length > 0) {
-        // Recalculate points with bonus tile multipliers for existing games
-        const updatedWords: GameWord[] = [];
-        const updatePromises: PromiseLike<any>[] = [];
-        for (const w of existingWords) {
-          const newPoints = calculateWordPointsWithBonuses(
-            w.word, w.start_row, w.start_col, w.direction as 'horizontal' | 'vertical'
-          );
-          if (newPoints !== w.points && !w.is_solved) {
-            updatePromises.push(
-              supabase.from("game_words").update({ points: newPoints }).eq("id", w.id).then()
-            );
-            updatedWords.push({ ...w, points: newPoints });
-          } else {
-            updatedWords.push(w);
-          }
-        }
-        if (updatePromises.length > 0) {
-          await Promise.all(updatePromises);
-          console.log(`Recalculated bonus scores for ${updatePromises.length} words`);
-        }
-        finalWords = updatedWords;
+        finalWords = existingWords;
         finalBoard = reconstructBoardFromWords(
           existingWords.map(w => ({ word: w.word, start_row: w.start_row, start_col: w.start_col, direction: w.direction })),
           data.board_seed
@@ -302,21 +282,20 @@ const Game = () => {
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
-    let fetchDebounce: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
 
-    const refreshAll = async () => {
-      await fetchGameData();
-      await fetchWordsData();
-      await fetchGuessesData();
+    let guessesDebounce: ReturnType<typeof setTimeout>;
+    let wordsDebounce: ReturnType<typeof setTimeout>;
+
+    const debouncedFetchGuesses = () => {
+      clearTimeout(guessesDebounce);
+      guessesDebounce = setTimeout(() => { fetchGuessesData(); }, 300);
     };
 
-    const debouncedFetch = () => {
-      clearTimeout(fetchDebounce);
-      fetchDebounce = setTimeout(() => {
-        refreshAll();
-      }, 300);
+    const debouncedFetchWords = () => {
+      clearTimeout(wordsDebounce);
+      wordsDebounce = setTimeout(() => { fetchWordsData(); }, 300);
     };
 
 
@@ -363,15 +342,18 @@ const Game = () => {
                 return next;
               });
             }
-            debouncedFetch();
+            // Only fetch guesses for opponent's guesses — we already have local state for our own
+            if (g.user_id !== userIdRef.current) {
+              debouncedFetchGuesses();
+            }
           })
-        // Listen for word solved events
+        // Listen for word solved events — only need words data
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
           () => {
             console.log('[RT] game_words UPDATE received');
-            debouncedFetch();
+            debouncedFetchWords();
           })
-        // Listen for game status/turn changes
+        // Listen for game status/turn changes — handled inline from payload, fetch game data for scores
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] games UPDATE received');
@@ -382,13 +364,13 @@ const Game = () => {
               }
               return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
             });
-            debouncedFetch();
+            // Fetch game data for updated scores on participants
+            fetchGameData();
           })
         .subscribe((status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
-            console.log('[RT] Channel subscribed, fetching all data...');
-            refreshAll();
+            console.log('[RT] Channel subscribed successfully');
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             // Only reconnect on actual errors, not intentional removals
             console.warn(`Game channel ${status}, reconnecting in 5s...`);
@@ -413,7 +395,8 @@ const Game = () => {
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
-      clearTimeout(fetchDebounce);
+      clearTimeout(guessesDebounce);
+      clearTimeout(wordsDebounce);
       
       if (currentChannel) {
         intentionalRemoval = true;
@@ -818,7 +801,6 @@ const Game = () => {
         if (data?.error === 'not_your_turn') {
           toast({ title: "Not your turn", description: "Wait for the other player.", variant: "destructive" });
         }
-        await Promise.all([fetchGameData(), fetchWordsData()]);
       } catch (err) {
         console.error("Error submitting guess:", err);
       }
@@ -842,7 +824,6 @@ const Game = () => {
       if (error) throw error;
       const result = data as { is_correct?: boolean; error?: string; points?: number } | null;
       if (result?.error) throw new Error(result.error);
-      await Promise.all([fetchGameData(), fetchWordsData()]);
       toast({ title: "Word Found!", description: `You found "${word.word}" and earned ${word.points} points!` });
     } catch (error) {
       console.error("Error submitting guess:", error);
