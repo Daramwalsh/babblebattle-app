@@ -285,18 +285,6 @@ const Game = () => {
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
 
-    let guessesDebounce: ReturnType<typeof setTimeout>;
-    let wordsDebounce: ReturnType<typeof setTimeout>;
-
-    const debouncedFetchGuesses = () => {
-      clearTimeout(guessesDebounce);
-      guessesDebounce = setTimeout(() => { fetchGuessesData(); }, 300);
-    };
-
-    const debouncedFetchWords = () => {
-      clearTimeout(wordsDebounce);
-      wordsDebounce = setTimeout(() => { fetchWordsData(); }, 300);
-    };
 
 
     const createChannel = () => {
@@ -342,16 +330,34 @@ const Game = () => {
                 return next;
               });
             }
-            // Only fetch guesses for opponent's guesses — we already have local state for our own
-            if (g.user_id !== userIdRef.current) {
-              debouncedFetchGuesses();
-            }
+            // No DB fetch needed — local state already updated from payload above
           })
         // Listen for word solved events — only need words data
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
-          () => {
+          (payload) => {
             console.log('[RT] game_words UPDATE received');
-            debouncedFetchWords();
+            const updatedWord = payload.new as GameWord;
+            // Apply directly to local state instead of re-fetching
+            setWords(prev => {
+              const updated = prev.map(w => w.id === updatedWord.id ? updatedWord : w);
+              wordsRef.current = updated;
+              updateSolvedCells(updated);
+              return updated;
+            });
+            // Update scores locally only for opponent solves (own score already updated optimistically)
+            if (updatedWord.is_solved && updatedWord.solved_by_user_id && updatedWord.solved_by_user_id !== userIdRef.current) {
+              setGame(prev => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  game_participants: prev.game_participants.map(p =>
+                    p.user_id === updatedWord.solved_by_user_id
+                      ? { ...p, score: p.score + updatedWord.points }
+                      : p
+                  )
+                };
+              });
+            }
           })
         // Listen for game status/turn changes — handled inline from payload, fetch game data for scores
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
@@ -364,8 +370,7 @@ const Game = () => {
               }
               return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
             });
-            // Fetch game data for updated scores on participants
-            fetchGameData();
+            // No DB fetch needed — turn/status applied from payload above, scores handled by game_words handler
           })
         .subscribe((status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
@@ -395,8 +400,6 @@ const Game = () => {
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
-      clearTimeout(guessesDebounce);
-      clearTimeout(wordsDebounce);
       
       if (currentChannel) {
         intentionalRemoval = true;
@@ -814,6 +817,16 @@ const Game = () => {
       wordsRef.current = updated;
       updateSolvedCells(updated);
       return updated;
+    });
+    // Optimistically update score locally
+    setGame(prev => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        game_participants: prev.game_participants.map(p =>
+          p.user_id === userId ? { ...p, score: p.score + word.points } : p
+        )
+      };
     });
     setGuesses(prev => { const next = new Map(prev); next.delete(word.id); guessesRef.current = next; return next; });
     setLetterFeedback(prev => { const next = new Map(prev); next.delete(word.id); return next; });
