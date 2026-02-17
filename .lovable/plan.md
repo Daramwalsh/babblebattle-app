@@ -1,51 +1,85 @@
 
 
-## Optimize Database Calls in Game.tsx
+## Further Reduce DB Calls: Use Realtime Payloads Directly
 
-### Current Waste Identified
+### Current Remaining Calls During Gameplay
 
-1. **Post-guess redundant fetches (lines 821, 845):** After both correct and incorrect guesses, `fetchGameData()` + `fetchWordsData()` are called even though the RPC already did the work and realtime will deliver the updates. This is 2 extra calls per guess.
+After the previous optimizations, these DB calls still happen during active play:
 
-2. **Bonus recalculation loop (lines 188-207):** On every page load, iterates all words and fires individual UPDATEs for any with mismatched points. Safe to remove since new games calculate correctly at creation.
-
-3. **Realtime `refreshAll()` fires 3 queries every time (lines 309-313):** Any realtime event triggers `fetchGameData` + `fetchWordsData` + `fetchGuessesData`, even when only one table changed.
-
-4. **Double refresh on subscription connect (line 391):** When the channel first subscribes, it calls `refreshAll()`, but the initial `fetchGame` useEffect already loaded everything.
-
-5. **Realtime events cascade:** A single guess triggers INSERT on game_guesses + UPDATE on games (turn change) + possibly UPDATE on game_words (if solved). Each fires `debouncedFetch` -> `refreshAll`. The 300ms debounce collapses them, but we're still fetching all 3 tables when we could be selective.
-
-### Proposed Changes (all in `src/pages/Game.tsx`)
-
-**Optimization 1: Remove post-RPC fetches**
-- Lines 821 and 845: Delete `await Promise.all([fetchGameData(), fetchWordsData()])` after both `submit_game_guess` calls. The local state is already updated optimistically, and the realtime subscription will deliver authoritative updates.
-- For correct guesses, local state already marks the word solved and updates score optimistically (line 830-835). After the RPC, the realtime INSERT on game_guesses + UPDATE on game_words will trigger a refresh.
-- For incorrect guesses, the local feedback state is already set (lines 743-748). The realtime INSERT will confirm.
-
-**Optimization 2: Remove bonus recalculation loop**
-- Delete lines 188-207 entirely. Points are calculated correctly at game creation time in `generateBoard`. This block was a legacy migration safety net.
-
-**Optimization 3: Targeted realtime refreshes**
-- Replace the single `refreshAll()` with targeted handlers per event:
-  - `game_guesses INSERT`: Only call `fetchGuessesData()` (skip if the insert was from current user -- we already have local state)
-  - `game_words UPDATE`: Only call `fetchWordsData()`
-  - `games UPDATE`: Already handled inline from payload (lines 379-384) -- skip fetching entirely
-- Remove the generic `refreshAll` and `debouncedFetch` in favor of per-event debounced calls.
-
-**Optimization 4: Skip refresh on initial subscribe**
-- Remove the `refreshAll()` call on line 391 inside the `SUBSCRIBED` handler. The initial data is already loaded by the `fetchGame` useEffect.
-
-### Call Count Summary
-
-| Scenario | Before | After |
+| Trigger | Call | Why |
 |---|---|---|
-| Incorrect guess (own) | 2 extra fetches + 3 from realtime = 5 | 0 (local state + skip own realtime) |
-| Correct guess (own) | 2 extra fetches + 3 from realtime = 5 | 1 (fetchWordsData from realtime) |
-| Opponent guess (realtime) | 3 (refreshAll) | 1 (fetchGuessesData only) |
-| Page load | 3 + N bonus updates | 3 + 0 |
-| Channel reconnect | 3 (refreshAll) | 0 |
+| Own guess | `submit_game_guess` RPC | Required -- this is the authoritative server action |
+| Opponent guess (realtime INSERT on game_guesses) | `fetchGuessesData()` | Re-fetches ALL guesses from DB |
+| Word solved (realtime UPDATE on game_words) | `fetchWordsData()` | Re-fetches ALL words from DB |
+| Turn/status change (realtime UPDATE on games) | `fetchGameData()` | Re-fetches game + participants for scores |
+
+**Total: 1 RPC + up to 3 fetches per opponent turn**
+
+### What We Can Eliminate
+
+All three fetch calls are redundant because the Supabase realtime payload already contains the updated row data. We can apply it directly to local state instead of round-tripping to the database.
+
+### Changes (all in `src/pages/Game.tsx`)
+
+**1. Eliminate `fetchGuessesData()` on opponent guess INSERT (line 347)**
+
+The realtime handler (lines 319-344) already processes the opponent's guess inline -- updating `previousGuesses`, `previousFeedback`, `perWordUsedKeys`, and `confirmedCorrect` from the payload. The subsequent `debouncedFetchGuesses()` call is purely a safety net. Remove it.
+
+**2. Eliminate `fetchWordsData()` on game_words UPDATE (line 354)**
+
+Instead of fetching all words, use the realtime payload directly:
+- Extract the updated word row from `payload.new`
+- Update the `words` state by replacing the matching word entry
+- Call `updateSolvedCells` with the updated list
+
+**3. Eliminate `fetchGameData()` on games UPDATE (line 368)**
+
+The handler already applies `current_turn_user_id` and `status` from the payload (line 365). The only missing piece is **participant scores**. Instead of re-fetching, update scores locally:
+- On a correct guess (own): we already know the points from the word, increment our score optimistically in `submitGuess`
+- On opponent's correct guess: when we see a `game_words UPDATE` with `is_solved=true`, we know the solver and points, so increment their score locally
+
+**4. Add local score tracking in `submitGuess` (line 810)**
+
+After the optimistic word-solved update, also optimistically update the participant's score in the `game` state:
+```typescript
+setGame(prev => {
+  if (!prev) return prev;
+  return {
+    ...prev,
+    game_participants: prev.game_participants.map(p =>
+      p.user_id === userId ? { ...p, score: p.score + word.points } : p
+    )
+  };
+});
+```
+
+### After These Changes
+
+| Trigger | Calls | Before | After |
+|---|---|---|---|
+| Own guess (correct) | RPC only | 1 RPC + 1 fetchWords | 1 RPC |
+| Own guess (incorrect) | RPC only | 1 RPC | 1 RPC (unchanged) |
+| Opponent guess (incorrect) | 0 fetches | 1 fetchGuesses | 0 |
+| Opponent guess (correct) | 0 fetches | 1 fetchWords + 1 fetchGame | 0 |
+| Page load | 3 fetches | 3 | 3 (unchanged -- needed for initial state) |
+
+**Result: During active gameplay, the only DB call is the RPC itself (1 call per guess). All state sync happens via realtime payloads applied locally.**
 
 ### Risk Mitigation
-- The realtime handlers already update local state from payloads for games UPDATE (turn/status). This is reliable.
-- For edge cases (e.g., missed realtime events), the data will self-correct on the next event or page reload.
-- No database or RPC changes needed.
+
+- Realtime payloads from Supabase contain the full updated row, so data is authoritative (not guessed)
+- If a realtime event is missed (rare), the state will be slightly stale until the next event or page reload -- acceptable for a game
+- The `fetchGameData`, `fetchWordsData`, and `fetchGuessesData` functions remain in the code as utilities (used during initial load), just no longer called during gameplay
+- No database or RPC changes needed
+
+### Technical Details
+
+**Files changed:** `src/pages/Game.tsx` only
+
+**Specific edits:**
+1. In the `game_guesses INSERT` handler: remove `debouncedFetchGuesses()` call (line 347)
+2. In the `game_words UPDATE` handler: replace `debouncedFetchWords()` with inline state update from `payload.new`, plus local score update for the solver
+3. In the `games UPDATE` handler: remove `fetchGameData()` call (line 368), keep the inline status/turn update
+4. In `submitGuess`: add optimistic score increment to `game` state
+5. Remove the now-unused `debouncedFetchGuesses` and `debouncedFetchWords` debounce variables
 
