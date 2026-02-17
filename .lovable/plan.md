@@ -1,45 +1,51 @@
 
 
-## Fix: Wordle Feedback Algorithm for Duplicate Letters
+## Optimize Database Calls in Game.tsx
 
-### Problem
-When guessing "TWEED" for the target word "TUBED", the first E (position 3) is incorrectly marked as "present" (orange). Since the only E in "TUBED" is at position 4 -- which matches the second E in "TWEED" (green) -- the first E should be "absent" (gray).
+### Current Waste Identified
 
-### Root Cause
-The **server-side SQL function** `submit_game_guess` uses a naive single-pass algorithm with `position()` to check if a letter exists anywhere in the target word. This does not account for:
-1. Letters already matched as "correct" (green) consuming the available count
-2. Duplicate letters in the guess exceeding the count in the target
+1. **Post-guess redundant fetches (lines 821, 845):** After both correct and incorrect guesses, `fetchGameData()` + `fetchWordsData()` are called even though the RPC already did the work and realtime will deliver the updates. This is 2 extra calls per guess.
 
-The client-side code (Game.tsx lines 691-741) already has the correct two-pass Wordle algorithm, but the feedback **stored in the database** comes from the broken server-side function. This stored feedback is used when loading previous guesses and on page reload.
+2. **Bonus recalculation loop (lines 188-207):** On every page load, iterates all words and fires individual UPDATEs for any with mismatched points. Safe to remove since new games calculate correctly at creation.
 
-### Solution
-Rewrite the feedback section of the `submit_game_guess` SQL function to use a proper two-pass algorithm:
+3. **Realtime `refreshAll()` fires 3 queries every time (lines 309-313):** Any realtime event triggers `fetchGameData` + `fetchWordsData` + `fetchGuessesData`, even when only one table changed.
 
-**Pass 1 -- Greens:** Mark exact position matches as "correct" and decrement that letter's available count.
+4. **Double refresh on subscription connect (line 391):** When the channel first subscribes, it calls `refreshAll()`, but the initial `fetchGame` useEffect already loaded everything.
 
-**Pass 2 -- Oranges/Grays:** For remaining positions, check if the letter still has remaining count. If yes, mark "present" and decrement. If no, mark "absent".
+5. **Realtime events cascade:** A single guess triggers INSERT on game_guesses + UPDATE on games (turn change) + possibly UPDATE on game_words (if solved). Each fires `debouncedFetch` -> `refreshAll`. The 300ms debounce collapses them, but we're still fetching all 3 tables when we could be selective.
 
-### Technical Details
+### Proposed Changes (all in `src/pages/Game.tsx`)
 
-**Database migration:** Replace the feedback loop in `submit_game_guess` with:
+**Optimization 1: Remove post-RPC fetches**
+- Lines 821 and 845: Delete `await Promise.all([fetchGameData(), fetchWordsData()])` after both `submit_game_guess` calls. The local state is already updated optimistically, and the realtime subscription will deliver authoritative updates.
+- For correct guesses, local state already marks the word solved and updates score optimistically (line 830-835). After the RPC, the realtime INSERT on game_guesses + UPDATE on game_words will trigger a refresh.
+- For incorrect guesses, the local feedback state is already set (lines 743-748). The realtime INSERT will confirm.
 
-```text
-Step 1: Build a letter frequency map from the target word
-Step 2: Create a feedback array initialized to 'absent'
-Step 3: First pass - mark greens and decrement counts
-Step 4: Second pass - mark remaining letters as present or absent
-        based on remaining counts
-```
+**Optimization 2: Remove bonus recalculation loop**
+- Delete lines 188-207 entirely. Points are calculated correctly at game creation time in `generateBoard`. This block was a legacy migration safety net.
 
-The SQL will use arrays and loops instead of the current single-pass `position()` approach. No changes needed to the client-side code since it already has the correct algorithm -- once the server stores correct feedback, everything will be consistent.
+**Optimization 3: Targeted realtime refreshes**
+- Replace the single `refreshAll()` with targeted handlers per event:
+  - `game_guesses INSERT`: Only call `fetchGuessesData()` (skip if the insert was from current user -- we already have local state)
+  - `game_words UPDATE`: Only call `fetchWordsData()`
+  - `games UPDATE`: Already handled inline from payload (lines 379-384) -- skip fetching entirely
+- Remove the generic `refreshAll` and `debouncedFetch` in favor of per-event debounced calls.
 
-**Files changed:**
-- New migration SQL file (to `CREATE OR REPLACE FUNCTION submit_game_guess`)
+**Optimization 4: Skip refresh on initial subscribe**
+- Remove the `refreshAll()` call on line 391 inside the `SUBSCRIBED` handler. The initial data is already loaded by the `fetchGame` useEffect.
 
-**No client-side changes required.**
+### Call Count Summary
 
-### Impact
-- Fixes all duplicate-letter feedback bugs going forward
-- Existing incorrect feedback stored in the database for past guesses will remain as-is (only affects display of old previous guesses)
-- No schema changes, no new tables or columns
+| Scenario | Before | After |
+|---|---|---|
+| Incorrect guess (own) | 2 extra fetches + 3 from realtime = 5 | 0 (local state + skip own realtime) |
+| Correct guess (own) | 2 extra fetches + 3 from realtime = 5 | 1 (fetchWordsData from realtime) |
+| Opponent guess (realtime) | 3 (refreshAll) | 1 (fetchGuessesData only) |
+| Page load | 3 + N bonus updates | 3 + 0 |
+| Channel reconnect | 3 (refreshAll) | 0 |
+
+### Risk Mitigation
+- The realtime handlers already update local state from payloads for games UPDATE (turn/status). This is reliable.
+- For edge cases (e.g., missed realtime events), the data will self-correct on the next event or page reload.
+- No database or RPC changes needed.
 
