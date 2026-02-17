@@ -660,12 +660,30 @@ const Game = () => {
     const guessWord = finalGuess.toUpperCase();
     const targetLetterCounts = new Map<string, number>();
     for (const letter of targetWord) targetLetterCounts.set(letter, (targetLetterCounts.get(letter) || 0) + 1);
+    
+    // First pass: mark correct positions in current guess
     for (let i = 0; i < guessWord.length; i++) {
       const letter = guessWord[i];
       if (targetWord[i] === letter) {
         feedback.set(i, 'correct');
         newUsedKeys.set(letter, 'correct');
         targetLetterCounts.set(letter, targetLetterCounts.get(letter)! - 1);
+      }
+    }
+    
+    // Pre-decrement counts for previously confirmed correct positions
+    // where the current guess does NOT have the correct letter (already handled above)
+    const prevFb = previousFeedback.get(currentActiveId);
+    if (prevFb) {
+      for (const [pos, status] of prevFb.entries()) {
+        if (status === 'correct' && !feedback.has(pos)) {
+          // This position was previously confirmed green but current guess has a different letter
+          const correctLetter = targetWord[pos];
+          const remaining = targetLetterCounts.get(correctLetter) || 0;
+          if (remaining > 0) {
+            targetLetterCounts.set(correctLetter, remaining - 1);
+          }
+        }
       }
     }
     for (let i = 0; i < guessWord.length; i++) {
