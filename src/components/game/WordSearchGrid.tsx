@@ -233,32 +233,23 @@ export const WordSearchGrid = ({
       }
     }
 
-    // Third priority: Check unsolved words for guesses (including previous guesses)
+    // Third priority: Check unsolved words for previous guesses
+    // Note: Active word's current guess is handled by first priority above.
+    // Only previousGuesses/previousFeedback should be used here to avoid
+    // stale guesses entries (from clicking a word without submitting) showing without feedback.
     for (const word of words) {
       if (word.is_solved) continue;
       const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
       const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
 
       if (cellIndex !== -1) {
-        const guess = guesses.get(word.id) || '';
-        const feedback = letterFeedback.get(word.id);
-
-        if (guess[cellIndex] && guess[cellIndex] !== ' ') {
-          return {
-            letter: guess[cellIndex],
-            feedback: feedback?.get(cellIndex) || null,
-            isPrevious: false
-          };
-        }
-
-        // Check for previous guess if no current guess
         const prevGuess = previousGuesses.get(word.id) || '';
         const prevFeedback2 = previousFeedback.get(word.id);
         if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
           return {
             letter: prevGuess[cellIndex],
             feedback: prevFeedback2?.get(cellIndex) || null,
-            isPrevious: false // Show at full opacity when word is inactive
+            isPrevious: false
           };
         }
 
