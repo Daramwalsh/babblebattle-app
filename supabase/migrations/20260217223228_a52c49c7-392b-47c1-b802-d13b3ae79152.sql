@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD CONSTRAINT username_format_check CHECK (username ~ '^[a-zA-Z0-9_-]{3,20}$');
