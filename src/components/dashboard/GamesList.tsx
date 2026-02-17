@@ -306,8 +306,9 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
   const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId);
   const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId);
-  const finishedGames = games.filter(g => g.status !== "active" && g.status !== "pending");
-  const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && finishedGames.length === 0;
+  const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending");
+  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned");
+  const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
 
   return (
     <>
@@ -332,6 +333,16 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Opponent's Turn</h3>
           {opponentTurnGames.map((game) => (
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+              onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
+          ))}
+        </div>
+      )}
+
+      {pendingGames.length > 0 && (
+        <div className="space-y-3 mt-6">
+          <h3 className="font-semibold text-sm text-muted-foreground">Pending <span className="font-normal text-xs">(waiting for opponent)</span></h3>
+          {pendingGames.map((game) => (
             <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
