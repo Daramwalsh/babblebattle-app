@@ -140,9 +140,11 @@
 }
 
 .dot-pattern::after {
-  background-image: radial-gradient(circle, hsl(var(--foreground) / 0.15) 1px, transparent 1px);
+  background-image: 
+    radial-gradient(circle, hsl(var(--foreground) / 0.15) 1px, transparent 1px),
+    radial-gradient(circle, hsl(var(--foreground) / 0.15) 1px, transparent 1px);
   background-size: 12px 12px;
-  background-position: 0 0;
+  background-position: 0 0, 6px 6px;
   opacity: 0.5;
 }
 
