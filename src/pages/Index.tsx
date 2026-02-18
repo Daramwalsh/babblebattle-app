@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Crosshair, CircleDot, Star, Trophy } from "lucide-react";
 
 import logo from "@/assets/babble-battle-logo.png";
 
@@ -205,19 +206,19 @@ const Index = () => {
         <h2 className="text-lg font-semibold text-primary">How to Play</h2>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg border bg-card p-3">
-            <p className="font-medium text-foreground mb-1">🎯 Find Words</p>
+            <p className="font-medium text-foreground mb-1 flex items-center gap-1.5"><Crosshair className="h-4 w-4 text-primary" /> Find Words</p>
             <p>Guess hidden words on a Scrabble-style board</p>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="font-medium text-foreground mb-1">🟢 Get Clues</p>
+            <p className="font-medium text-foreground mb-1 flex items-center gap-1.5"><CircleDot className="h-4 w-4 text-green-500" /> Get Clues</p>
             <p>Green = right spot, orange = wrong spot</p>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="font-medium text-foreground mb-1">⭐ Score Points</p>
+            <p className="font-medium text-foreground mb-1 flex items-center gap-1.5"><Star className="h-4 w-4 text-yellow-500" /> Score Points</p>
             <p>Claim points with letter &amp; word multipliers</p>
           </div>
           <div className="rounded-lg border bg-card p-3">
-            <p className="font-medium text-foreground mb-1">🏆 Win</p>
+            <p className="font-medium text-foreground mb-1 flex items-center gap-1.5"><Trophy className="h-4 w-4 text-accent" /> Win</p>
             <p>Most points when all words are solved wins!</p>
           </div>
         </div>
