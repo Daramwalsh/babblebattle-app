@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Check, X, Gamepad2, Share2 } from "lucide-react";
+import { UserPlus, Check, X, Send, Share2 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import { useNavigate } from "react-router-dom";
 
@@ -12,8 +13,8 @@ interface Friend {
   user_id: string;
   friend_id: string;
   status: string;
-  sender_profile: { display_name: string; username: string };
-  friend_profile: { display_name: string; username: string };
+  sender_profile: { display_name: string; username: string; avatar_url: string | null };
+  friend_profile: { display_name: string; username: string; avatar_url: string | null };
 }
 
 export const FriendsList = ({ userId }: { userId: string }) => {
@@ -43,8 +44,8 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       .from("friendships")
       .select(`
         *,
-        sender_profile:profiles!friendships_user_id_fkey(display_name, username),
-        friend_profile:profiles!friendships_friend_id_fkey(display_name, username)
+        sender_profile:profiles!friendships_user_id_fkey(display_name, username, avatar_url),
+        friend_profile:profiles!friendships_friend_id_fkey(display_name, username, avatar_url)
       `)
       .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
 
@@ -194,9 +195,15 @@ export const FriendsList = ({ userId }: { userId: string }) => {
             {pendingRequests.map((friend) => (
               <div
                 key={friend.id}
-                className="flex items-center justify-between p-3 border rounded-lg"
+                className="flex items-center justify-between p-3 border border-border rounded-lg bg-card"
               >
-                <span className="font-medium">{friend.sender_profile.display_name}</span>
+                <div className="flex items-center gap-2.5">
+                  <Avatar className="h-8 w-8 ring-2 ring-primary">
+                    <AvatarImage src={friend.sender_profile.avatar_url || undefined} />
+                    <AvatarFallback>{(friend.sender_profile.username)?.[0]?.toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <span className="font-medium">{friend.sender_profile.username}</span>
+                </div>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => acceptFriendRequest(friend.id)}>
                     <Check className="h-4 w-4" />
@@ -234,12 +241,18 @@ export const FriendsList = ({ userId }: { userId: string }) => {
               return (
                 <div
                   key={friend.id}
-                  className="flex items-center justify-between p-3 border rounded-lg"
+                  className="flex items-center justify-between p-3 border border-border rounded-lg bg-card"
                 >
-                  <span className="font-medium">{friendProfile.display_name}</span>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar className="h-8 w-8 ring-2 ring-primary">
+                      <AvatarImage src={friendProfile.avatar_url || undefined} />
+                      <AvatarFallback>{friendProfile.username?.[0]?.toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <span className="font-medium">{friendProfile.username}</span>
+                  </div>
                   <Button size="sm" variant="outline" onClick={() => inviteToGame(friendId)}>
-                    <Gamepad2 className="h-4 w-4 mr-2" />
-                    Invite to Game
+                    <Send className="h-4 w-4 mr-2" />
+                    Invite
                   </Button>
                 </div>
               );
