@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Check, X, Send, Share2 } from "lucide-react";
+import { UserPlus, Check, X, Send, Share2, UserMinus, Ban } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { useNavigate } from "react-router-dom";
 
@@ -17,12 +27,105 @@ interface Friend {
   friend_profile: { display_name: string; username: string; avatar_url: string | null };
 }
 
+const SwipeableFriendCard = ({
+  friend,
+  userId,
+  onInvite,
+  onRemove,
+  onBlock,
+}: {
+  friend: Friend;
+  userId: string;
+  onInvite: (friendId: string) => void;
+  onRemove: (friend: Friend) => void;
+  onBlock: (friend: Friend) => void;
+}) => {
+  const startXRef = useRef(0);
+  const currentXRef = useRef(0);
+  const swipingRef = useRef(false);
+  const [offset, setOffset] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const THRESHOLD = 120;
+
+  const friendProfile = friend.user_id === userId ? friend.friend_profile : friend.sender_profile;
+  const friendId = friend.user_id === userId ? friend.friend_id : friend.user_id;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startXRef.current = e.touches[0].clientX;
+    currentXRef.current = 0;
+    swipingRef.current = false;
+  };
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const diff = startXRef.current - e.touches[0].clientX;
+    currentXRef.current = diff;
+    if (diff > 10) swipingRef.current = true;
+    if (revealed) {
+      setOffset(diff < 0 ? Math.max(0, THRESHOLD + diff) : THRESHOLD);
+    } else {
+      setOffset(Math.max(0, Math.min(diff, THRESHOLD)));
+    }
+  };
+  const handleTouchEnd = () => {
+    if (offset > THRESHOLD / 2) { setOffset(THRESHOLD); setRevealed(true); }
+    else { setOffset(0); setRevealed(false); }
+  };
+  const handleClick = () => {
+    if (swipingRef.current) return;
+    if (revealed) { setOffset(0); setRevealed(false); }
+  };
+
+  return (
+    <div className="relative overflow-hidden rounded-lg">
+      {/* Swipe actions */}
+      <div className="absolute inset-y-0 right-0 flex" style={{ width: THRESHOLD }}>
+        <div
+          className="flex flex-col items-center justify-center flex-1 bg-orange-500 text-white cursor-pointer"
+          onClick={(e) => { e.stopPropagation(); onRemove(friend); setOffset(0); setRevealed(false); }}
+        >
+          <UserMinus className="h-5 w-5" />
+          <span className="text-[10px] font-semibold mt-0.5">Remove</span>
+        </div>
+        <div
+          className="flex flex-col items-center justify-center flex-1 bg-destructive text-destructive-foreground cursor-pointer"
+          onClick={(e) => { e.stopPropagation(); onBlock(friend); setOffset(0); setRevealed(false); }}
+        >
+          <Ban className="h-5 w-5" />
+          <span className="text-[10px] font-semibold mt-0.5">Block</span>
+        </div>
+      </div>
+
+      {/* Card content */}
+      <div
+        className="relative flex items-center justify-between p-3 border border-border rounded-lg bg-card transition-transform"
+        style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onClick={handleClick}
+      >
+        <div className="flex items-center gap-2.5">
+          <Avatar className="h-8 w-8 ring-2 ring-primary">
+            <AvatarImage src={friendProfile.avatar_url || undefined} />
+            <AvatarFallback>{friendProfile.username?.[0]?.toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <span className="font-medium">{friendProfile.username}</span>
+        </div>
+        <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); onInvite(friendId); }}>
+          <Send className="h-4 w-4 mr-2" />
+          Invite
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 export const FriendsList = ({ userId }: { userId: string }) => {
   const navigate = useNavigate();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [searchUsername, setSearchUsername] = useState("");
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{ type: "remove" | "block"; friend: Friend } | null>(null);
 
   useEffect(() => {
     fetchFriends();
@@ -125,7 +228,6 @@ export const FriendsList = ({ userId }: { userId: string }) => {
   const handleShareInvite = async () => {
     setSharing(true);
     try {
-      // Create an invite link
       const token = crypto.randomUUID();
       const { data, error } = await supabase
         .from("invite_links")
@@ -154,12 +256,57 @@ export const FriendsList = ({ userId }: { userId: string }) => {
     }
   };
 
+  const handleRemoveFriend = async (friend: Friend) => {
+    const { error } = await supabase.from("friendships").delete().eq("id", friend.id);
+    if (error) {
+      console.error("Failed to remove friend:", error);
+    } else {
+      fetchFriends();
+    }
+  };
+
+  const handleBlockUser = async (friend: Friend) => {
+    const blockedUserId = friend.user_id === userId ? friend.friend_id : friend.user_id;
+    
+    // Remove friendship first, then block
+    const { error: deleteError } = await supabase.from("friendships").delete().eq("id", friend.id);
+    if (deleteError) {
+      console.error("Failed to remove friendship:", deleteError);
+      return;
+    }
+
+    const { error: blockError } = await supabase.from("blocked_users").insert({
+      user_id: userId,
+      blocked_user_id: blockedUserId,
+    });
+    if (blockError) {
+      console.error("Failed to block user:", blockError);
+    }
+    fetchFriends();
+  };
+
+  const handleConfirmAction = async () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === "remove") {
+      await handleRemoveFriend(confirmAction.friend);
+    } else {
+      await handleBlockUser(confirmAction.friend);
+    }
+    setConfirmAction(null);
+  };
+
   if (loading) {
     return <div className="text-center py-8 text-muted-foreground">Loading friends...</div>;
   }
 
   const pendingRequests = friends.filter((f) => f.friend_id === userId && f.status === "pending");
   const acceptedFriends = friends.filter((f) => f.status === "accepted");
+
+  const confirmFriendName = confirmAction
+    ? (confirmAction.friend.user_id === userId
+        ? confirmAction.friend.friend_profile.username
+        : confirmAction.friend.sender_profile.username)
+    : "";
 
   return (
     <div className="space-y-6">
@@ -231,35 +378,44 @@ export const FriendsList = ({ userId }: { userId: string }) => {
           </p>
         ) : (
           <div className="space-y-2">
-            {acceptedFriends.map((friend) => {
-              const friendProfile =
-                friend.user_id === userId
-                  ? friend.friend_profile
-                  : friend.sender_profile;
-              const friendId = friend.user_id === userId ? friend.friend_id : friend.user_id;
-
-              return (
-                <div
-                  key={friend.id}
-                  className="flex items-center justify-between p-3 border border-border rounded-lg bg-card"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Avatar className="h-8 w-8 ring-2 ring-primary">
-                      <AvatarImage src={friendProfile.avatar_url || undefined} />
-                      <AvatarFallback>{friendProfile.username?.[0]?.toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium">{friendProfile.username}</span>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => inviteToGame(friendId)}>
-                    <Send className="h-4 w-4 mr-2" />
-                    Invite
-                  </Button>
-                </div>
-              );
-            })}
+            {acceptedFriends.map((friend) => (
+              <SwipeableFriendCard
+                key={friend.id}
+                friend={friend}
+                userId={userId}
+                onInvite={inviteToGame}
+                onRemove={(f) => setConfirmAction({ type: "remove", friend: f })}
+                onBlock={(f) => setConfirmAction({ type: "block", friend: f })}
+              />
+            ))}
           </div>
         )}
       </div>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction?.type === "block" ? "Block User?" : "Remove Friend?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction?.type === "block"
+                ? `Blocking ${confirmFriendName} will remove them from your friends and prevent them from contacting you. This can be undone from your profile settings.`
+                : `Are you sure you want to remove ${confirmFriendName} from your friends list?`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleConfirmAction}
+            >
+              {confirmAction?.type === "block" ? "Block" : "Remove"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
