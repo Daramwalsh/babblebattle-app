@@ -1,85 +1,70 @@
 
 
-## Further Reduce DB Calls: Use Realtime Payloads Directly
+# Guess History in Game Menu
 
-### Current Remaining Calls During Gameplay
+## Overview
+When a word is selected (active) and the hamburger menu is opened, a "Guess History" section will appear showing all previous guesses for that word, stacked vertically with Wordle-style color-coded letter tiles. Each guess row will show who made it (player initial/name) and the color-coded letters.
 
-After the previous optimizations, these DB calls still happen during active play:
+## What Changes
 
-| Trigger | Call | Why |
-|---|---|---|
-| Own guess | `submit_game_guess` RPC | Required -- this is the authoritative server action |
-| Opponent guess (realtime INSERT on game_guesses) | `fetchGuessesData()` | Re-fetches ALL guesses from DB |
-| Word solved (realtime UPDATE on game_words) | `fetchWordsData()` | Re-fetches ALL words from DB |
-| Turn/status change (realtime UPDATE on games) | `fetchGameData()` | Re-fetches game + participants for scores |
+### 1. Store Full Guess History (not just latest)
+Currently `Game.tsx` fetches all guesses but only keeps the most recent per word. We need an additional state to store ALL guesses per word for display purposes.
 
-**Total: 1 RPC + up to 3 fetches per opponent turn**
+- Add a new state: `allGuessHistory` -- a `Map<string, Array<{ guess: string; feedback: Array<string>; userId: string }>>` keyed by word_id
+- Populate it during the initial fetch and update it via realtime events
+- Each entry includes the guess text, feedback array, and the user who made it
 
-### What We Can Eliminate
+### 2. Pass Data to GameMenu
+Extend `GameMenu` props to receive:
+- `activeWordId` -- the currently selected word (or null)
+- `guessHistory` -- the full guess history map
+- `profiles` -- a map of user_id to display_name for labeling who guessed
 
-All three fetch calls are redundant because the Supabase realtime payload already contains the updated row data. We can apply it directly to local state instead of round-tripping to the database.
+### 3. Render Guess History in GameMenu
+Between the action buttons (Pass/Resign) and the bottom Profile/Logout section, add a scrollable area that shows:
+- A header like "Guess History" with the word length indicator
+- Each guess as a row of color-coded tiles (green for correct, yellow for present, gray for absent)
+- A small label next to each row showing the player's name/initial
+- Ordered chronologically (oldest first, newest at bottom)
+- Only shown when `activeWordId` is set and there are guesses for that word
 
-### Changes (all in `src/pages/Game.tsx`)
+## Technical Details
 
-**1. Eliminate `fetchGuessesData()` on opponent guess INSERT (line 347)**
+### `src/pages/Game.tsx`
+- Add `allGuessHistory` state as `Map<string, Array<{guess: string, feedback: string[], userId: string}>>`
+- In the initial `fetchGame` effect (around line 227), while processing `savedGuesses`, also populate `allGuessHistory` (guesses are fetched desc, so reverse for chronological order)
+- In the realtime handler for `game_guesses INSERT` (around line 308), append new guesses to `allGuessHistory`
+- In `handleEnter` (around line 744), after a local guess, append to `allGuessHistory`
+- Pass `activeWordId`, `allGuessHistory`, and a profiles map to `GameMenu`
+- Build profiles map from `game.game_participants`
 
-The realtime handler (lines 319-344) already processes the opponent's guess inline -- updating `previousGuesses`, `previousFeedback`, `perWordUsedKeys`, and `confirmedCorrect` from the payload. The subsequent `debouncedFetchGuesses()` call is purely a safety net. Remove it.
+### `src/components/game/GameMenu.tsx`
+- Extend `GameMenuProps` to accept `activeWordId`, `guessHistory`, and `profiles`
+- Add a new section in the menu panel (between actions and the flex-1 spacer) that renders guess history when available
+- Each guess row: a flex row with colored tiles (same styling as the header's last-guess display) and a player label
+- Wrap in a `ScrollArea` if there are many guesses
+- Style the tiles with `bg-green-600` (correct), `bg-yellow-600` (present), `bg-gray-600` (absent)
 
-**2. Eliminate `fetchWordsData()` on game_words UPDATE (line 354)**
+### Visual Layout in Menu
 
-Instead of fetching all words, use the realtime payload directly:
-- Extract the updated word row from `payload.new`
-- Update the `words` state by replacing the matching word entry
-- Call `updateSolvedCells` with the updated list
-
-**3. Eliminate `fetchGameData()` on games UPDATE (line 368)**
-
-The handler already applies `current_turn_user_id` and `status` from the payload (line 365). The only missing piece is **participant scores**. Instead of re-fetching, update scores locally:
-- On a correct guess (own): we already know the points from the word, increment our score optimistically in `submitGuess`
-- On opponent's correct guess: when we see a `game_words UPDATE` with `is_solved=true`, we know the solver and points, so increment their score locally
-
-**4. Add local score tracking in `submitGuess` (line 810)**
-
-After the optimistic word-solved update, also optimistically update the participant's score in the `game` state:
-```typescript
-setGame(prev => {
-  if (!prev) return prev;
-  return {
-    ...prev,
-    game_participants: prev.game_participants.map(p =>
-      p.user_id === userId ? { ...p, score: p.score + word.points } : p
-    )
-  };
-});
+```text
++------------------+
+| [X] Close        |
+|                  |
+| [Pass]           |
+| [Resign]         |
+|                  |
+| -- Guesses --    |
+| Player1: [T][E]  |
+| Player2: [T][A]  |
+| Player1: [R][E]  |
+|                  |
+|   (flex spacer)  |
+|                  |
+| -----------      |
+| Profile          |
+| Logout           |
++------------------+
 ```
 
-### After These Changes
-
-| Trigger | Calls | Before | After |
-|---|---|---|---|
-| Own guess (correct) | RPC only | 1 RPC + 1 fetchWords | 1 RPC |
-| Own guess (incorrect) | RPC only | 1 RPC | 1 RPC (unchanged) |
-| Opponent guess (incorrect) | 0 fetches | 1 fetchGuesses | 0 |
-| Opponent guess (correct) | 0 fetches | 1 fetchWords + 1 fetchGame | 0 |
-| Page load | 3 fetches | 3 | 3 (unchanged -- needed for initial state) |
-
-**Result: During active gameplay, the only DB call is the RPC itself (1 call per guess). All state sync happens via realtime payloads applied locally.**
-
-### Risk Mitigation
-
-- Realtime payloads from Supabase contain the full updated row, so data is authoritative (not guessed)
-- If a realtime event is missed (rare), the state will be slightly stale until the next event or page reload -- acceptable for a game
-- The `fetchGameData`, `fetchWordsData`, and `fetchGuessesData` functions remain in the code as utilities (used during initial load), just no longer called during gameplay
-- No database or RPC changes needed
-
-### Technical Details
-
-**Files changed:** `src/pages/Game.tsx` only
-
-**Specific edits:**
-1. In the `game_guesses INSERT` handler: remove `debouncedFetchGuesses()` call (line 347)
-2. In the `game_words UPDATE` handler: replace `debouncedFetchWords()` with inline state update from `payload.new`, plus local score update for the solver
-3. In the `games UPDATE` handler: remove `fetchGameData()` call (line 368), keep the inline status/turn update
-4. In `submitGuess`: add optimistic score increment to `game` state
-5. Remove the now-unused `debouncedFetchGuesses` and `debouncedFetchWords` debounce variables
-
+No database changes needed -- all guess data is already available from the existing `game_guesses` table query.
