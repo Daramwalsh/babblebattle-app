@@ -158,6 +158,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                   <div className="flex flex-col gap-1.5">
                     {wordGuesses.map((g, i) => (
                       <div key={i} className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
                         <div className="flex gap-0.5">
                           {g.guess.split('').map((letter, j) => {
                             const fb = g.feedback[j];
