@@ -203,6 +203,11 @@ const Game = () => {
         finalWords = insertedWords || [];
       }
 
+      // If game is already over, reveal all words
+      if (data.status === 'resigned' || data.status === 'completed') {
+        finalWords = finalWords.map(w => ({ ...w, is_solved: true }));
+      }
+
       setWords(finalWords);
       wordsRef.current = finalWords;
       setBoard(finalBoard);
@@ -371,7 +376,16 @@ const Game = () => {
               }
               return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
             });
-            // No DB fetch needed — turn/status applied from payload above, scores handled by game_words handler
+            // If game ended (resigned/completed), reveal all words
+            if (newData.status === 'resigned' || newData.status === 'completed') {
+              setWords(prev => {
+                const revealed = prev.map(w => ({ ...w, is_solved: true }));
+                wordsRef.current = revealed;
+                updateSolvedCells(revealed);
+                return revealed;
+              });
+              setActiveWordIdSafe(null);
+            }
           })
         .subscribe((status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
@@ -866,6 +880,19 @@ const Game = () => {
     );
   }
 
+  const isGameOver = game.status === 'resigned' || game.status === 'completed';
+
+  const handleResigned = () => {
+    // Reveal all words on the board
+    setWords(prev => {
+      const revealed = prev.map(w => ({ ...w, is_solved: true }));
+      wordsRef.current = revealed;
+      updateSolvedCells(revealed);
+      return revealed;
+    });
+    setGame(prev => prev ? { ...prev, status: 'resigned' } : prev);
+    setActiveWordIdSafe(null);
+  };
 
   const sortedParticipants = [...game.game_participants].sort((a, b) => {
     if (a.user_id === userId) return -1;
@@ -908,7 +935,7 @@ const Game = () => {
             ) : (
               <div className="flex-1 text-center text-gray-400 text-xs sm:text-sm">{tilesLeft} tiles left</div>
             )}
-            <GameMenu gameId={gameId!} isMultiplayer={isMultiplayer} isMyTurn={isMyTurn} gameStatus={game.status} />
+            <GameMenu gameId={gameId!} isMultiplayer={isMultiplayer} isMyTurn={isMyTurn} gameStatus={game.status} onResigned={handleResigned} />
           </div>
 
           {/* Player Cards */}
@@ -955,19 +982,31 @@ const Game = () => {
           </div>
         </div>
 
-        {isMultiplayer && !isMyTurn && (
+        {isGameOver && (
+          <div className="text-center py-4 px-4">
+            <p className="text-lg font-bold text-foreground mb-1">
+              {game.status === 'resigned' ? 'Game Resigned' : 'Game Over'}
+            </p>
+            <p className="text-sm text-muted-foreground mb-3">All words have been revealed.</p>
+            <Button onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
+          </div>
+        )}
+
+        {!isGameOver && isMultiplayer && !isMyTurn && (
           <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
         )}
 
-        <div className="flex justify-center">
-          <Keyboard
-            onKeyPress={handleKeyPress}
-            onBackspace={handleBackspace}
-            onEnter={handleEnter}
-            usedKeys={usedKeys}
-            disabled={!activeWordId || (isMultiplayer && !isMyTurn)}
-          />
-        </div>
+        {!isGameOver && (
+          <div className="flex justify-center">
+            <Keyboard
+              onKeyPress={handleKeyPress}
+              onBackspace={handleBackspace}
+              onEnter={handleEnter}
+              usedKeys={usedKeys}
+              disabled={!activeWordId || (isMultiplayer && !isMyTurn)}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
