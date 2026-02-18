@@ -129,7 +129,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
           </div>
 
           {/* Menu items */}
-          <div className="flex-1 flex flex-col items-center justify-center gap-4 px-8">
+          <div className="flex flex-col items-center gap-4 px-8 pt-2">
             {isActive && isMultiplayer && (
               <button
                 onClick={handlePass}
@@ -137,7 +137,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
                 className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-border text-foreground text-lg font-medium transition-colors hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <SkipForward className="h-6 w-6 text-primary" />
-                Pass Turn
+                Pass
               </button>
             )}
 
