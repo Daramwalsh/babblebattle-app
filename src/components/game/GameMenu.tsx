@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, SkipForward, Flag, User, LogOut } from "lucide-react";
+import { Menu, X, SkipForward, CircleMinus, User, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -141,10 +141,10 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
             {isActive && (
               <button
                 onClick={() => { setOpen(false); setResignConfirm(true); }}
-                className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground text-lg font-medium transition-colors hover:bg-destructive/10"
+                className="w-full max-w-xs flex flex-col items-center gap-1 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground font-medium transition-colors hover:bg-destructive/10"
               >
-                <Flag className="h-6 w-6 text-destructive" />
-                Resign
+                <CircleMinus className="h-8 w-8 text-destructive" />
+                <span className="text-sm text-destructive">Resign</span>
               </button>
             )}
           </div>
