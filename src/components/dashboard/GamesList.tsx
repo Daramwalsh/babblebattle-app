@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, AlertTriangle, Clock } from "lucide-react";
+import { Users, Trash2, CircleMinus, AlertTriangle, Clock } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,6 +57,7 @@ const SwipeableGameCard = ({
 }: {
   game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
 }) => {
+  const isSwipeResign = game.status === "active" && game.participants.filter(p => p.status === "accepted").length > 1;
   const containerRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
@@ -110,9 +111,10 @@ const SwipeableGameCard = ({
 
   return (
     <div className="relative overflow-hidden rounded-lg" ref={containerRef}>
-      <div className="absolute inset-y-0 right-0 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" style={{ width: THRESHOLD }}
+      <div className="absolute inset-y-0 right-0 flex flex-col items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" style={{ width: THRESHOLD }}
         onClick={(e) => { e.stopPropagation(); onDelete(); setOffset(0); setRevealed(false); }}>
-        <Trash2 className="h-5 w-5" />
+        {isSwipeResign ? <CircleMinus className="h-5 w-5" /> : <Trash2 className="h-5 w-5" />}
+        <span className="text-[10px] font-semibold mt-0.5">{isSwipeResign ? "Resign" : "Delete"}</span>
       </div>
       <div className="relative border border-border rounded-lg bg-card transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
