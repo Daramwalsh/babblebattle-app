@@ -152,6 +152,8 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
             )}
           </div>
 
+          <div className="flex-1" />
+
           {/* Bottom section */}
           <div className="flex flex-col items-center gap-3 px-8 pb-8">
             <Separator className="mb-2 bg-border/40" />
