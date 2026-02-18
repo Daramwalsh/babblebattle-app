@@ -262,10 +262,10 @@ export const WordSearchGrid = ({
   };
 
   return (
-    <div className="w-full aspect-square bg-gray-950 rounded p-1 sm:p-2 shadow-2xl">
+    <div className="w-full aspect-square rounded shadow-2xl">
       <div
         ref={gridRef}
-        className="grid gap-0.5 sm:gap-1 bg-gray-900 p-0.5 sm:p-1 w-full h-full rounded-sm relative"
+        className="grid gap-0.5 bg-gray-900 w-full h-full rounded-sm relative"
         style={{
           gridTemplateColumns: `repeat(${board[0]?.length || 15}, 1fr)`,
           gridTemplateRows: `repeat(${board.length || 15}, 1fr)`
