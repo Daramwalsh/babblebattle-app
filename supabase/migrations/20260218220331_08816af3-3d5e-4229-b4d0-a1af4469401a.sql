@@ -1,0 +1,2 @@
+ALTER TABLE public.games DROP CONSTRAINT games_status_check;
+ALTER TABLE public.games ADD CONSTRAINT games_status_check CHECK (status = ANY (ARRAY['waiting'::text, 'active'::text, 'completed'::text, 'resigned'::text]));
