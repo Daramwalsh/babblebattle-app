@@ -134,7 +134,7 @@ const Index = () => {
   const handleTestLogin2 = () => loginAsTestUser("testuser2@test.com", "testpass123", "testuser2", "TestUser2");
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8 dot-pattern">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8">
       {/* Logo */}
       <img src={logo} alt="BabbleBattle" className="h-12 md:h-14" />
 
