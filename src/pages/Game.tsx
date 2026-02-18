@@ -58,6 +58,7 @@ const Game = () => {
   const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent'> } | null>(null);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
+  const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
@@ -229,6 +230,15 @@ const Game = () => {
         const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
         const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
         const confirmedMap = new Map<string, Map<number, string>>();
+        const historyMap = new Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>();
+
+        // savedGuesses is desc order; build history in chronological order
+        for (const g of [...savedGuesses].reverse()) {
+          const arr = historyMap.get(g.word_id) || [];
+          arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+          historyMap.set(g.word_id, arr);
+        }
+        setAllGuessHistory(historyMap);
 
         for (const g of savedGuesses) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
@@ -310,6 +320,14 @@ const Game = () => {
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
             // Update local feedback state for opponent guesses
+            // Append to allGuessHistory for both players
+            setAllGuessHistory(prev => {
+              const next = new Map(prev);
+              const arr = [...(next.get(g.word_id) || [])];
+              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+              next.set(g.word_id, arr);
+              return next;
+            });
             if (!g.is_correct && g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
@@ -802,6 +820,17 @@ const Game = () => {
       });
     }
 
+    // Append to allGuessHistory for local guess
+    setAllGuessHistory(prev => {
+      const next = new Map(prev);
+      const arr = [...(next.get(currentActiveId) || [])];
+      const fbArr: string[] = [];
+      for (let i = 0; i < guessWord.length; i++) fbArr.push(feedback.get(i) || 'absent');
+      arr.push({ guess: finalGuess.toUpperCase(), feedback: fbArr, userId: userIdRef.current });
+      next.set(currentActiveId, arr);
+      return next;
+    });
+
     setLastGuess({ word: finalGuess.toUpperCase(), feedback });
 
     setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
@@ -935,7 +964,16 @@ const Game = () => {
             ) : (
               <div className="flex-1 text-center text-gray-400 text-xs sm:text-sm">{tilesLeft} tiles left</div>
             )}
-            <GameMenu gameId={gameId!} isMultiplayer={isMultiplayer} isMyTurn={isMyTurn} gameStatus={game.status} onResigned={handleResigned} />
+            <GameMenu
+              gameId={gameId!}
+              isMultiplayer={isMultiplayer}
+              isMyTurn={isMyTurn}
+              gameStatus={game.status}
+              onResigned={handleResigned}
+              activeWordId={activeWordId}
+              guessHistory={allGuessHistory}
+              profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+            />
           </div>
 
           {/* Player Cards */}
