@@ -171,9 +171,11 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                           })}
                         </div>
                         {profiles && (
-                          <span className="text-[10px] text-muted-foreground truncate max-w-[60px]">
-                            {profiles[g.userId]?.displayName || '?'}
-                          </span>
+                          <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                            <span className="text-[8px] font-bold text-muted-foreground">
+                              {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
+                            </span>
+                          </div>
                         )}
                       </div>
                     ))}
