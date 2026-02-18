@@ -838,7 +838,7 @@ const Game = () => {
       });
       setGuesses(prev => { const next = new Map(prev); next.delete(word.id); guessesRef.current = next; return next; });
       setLetterFeedback(prev => { const next = new Map(prev); next.delete(word.id); return next; });
-      toast({ title: "Word Found!", description: `You found "${word.word}" and earned ${word.points} points!` });
+      toast({ title: `You got ${word.word.toUpperCase()} for ${word.points}pts` });
     } catch (error) {
       console.error("Error submitting guess:", error);
       toast({ title: "Error", description: "Failed to submit guess.", variant: "destructive" });
@@ -901,7 +901,7 @@ const Game = () => {
                       );
                     })}
                   </div>
-                  {lastGuess.points !== undefined && <span className="text-white text-sm sm:text-base"> for {lastGuess.points} points</span>}
+                  {lastGuess.points !== undefined && <span className="text-white text-sm sm:text-base"> for {lastGuess.points}pts</span>}
                 </div>
                 <div className="text-gray-400 text-xs sm:text-sm">{tilesLeft} tiles left</div>
               </div>
