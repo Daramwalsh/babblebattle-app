@@ -19,9 +19,10 @@ interface GameMenuProps {
   isMultiplayer: boolean;
   isMyTurn: boolean;
   gameStatus: string;
+  onResigned?: () => void;
 }
 
-const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus }: GameMenuProps) => {
+const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus }: GameMenuProps
 
       toast({ title: "Game resigned" });
       setOpen(false);
-      navigate("/dashboard");
+      onResigned?.();
     } catch (err: any) {
       console.error("Error resigning:", err);
       toast({ title: "Error", description: err?.message || "Failed to resign.", variant: "destructive" });
@@ -139,7 +140,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus }: GameMenuProps
 
             {isActive && (
               <button
-                onClick={() => { setResignConfirm(true); }}
+                onClick={() => { setOpen(false); setResignConfirm(true); }}
                 className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground text-lg font-medium transition-colors hover:bg-destructive/10"
               >
                 <Flag className="h-6 w-6 text-destructive" />
