@@ -119,7 +119,7 @@ const SwipeableGameCard = ({
         onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
         
         {isExpiring && (
-          <div className="flex items-center gap-1.5 px-4 py-1.5 bg-destructive/10 text-destructive text-xs font-semibold border-b border-destructive/20 rounded-t-lg">
+          <div className="flex items-center gap-1.5 px-4 py-1.5 bg-red-500/20 text-red-400 text-xs font-bold border-b border-red-500/30 rounded-t-lg">
             <AlertTriangle className="h-3.5 w-3.5" />
             {expiryLabel}
           </div>
