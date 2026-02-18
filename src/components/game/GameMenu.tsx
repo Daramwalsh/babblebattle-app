@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, SkipForward, Flag, User, LogOut } from "lucide-react";
+import { Menu, X, SkipForward, CircleMinus, User, LogOut } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -117,7 +118,9 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[100] bg-gray-950 flex flex-col animate-in fade-in duration-200">
+        <>
+          <div className="fixed inset-0 z-[99] bg-black/50" onClick={() => setOpen(false)} />
+          <div className="fixed inset-y-0 right-0 w-1/2 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
           {/* Close button */}
           <div className="flex justify-end p-4">
             <button onClick={() => setOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
@@ -143,7 +146,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
                 onClick={() => { setOpen(false); setResignConfirm(true); }}
                 className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground text-lg font-medium transition-colors hover:bg-destructive/10"
               >
-                <Flag className="h-6 w-6 text-destructive" />
+                <CircleMinus className="h-6 w-6 text-destructive" />
                 Resign
               </button>
             )}
@@ -151,6 +154,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
 
           {/* Bottom section */}
           <div className="flex flex-col items-center gap-3 px-8 pb-8">
+            <Separator className="mb-2 bg-border/40" />
             <button
               onClick={() => { setOpen(false); navigate("/profile"); }}
               className="w-full max-w-xs flex items-center gap-4 px-6 py-3 rounded-xl text-muted-foreground text-base font-medium transition-colors hover:text-foreground hover:bg-card"
@@ -167,6 +171,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned }: G
             </button>
           </div>
         </div>
+        </>
       )}
 
       <AlertDialog open={resignConfirm} onOpenChange={setResignConfirm}>
