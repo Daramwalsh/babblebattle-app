@@ -128,6 +128,16 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Verify the caller is using the service role key (only database triggers should call this)
+    const authHeader = req.headers.get("Authorization");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    if (!authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
+      return new Response(
+        JSON.stringify({ error: "unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const body = await req.json();
     const type = body.type || "turn"; // backward compat: old trigger doesn't send type
 
