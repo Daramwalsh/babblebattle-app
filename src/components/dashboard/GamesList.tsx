@@ -275,13 +275,23 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const handleResignGame = async (game: Game) => {
     try {
       const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
-      const { error: resignError } = await supabase.from("games").update({ status: "resigned" }).eq("id", game.id);
-      if (resignError) { console.error("Failed to resign: " + resignError.message); return; }
+      
+      // Award remaining points to opponent BEFORE changing status
       if (opponent) {
         const { data: unsolvedWords } = await supabase.from("game_words").select("points").eq("game_id", game.id).eq("is_solved", false);
         const bonusPoints = (unsolvedWords || []).reduce((sum, w) => sum + w.points, 0);
-        await supabase.from("game_participants").update({ score: opponent.score + bonusPoints }).eq("game_id", game.id).eq("user_id", opponent.user_id);
+        if (bonusPoints > 0) {
+          await supabase.from("game_participants").update({ score: opponent.score + bonusPoints }).eq("game_id", game.id).eq("user_id", opponent.user_id);
+        }
       }
+
+      const { error: resignError } = await supabase.from("games").update({ status: "resigned" }).eq("id", game.id);
+      if (resignError) { console.error("Failed to resign: " + resignError.message); return; }
+
+      // Record stats so it counts as a loss/win
+      const { error: statsErr } = await supabase.rpc("record_game_stats", { p_game_id: game.id });
+      if (statsErr) console.error("Error recording stats:", statsErr);
+
       fetchGames();
     } catch (error) {
       console.error("Error resigning game:", error);
@@ -324,7 +334,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3">
           <h3 className="font-semibold text-sm text-muted-foreground">Your Turn</h3>
           {yourTurnGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
@@ -334,7 +344,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Opponent's Turn</h3>
           {opponentTurnGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
@@ -344,7 +354,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Pending <span className="font-normal text-xs">(waiting for opponent)</span></h3>
           {pendingGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
@@ -354,7 +364,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Finished Games <span className="font-normal text-xs">(auto-removed after 7 days)</span></h3>
           {finishedGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={game.created_by === userId}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
