@@ -49,38 +49,52 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus }: GameMenuProps
 
   const handleResign = async () => {
     try {
-      // Award remaining points to opponent
-      const { data: unsolvedWords } = await supabase
-        .from("game_words").select("points").eq("game_id", gameId).eq("is_solved", false);
-
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        toast({ title: "Error", description: "You must be logged in.", variant: "destructive" });
+        return;
+      }
 
-      if (isMultiplayer && unsolvedWords) {
-        const totalRemaining = unsolvedWords.reduce((sum, w) => sum + w.points, 0);
-        // Find opponent
-        const { data: participants } = await supabase
-          .from("game_participants").select("user_id, score").eq("game_id", gameId);
-        const opponent = participants?.find(p => p.user_id !== user.id);
+      if (isMultiplayer) {
+        // Fetch unsolved words and participants in parallel
+        const [unsolvedRes, participantsRes] = await Promise.all([
+          supabase.from("game_words").select("points").eq("game_id", gameId).eq("is_solved", false),
+          supabase.from("game_participants").select("user_id, score").eq("game_id", gameId),
+        ]);
+
+        if (unsolvedRes.error) throw unsolvedRes.error;
+        if (participantsRes.error) throw participantsRes.error;
+
+        const totalRemaining = (unsolvedRes.data || []).reduce((sum, w) => sum + w.points, 0);
+        const opponent = participantsRes.data?.find(p => p.user_id !== user.id);
+
         if (opponent && totalRemaining > 0) {
-          await supabase.from("game_participants")
+          const { error: scoreErr } = await supabase.from("game_participants")
             .update({ score: opponent.score + totalRemaining })
             .eq("game_id", gameId).eq("user_id", opponent.user_id);
+          if (scoreErr) {
+            console.error("Error awarding points:", scoreErr);
+            throw scoreErr;
+          }
         }
       }
 
       const { error } = await supabase.from("games").update({ status: "resigned" }).eq("id", gameId);
-      if (error) throw error;
+      if (error) {
+        console.error("Error updating game status:", error);
+        throw error;
+      }
 
       // Record stats
-      await (supabase.rpc as any)("record_game_stats", { p_game_id: gameId });
+      const { error: statsErr } = await supabase.rpc("record_game_stats", { p_game_id: gameId });
+      if (statsErr) console.error("Error recording stats:", statsErr);
 
       toast({ title: "Game resigned" });
       setOpen(false);
       navigate("/dashboard");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error resigning:", err);
-      toast({ title: "Error", description: "Failed to resign.", variant: "destructive" });
+      toast({ title: "Error", description: err?.message || "Failed to resign.", variant: "destructive" });
     }
   };
 
