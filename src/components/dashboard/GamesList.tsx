@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Users, Trash2, AlertTriangle, Clock } from "lucide-react";
+import { Users, Trash2, AlertTriangle, Clock } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -148,9 +148,9 @@ const SwipeableGameCard = ({
             </div>
           )}
           {!isActive && (
-            <div className="flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-warning" />
-              <span className="font-semibold">{myScore}</span>
+            <div className="flex flex-col items-center">
+              <span className="font-semibold text-lg">{myScore}</span>
+              <span className="text-xs text-muted-foreground">Points</span>
             </div>
           )}
         </div>
