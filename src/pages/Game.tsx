@@ -876,7 +876,7 @@ const Game = () => {
   const tilesLeft = wordCells.size - solvedCells.size;
 
   return (
-    <div className="min-h-screen bg-gray-950 pb-3 overflow-x-hidden">
+    <div className="min-h-screen bg-background pb-3 overflow-x-hidden dot-pattern">
       <div className="w-full max-w-4xl mx-auto px-1 sm:px-2">
         {/* Header */}
         <div className="pb-2 mb-2 border-b border-gray-800 bg-header-bg -mx-1 sm:-mx-2 px-1 sm:px-2 pt-2">
