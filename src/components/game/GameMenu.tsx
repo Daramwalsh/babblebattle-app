@@ -164,14 +164,14 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                             const fb = g.feedback[j];
                             const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
                             return (
-                              <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-sm`}>
+                              <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-[2px]`}>
                                 {letter.toUpperCase()}
                               </div>
                             );
                           })}
                         </div>
                         {profiles && (
-                          <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                          <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
                             <span className="text-[8px] font-bold text-muted-foreground">
                               {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
                             </span>
