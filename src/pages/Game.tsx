@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Home } from "lucide-react";
+import GameMenu from "@/components/game/GameMenu";
 import { useToast } from "@/hooks/use-toast";
 import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
 import { loadDictionary, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
@@ -907,6 +908,7 @@ const Game = () => {
             ) : (
               <div className="flex-1 text-center text-gray-400 text-xs sm:text-sm">{tilesLeft} tiles left</div>
             )}
+            <GameMenu gameId={gameId!} isMultiplayer={isMultiplayer} isMyTurn={isMyTurn} gameStatus={game.status} />
           </div>
 
           {/* Player Cards */}
