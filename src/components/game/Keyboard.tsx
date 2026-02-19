@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Delete } from "lucide-react";
+import { useRef, useState, useEffect, useCallback } from "react";
 
 interface KeyboardProps {
   onKeyPress: (key: string) => void;
@@ -22,6 +23,30 @@ const LETTER_POINTS: Record<string, number> = {
 };
 
 export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(), disabled = false }: KeyboardProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [keySize, setKeySize] = useState(0);
+
+  const computeKeySize = useCallback(() => {
+    if (!containerRef.current) return;
+    const containerWidth = containerRef.current.clientWidth;
+    const containerHeight = containerRef.current.clientHeight;
+    // Top row has 10 keys with gaps
+    const gap = window.innerWidth >= 640 ? 4 : 2; // sm:gap-1 vs gap-0.5
+    const rowGap = window.innerWidth >= 640 ? 4 : 2;
+    const keyWidthBased = (containerWidth - gap * 9) / 10;
+    // Height based: 3 rows with gaps
+    const keyHeightBased = (containerHeight - rowGap * 2) / 3;
+    // Use the smaller to keep square, but don't exceed available height
+    setKeySize(Math.floor(Math.min(keyWidthBased, keyHeightBased)));
+  }, []);
+
+  useEffect(() => {
+    computeKeySize();
+    const observer = new ResizeObserver(computeKeySize);
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [computeKeySize]);
+
   const getKeyStyle = (key: string) => {
     const status = usedKeys.get(key);
     if (!status) return "bg-muted hover:bg-muted/80";
@@ -51,16 +76,20 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full">
+    <div ref={containerRef} className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full">
       {KEYBOARD_ROWS.map((row, rowIdx) => (
-        <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1 flex-1 min-h-0">
+        <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
           {row.map((key) => (
             <Button
               key={key}
               onClick={() => handleKeyClick(key)}
               disabled={disabled}
+              style={{
+                height: keySize > 0 ? `${keySize}px` : undefined,
+                minHeight: '2rem',
+              }}
               className={`
-                min-h-[2rem] sm:min-h-[2.5rem] h-full font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm
+                font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0
                 ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
                 ${getKeyStyle(key)}
               `}
