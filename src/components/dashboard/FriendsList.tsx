@@ -201,7 +201,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
     }
   };
 
-  const acceptFriendRequest = async (friendshipId: string) => {
+  const acceptFriendRequest = async (friendshipId: string, senderUserId: string) => {
     const { error } = await supabase
       .from("friendships")
       .update({ status: "accepted" })
@@ -211,6 +211,8 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       console.error("Failed to accept request");
     } else {
       fetchFriends();
+      // Navigate to new game with the accepted friend pre-selected
+      navigate(`/new-game?invite=${senderUserId}`);
     }
   };
 
@@ -354,7 +356,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
                   <span className="font-medium">{friend.sender_profile.username}</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => acceptFriendRequest(friend.id)}>
+                  <Button size="sm" onClick={() => acceptFriendRequest(friend.id, friend.user_id)}>
                     <Check className="h-4 w-4" />
                   </Button>
                   <Button
