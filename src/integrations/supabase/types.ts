@@ -472,6 +472,7 @@ export type Database = {
       lookup_user_by_username: { Args: { p_username: string }; Returns: string }
       pass_turn: { Args: { p_game_id: string }; Returns: Json }
       record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
+      resign_game: { Args: { p_game_id: string }; Returns: Json }
       submit_game_guess: {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
