@@ -276,24 +276,12 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
   const handleResignGame = async (game: Game) => {
     try {
-      const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
-      
-      // Award remaining points to opponent BEFORE changing status
-      if (opponent) {
-        const { data: unsolvedWords } = await supabase.from("game_words").select("points").eq("game_id", game.id).eq("is_solved", false);
-        const bonusPoints = (unsolvedWords || []).reduce((sum, w) => sum + w.points, 0);
-        if (bonusPoints > 0) {
-          await supabase.from("game_participants").update({ score: opponent.score + bonusPoints }).eq("game_id", game.id).eq("user_id", opponent.user_id);
-        }
+      const { data, error } = await supabase.rpc("resign_game", { p_game_id: game.id });
+      if (error) { console.error("Failed to resign: " + error.message); return; }
+      if (data && typeof data === 'object' && 'error' in data) {
+        console.error("Failed to resign: " + (data as any).error);
+        return;
       }
-
-      const { error: resignError } = await supabase.from("games").update({ status: "resigned" }).eq("id", game.id);
-      if (resignError) { console.error("Failed to resign: " + resignError.message); return; }
-
-      // Record stats so it counts as a loss/win
-      const { error: statsErr } = await supabase.rpc("record_game_stats", { p_game_id: game.id });
-      if (statsErr) console.error("Error recording stats:", statsErr);
-
       fetchGames();
     } catch (error) {
       console.error("Error resigning game:", error);

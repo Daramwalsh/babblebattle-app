@@ -61,31 +61,11 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
         return;
       }
 
-      if (isMultiplayer) {
-        const [unsolvedRes, participantsRes] = await Promise.all([
-          supabase.from("game_words").select("points").eq("game_id", gameId).eq("is_solved", false),
-          supabase.from("game_participants").select("user_id, score").eq("game_id", gameId),
-        ]);
-
-        if (unsolvedRes.error) throw unsolvedRes.error;
-        if (participantsRes.error) throw participantsRes.error;
-
-        const totalRemaining = (unsolvedRes.data || []).reduce((sum, w) => sum + w.points, 0);
-        const opponent = participantsRes.data?.find(p => p.user_id !== user.id);
-
-        if (opponent && totalRemaining > 0) {
-          const { error: scoreErr } = await supabase.from("game_participants")
-            .update({ score: opponent.score + totalRemaining })
-            .eq("game_id", gameId).eq("user_id", opponent.user_id);
-          if (scoreErr) throw scoreErr;
-        }
-      }
-
-      const { error } = await supabase.from("games").update({ status: "resigned" }).eq("id", gameId);
+      const { data, error } = await supabase.rpc("resign_game", { p_game_id: gameId });
       if (error) throw error;
-
-      const { error: statsErr } = await supabase.rpc("record_game_stats", { p_game_id: gameId });
-      if (statsErr) console.error("Error recording stats:", statsErr);
+      if (data && typeof data === 'object' && 'error' in data) {
+        throw new Error((data as any).error);
+      }
 
       toast({ title: "Game resigned" });
       setOpen(false);
