@@ -1,70 +1,68 @@
 
+# Fix: Word Placement Adjacency Bug in Board Generator
 
-# Guess History in Game Menu
+## The Problem
 
-## Overview
-When a word is selected (active) and the hamburger menu is opened, a "Guess History" section will appear showing all previous guesses for that word, stacked vertically with Wordle-style color-coded letter tiles. Each guess row will show who made it (player initial/name) and the color-coded letters.
+The board generator sometimes places a word adjacent to (rather than crossing over) an existing word along the same axis. This results in two separate words appearing as one continuous sequence on the board, even though they are tracked as separate words internally.
 
-## What Changes
+In the screenshot, a 2-letter word sits directly to the left of the highlighted horizontal word, making them look like one long word. The 2-letter word should have been placed as a crossover (sharing a cell) rather than appended side-by-side.
 
-### 1. Store Full Guess History (not just latest)
-Currently `Game.tsx` fetches all guesses but only keeps the most recent per word. We need an additional state to store ALL guesses per word for display purposes.
+## Root Cause
 
-- Add a new state: `allGuessHistory` -- a `Map<string, Array<{ guess: string; feedback: Array<string>; userId: string }>>` keyed by word_id
-- Populate it during the initial fetch and update it via realtime events
-- Each entry includes the guess text, feedback array, and the user who made it
+The bug is in the `hasInvalidAdjacent` function in `src/lib/wordSearchGenerator.ts` (lines 305-338).
 
-### 2. Pass Data to GameMenu
-Extend `GameMenu` props to receive:
-- `activeWordId` -- the currently selected word (or null)
-- `guessHistory` -- the full guess history map
-- `profiles` -- a map of user_id to display_name for labeling who guessed
+When placing a word, the function checks each cell that will receive a NEW letter (non-intersection cells). For these cells, it looks for perpendicular neighbors -- e.g., when placing a vertical word, it checks for letters to the left and right.
 
-### 3. Render Guess History in GameMenu
-Between the action buttons (Pass/Resign) and the bottom Profile/Logout section, add a scrollable area that shows:
-- A header like "Guess History" with the word length indicator
-- Each guess as a row of color-coded tiles (green for correct, yellow for present, gray for absent)
-- A small label next to each row showing the player's name/initial
-- Ordered chronologically (oldest first, newest at bottom)
-- Only shown when `activeWordId` is set and there are guesses for that word
-
-## Technical Details
-
-### `src/pages/Game.tsx`
-- Add `allGuessHistory` state as `Map<string, Array<{guess: string, feedback: string[], userId: string}>>`
-- In the initial `fetchGame` effect (around line 227), while processing `savedGuesses`, also populate `allGuessHistory` (guesses are fetched desc, so reverse for chronological order)
-- In the realtime handler for `game_guesses INSERT` (around line 308), append new guesses to `allGuessHistory`
-- In `handleEnter` (around line 744), after a local guess, append to `allGuessHistory`
-- Pass `activeWordId`, `allGuessHistory`, and a profiles map to `GameMenu`
-- Build profiles map from `game.game_participants`
-
-### `src/components/game/GameMenu.tsx`
-- Extend `GameMenuProps` to accept `activeWordId`, `guessHistory`, and `profiles`
-- Add a new section in the menu panel (between actions and the flex-1 spacer) that renders guess history when available
-- Each guess row: a flex row with colored tiles (same styling as the header's last-guess display) and a player label
-- Wrap in a `ScrollArea` if there are many guesses
-- Style the tiles with `bg-green-600` (correct), `bg-yellow-600` (present), `bg-gray-600` (absent)
-
-### Visual Layout in Menu
+The flawed logic:
 
 ```text
-+------------------+
-| [X] Close        |
-|                  |
-| [Pass]           |
-| [Resign]         |
-|                  |
-| -- Guesses --    |
-| Player1: [T][E]  |
-| Player2: [T][A]  |
-| Player1: [R][E]  |
-|                  |
-|   (flex spacer)  |
-|                  |
-| -----------      |
-| Profile          |
-| Logout           |
-+------------------+
+// Current code (lines 325-335 for vertical word placement):
+if (col > 0 && board[row][col - 1].letter) {
+    const horizWord = findWordAtPosition(board, row, col - 1, 'horizontal');
+    if (horizWord.length === 1) {
+        return true;   // Only rejects if neighbor is a lone letter
+    }
+    // BUG: If horizWord.length >= 2, placement is ALLOWED
+}
 ```
 
-No database changes needed -- all guess data is already available from the existing `game_guesses` table query.
+The code only rejects the placement when the adjacent letter is a standalone character (length 1). When the neighbor is part of an existing multi-letter word, the placement is allowed -- but this means the new letter gets appended to that existing word, extending it into an unintended longer sequence.
+
+The same bug exists for horizontal word placement (lines 312-324) checking above/below neighbors.
+
+## The Fix
+
+For non-intersection cells (cells where the word will place a NEW letter), **any** perpendicular neighbor should make the placement invalid. A valid crossover occurs only at intersection cells (where both words share the same letter at the same position), which are already skipped by the `hasExistingLetter` check on line 310.
+
+### Changes to `src/lib/wordSearchGenerator.ts`
+
+Replace the perpendicular neighbor checks in `hasInvalidAdjacent` (lines 312-338) to reject placement whenever a perpendicular neighbor has any letter at all, regardless of that neighbor's word length:
+
+```text
+// For horizontal words: reject if there's ANY letter above or below a new cell
+if (direction === 'horizontal') {
+    if (row > 0 && board[row - 1][col].letter) {
+        return true;
+    }
+    if (row < size - 1 && board[row + 1][col].letter) {
+        return true;
+    }
+}
+// For vertical words: reject if there's ANY letter left or right of a new cell
+else {
+    if (col > 0 && board[row][col - 1].letter) {
+        return true;
+    }
+    if (col < size - 1 && board[row][col + 1].letter) {
+        return true;
+    }
+}
+```
+
+This ensures that new letters can only be placed in cells with no perpendicular neighbors at all, while intersection cells (where two words intentionally share a letter) continue to work correctly because they are skipped earlier in the loop.
+
+## Impact
+
+- Existing games are unaffected since boards are stored by word placements and reconstructed via `reconstructBoardFromWords`, which doesn't use this validation logic.
+- New games will generate boards where all adjacent words properly intersect (share cells) rather than being appended side-by-side.
+- The generator may place slightly fewer words per board in edge cases where it previously relied on invalid adjacencies, but the relaxed placement pass will compensate.
