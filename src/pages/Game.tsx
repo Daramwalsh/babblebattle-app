@@ -1031,7 +1031,7 @@ const Game = () => {
         </div>
 
         {/* Game Board */}
-        <div className="flex justify-center mb-1.5 sm:mb-4 w-full">
+        <div className="flex justify-center mb-1.5 sm:mb-4 w-full px-px sm:px-0">
           <div className="w-full max-w-2xl">
             <WordSearchGrid
               board={board}
