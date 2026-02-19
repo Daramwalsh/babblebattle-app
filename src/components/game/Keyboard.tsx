@@ -60,8 +60,8 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               onClick={() => handleKeyClick(key)}
               disabled={disabled}
               className={`
-                h-8 sm:h-10 font-semibold text-xs sm:text-sm relative
-                ${key === 'ENTER' || key === 'BACK' ? 'px-2 sm:px-4 rounded-md' : 'w-7 sm:w-10 rounded-sm'}
+                h-8 sm:h-10 font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm
+                ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
                 ${getKeyStyle(key)}
               `}
               variant="secondary"
