@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Loader2, Users, Sparkles, BookOpen } from "lucide-react";
@@ -21,13 +20,17 @@ interface Friend {
 
 const NewGame = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+  const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
+
+  // If navigating from friends list with ?invite=friendId, pre-select that friend
+  const inviteFriendId = searchParams.get("invite");
 
   useEffect(() => {
     const fetchFriends = async () => {
@@ -72,12 +75,20 @@ const NewGame = () => {
           })
         );
         setFriends(normalized);
+
+        // Pre-select friend from query param
+        if (inviteFriendId) {
+          const found = normalized.some((f) => f.friend_id === inviteFriendId);
+          if (found) {
+            setSelectedFriend(inviteFriendId);
+          }
+        }
       }
       setLoading(false);
     };
 
     fetchFriends();
-  }, [navigate]);
+  }, [navigate, inviteFriendId]);
 
   const handleCreateGame = async () => {
     setCreating(true);
@@ -86,9 +97,9 @@ const NewGame = () => {
       const { data: gameData, error: gameError } = await supabase
         .from("games")
         .insert({
-          status: selectedFriends.length > 0 ? "waiting" : "active",
+          status: selectedFriend ? "waiting" : "active",
           board_seed: crypto.randomUUID(),
-          current_turn_user_id: selectedFriends.length > 0 ? null : userId,
+          current_turn_user_id: selectedFriend ? null : userId,
           created_by: userId,
           dictionary,
         } as any)
@@ -102,10 +113,10 @@ const NewGame = () => {
         { game_id: gameData.id, user_id: userId, status: "accepted" },
       ];
 
-      // Add selected friends as pending participants
-      selectedFriends.forEach((friendId) => {
-        participants.push({ game_id: gameData.id, user_id: friendId, status: "pending" });
-      });
+      // Add selected friend as pending participant
+      if (selectedFriend) {
+        participants.push({ game_id: gameData.id, user_id: selectedFriend, status: "pending" });
+      }
 
       const { error: participantsError } = await supabase
         .from("game_participants")
@@ -113,10 +124,7 @@ const NewGame = () => {
 
       if (participantsError) throw participantsError;
 
-
-
-
-      if (selectedFriends.length > 0) {
+      if (selectedFriend) {
         toast({ title: "Game created!", description: "Invite sent — waiting for your opponent to accept." });
         navigate("/dashboard");
       } else {
@@ -129,14 +137,6 @@ const NewGame = () => {
     }
   };
 
-  const toggleFriend = (friendId: string) => {
-    setSelectedFriends((prev) =>
-      prev.includes(friendId)
-        ? prev.filter((id) => id !== friendId)
-        : [...prev, friendId]
-    );
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -144,6 +144,12 @@ const NewGame = () => {
       </div>
     );
   }
+
+  // If coming from friends list invite, skip the friend picker
+  const showFriendPicker = !inviteFriendId;
+  const selectedFriendProfile = selectedFriend
+    ? friends.find((f) => f.friend_id === selectedFriend)?.friend_profile
+    : null;
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">
@@ -167,7 +173,9 @@ const NewGame = () => {
               Start New Game
             </CardTitle>
             <CardDescription>
-              Create a new BabbleBattle game and invite friends to play
+              {inviteFriendId && selectedFriendProfile
+                ? `Challenge ${selectedFriendProfile.display_name || selectedFriendProfile.username} to a game`
+                : "Create a new BabbleBattle game and invite a friend to play"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -194,37 +202,49 @@ const NewGame = () => {
               </RadioGroup>
             </div>
 
-            {friends.length > 0 ? (
+            {showFriendPicker && friends.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Users className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Invite Friends (Optional)</h3>
+                  <h3 className="font-semibold">Invite a Friend (Optional)</h3>
                 </div>
-                <div className="space-y-3">
+                <RadioGroup
+                  value={selectedFriend || ""}
+                  onValueChange={(value) => setSelectedFriend(value || null)}
+                  className="space-y-3"
+                >
                   {friends.map((friend) => (
                     <div
                       key={friend.id}
                       className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-accent/5 transition-colors"
                     >
-                      <Checkbox
-                        id={friend.id}
-                        checked={selectedFriends.includes(friend.friend_id)}
-                        onCheckedChange={() => toggleFriend(friend.friend_id)}
-                      />
-                      <label
-                        htmlFor={friend.id}
+                      <RadioGroupItem value={friend.friend_id} id={`friend-${friend.id}`} />
+                      <Label
+                        htmlFor={`friend-${friend.id}`}
                         className="flex-1 cursor-pointer"
                       >
                         <p className="font-medium">{friend.friend_profile.display_name}</p>
                         <p className="text-sm text-muted-foreground">
                           @{friend.friend_profile.username}
                         </p>
-                      </label>
+                      </Label>
                     </div>
                   ))}
-                </div>
+                </RadioGroup>
+                {selectedFriend && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2 text-muted-foreground"
+                    onClick={() => setSelectedFriend(null)}
+                  >
+                    Clear selection (solo game)
+                  </Button>
+                )}
               </div>
-            ) : (
+            )}
+
+            {showFriendPicker && friends.length === 0 && (
               <p className="text-muted-foreground text-center py-4">
                 No friends yet. Add friends to invite them to games!
               </p>
@@ -242,7 +262,7 @@ const NewGame = () => {
                   Creating...
                 </>
               ) : (
-                "Create Game"
+                selectedFriend ? "Send Challenge" : "Create Solo Game"
               )}
             </Button>
           </CardContent>
