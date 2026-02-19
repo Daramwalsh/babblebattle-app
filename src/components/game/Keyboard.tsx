@@ -51,16 +51,16 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-1 sm:space-y-2">
+    <div className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full">
       {KEYBOARD_ROWS.map((row, rowIdx) => (
-        <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
+        <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1 flex-1 min-h-0">
           {row.map((key) => (
             <Button
               key={key}
               onClick={() => handleKeyClick(key)}
               disabled={disabled}
               className={`
-                h-8 sm:h-10 font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm
+                min-h-[2rem] sm:min-h-[2.5rem] h-full font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm
                 ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
                 ${getKeyStyle(key)}
               `}
