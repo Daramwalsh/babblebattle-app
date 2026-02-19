@@ -319,15 +319,16 @@ const Game = () => {
           (payload) => {
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
-            // Update local feedback state for opponent guesses
-            // Append to allGuessHistory for both players
-            setAllGuessHistory(prev => {
-              const next = new Map(prev);
-              const arr = [...(next.get(g.word_id) || [])];
-              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-              next.set(g.word_id, arr);
-              return next;
-            });
+            // Append to allGuessHistory only for opponent guesses (local guesses are added in handleSubmitGuess)
+            if (g.user_id !== userIdRef.current) {
+              setAllGuessHistory(prev => {
+                const next = new Map(prev);
+                const arr = [...(next.get(g.word_id) || [])];
+                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+                next.set(g.word_id, arr);
+                return next;
+              });
+            }
             // Update lastGuess banner for opponent guesses
             if (g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;

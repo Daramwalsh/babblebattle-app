@@ -134,7 +134,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
               <div className="px-6 pt-4">
                 <Separator className="mb-3 bg-border/40" />
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Guess History</p>
-                <ScrollArea className="max-h-48">
+                <ScrollArea className="max-h-[40vh]">
                   <div className="flex flex-col gap-1.5">
                     {wordGuesses.map((g, i) => (
                       <div key={i} className="flex items-center gap-2">
