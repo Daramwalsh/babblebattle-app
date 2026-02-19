@@ -55,7 +55,7 @@ const Game = () => {
   const [previousGuesses, setPreviousGuesses] = useState<Map<string, string>>(new Map());
   const [previousFeedback, setPreviousFeedback] = useState<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(new Map());
   const [perWordUsedKeys, setPerWordUsedKeys] = useState<Map<string, Map<string, 'correct' | 'present' | 'absent'>>>(new Map());
-  const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent'> } | null>(null);
+  const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent'>; playerName?: string } | null>(null);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
   const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
@@ -328,6 +328,19 @@ const Game = () => {
               next.set(g.word_id, arr);
               return next;
             });
+            // Update lastGuess banner for opponent guesses
+            if (g.user_id !== userIdRef.current) {
+              const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+              const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+              fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+              const opponentName = gameRef.current?.game_participants.find(p => p.user_id === g.user_id)?.profiles.display_name || 'Opponent';
+              if (g.is_correct) {
+                const wordObj = wordsRef.current.find(w => w.id === g.word_id);
+                setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+              } else {
+                setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
+              }
+            }
             if (!g.is_correct && g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
@@ -953,7 +966,7 @@ const Game = () => {
             {lastGuess ? (
               <div className="flex-1 text-center">
                 <div className="flex items-center justify-center flex-wrap gap-1">
-                  <span className="text-white text-sm sm:text-base">You played </span>
+                  <span className="text-white text-sm sm:text-base">{lastGuess.playerName ? `${lastGuess.playerName} played ` : 'You played '}</span>
                   <div className="inline-flex gap-0.5">
                     {lastGuess.word.split('').map((letter, index) => {
                       const feedbackType = lastGuess.feedback.get(index);
