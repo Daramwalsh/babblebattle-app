@@ -33,12 +33,14 @@ const SwipeableFriendCard = ({
   onInvite,
   onRemove,
   onBlock,
+  onProfileClick,
 }: {
   friend: Friend;
   userId: string;
   onInvite: (friendId: string) => void;
   onRemove: (friend: Friend) => void;
   onBlock: (friend: Friend) => void;
+  onProfileClick: (friendId: string) => void;
 }) => {
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
@@ -103,7 +105,7 @@ const SwipeableFriendCard = ({
         onTouchEnd={handleTouchEnd}
         onClick={handleClick}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 cursor-pointer" onClick={(e) => { if (swipingRef.current) return; e.stopPropagation(); onProfileClick(friendId); }}>
           <Avatar className="h-8 w-8 ring-2 ring-primary">
             <AvatarImage src={friendProfile.avatar_url || undefined} />
             <AvatarFallback>{friendProfile.username?.[0]?.toUpperCase()}</AvatarFallback>
@@ -344,7 +346,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
                 key={friend.id}
                 className="flex items-center justify-between p-3 border border-border rounded-lg bg-card"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate(`/profile/${friend.user_id}`)}>
                   <Avatar className="h-8 w-8 ring-2 ring-primary">
                     <AvatarImage src={friend.sender_profile.avatar_url || undefined} />
                     <AvatarFallback>{(friend.sender_profile.username)?.[0]?.toUpperCase()}</AvatarFallback>
@@ -386,6 +388,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
                 onInvite={inviteToGame}
                 onRemove={(f) => setConfirmAction({ type: "remove", friend: f })}
                 onBlock={(f) => setConfirmAction({ type: "block", friend: f })}
+                onProfileClick={(friendId) => navigate(`/profile/${friendId}`)}
               />
             ))}
           </div>
