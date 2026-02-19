@@ -956,8 +956,8 @@ const Game = () => {
   const tilesLeft = wordCells.size - solvedCells.size;
 
   return (
-    <div className="min-h-screen bg-background pb-2 overflow-x-hidden">
-      <div className="w-full max-w-4xl mx-auto px-0.5 sm:px-2">
+    <div className="h-[100dvh] bg-background overflow-x-hidden flex flex-col">
+      <div className="w-full max-w-4xl mx-auto px-0.5 sm:px-2 flex flex-col flex-1 min-h-0">
         {/* Header */}
         <div className="pb-1.5 mb-1 sm:mb-2 border-b border-gray-800 bg-header-bg -mx-0.5 sm:-mx-2 px-0.5 sm:px-2 pt-1.5 sm:pt-2">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pt-0.5 sm:pt-1">
@@ -1001,7 +1001,7 @@ const Game = () => {
           </div>
 
           {/* Player Cards */}
-          <div className="grid grid-cols-2 gap-1 sm:gap-2">
+          <div className="grid grid-cols-2 gap-1 sm:gap-2 flex-1 min-h-[3rem]" style={{ maxHeight: '5rem' }}>
             {sortedParticipants.map((participant) => {
               const isTurn = isMultiplayer && game?.current_turn_user_id === participant.user_id;
               return (
@@ -1063,7 +1063,7 @@ const Game = () => {
         )}
 
         {!isGameOver && (
-          <div className="flex justify-center">
+          <div className="flex justify-center flex-1 min-h-[4rem] pb-1 sm:pb-2 items-end">
             <Keyboard
               onKeyPress={handleKeyPress}
               onBackspace={handleBackspace}
