@@ -334,15 +334,25 @@ const Game = () => {
               fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
               setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
               setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
-              const usedKeysForWord = new Map<string, 'correct' | 'present' | 'absent'>();
               const guessUpper = g.guess.toUpperCase();
-              fbArray.forEach((fb, idx) => {
-                const letter = guessUpper[idx];
-                if (!letter) return;
-                const existing = usedKeysForWord.get(letter);
-                if (fb === 'correct' || !existing) { usedKeysForWord.set(letter, existing === 'correct' ? 'correct' : fb); }
+              setPerWordUsedKeys(prev => {
+                const next = new Map(prev);
+                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>());
+                fbArray.forEach((fb, idx) => {
+                  const letter = guessUpper[idx];
+                  if (!letter) return;
+                  const existing = usedKeysForWord.get(letter);
+                  if (fb === 'correct') {
+                    usedKeysForWord.set(letter, 'correct');
+                  } else if (fb === 'present' && existing !== 'correct') {
+                    usedKeysForWord.set(letter, 'present');
+                  } else if (!existing) {
+                    usedKeysForWord.set(letter, 'absent');
+                  }
+                });
+                next.set(g.word_id, usedKeysForWord);
+                return next;
               });
-              setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(g.word_id, usedKeysForWord); return next; });
               // Update confirmed correct for opponent guesses
               setConfirmedCorrect(prev => {
                 const next = new Map(prev);
