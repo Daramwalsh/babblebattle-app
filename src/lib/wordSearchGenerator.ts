@@ -311,29 +311,17 @@ function hasInvalidAdjacent(
 
     if (direction === 'horizontal') {
       if (row > 0 && board[row - 1][col].letter) {
-        const vertWord = findWordAtPosition(board, row - 1, col, 'vertical');
-        if (vertWord.length === 1) {
-          return true;
-        }
+        return true;
       }
       if (row < size - 1 && board[row + 1][col].letter) {
-        const vertWord = findWordAtPosition(board, row + 1, col, 'vertical');
-        if (vertWord.length === 1) {
-          return true;
-        }
+        return true;
       }
     } else {
       if (col > 0 && board[row][col - 1].letter) {
-        const horizWord = findWordAtPosition(board, row, col - 1, 'horizontal');
-        if (horizWord.length === 1) {
-          return true;
-        }
+        return true;
       }
       if (col < size - 1 && board[row][col + 1].letter) {
-        const horizWord = findWordAtPosition(board, row, col + 1, 'horizontal');
-        if (horizWord.length === 1) {
-          return true;
-        }
+        return true;
       }
     }
   }
