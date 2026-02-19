@@ -377,12 +377,12 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label */}
                 {!showTile && premiumLabel && (
-                  <span className={cn("text-[8px] xs:text-[10px] sm:text-xs font-extrabold text-center leading-tight", premiumLabelColor)}>
+                  <span className={cn("text-[6px] xs:text-[8px] sm:text-xs font-extrabold text-center leading-tight", premiumLabelColor)}>
                     {premiumLabel}
                   </span>
                 )}
                 {!showTile && premiumSquare === 'center' && (
-                  <span className="text-lg sm:text-2xl text-white">★</span>
+                  <span className="text-sm sm:text-2xl text-white">★</span>
                 )}
 
                 {/* Blank white tile base layer for previous guesses */}
@@ -408,13 +408,13 @@ export const WordSearchGrid = ({
                     tileTextColor,
                     isPrevious && "opacity-60"
                   )}>
-                    <span className="text-sm xs:text-base sm:text-xl md:text-2xl font-bold drop-shadow-sm">
+                    <span className="text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm">
                       {letter}
                     </span>
                     {/* Premium label on tile */}
                     {premiumTileLabel && !feedback && (
                       <span className={cn(
-                        "absolute bottom-0 right-0.5 text-[7px] xs:text-[8px] sm:text-[9px] font-black leading-none drop-shadow-sm",
+                        "absolute bottom-0 right-0.5 text-[5px] xs:text-[7px] sm:text-[9px] font-black leading-none drop-shadow-sm",
                         premiumTileLabelColor
                       )}>
                         {premiumTileLabel}

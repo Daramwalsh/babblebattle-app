@@ -51,24 +51,24 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto space-y-2">
+    <div className="w-full max-w-2xl mx-auto space-y-1 sm:space-y-2">
       {KEYBOARD_ROWS.map((row, rowIdx) => (
-        <div key={rowIdx} className="flex justify-center gap-1">
+        <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
           {row.map((key) => (
             <Button
               key={key}
               onClick={() => handleKeyClick(key)}
               disabled={disabled}
               className={`
-                h-10 font-semibold text-sm relative
-                ${key === 'ENTER' || key === 'BACK' ? 'px-4 rounded-md' : 'w-10 rounded-sm'}
+                h-8 sm:h-10 font-semibold text-xs sm:text-sm relative
+                ${key === 'ENTER' || key === 'BACK' ? 'px-2 sm:px-4 rounded-md' : 'w-7 sm:w-10 rounded-sm'}
                 ${getKeyStyle(key)}
               `}
               variant="secondary"
             >
-              {key === 'BACK' ? <Delete className="h-4 w-4" /> : key}
+              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : key}
               {LETTER_POINTS[key] !== undefined && (
-                <span className="absolute top-1 right-1 text-[7px] font-bold opacity-70 leading-none">
+                <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 text-[6px] sm:text-[7px] font-bold opacity-70 leading-none">
                   {LETTER_POINTS[key]}
                 </span>
               )}

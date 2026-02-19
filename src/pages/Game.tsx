@@ -956,11 +956,11 @@ const Game = () => {
   const tilesLeft = wordCells.size - solvedCells.size;
 
   return (
-    <div className="min-h-screen bg-background pb-3 overflow-x-hidden">
-      <div className="w-full max-w-4xl mx-auto px-1 sm:px-2">
+    <div className="min-h-screen bg-background pb-2 overflow-x-hidden">
+      <div className="w-full max-w-4xl mx-auto px-0.5 sm:px-2">
         {/* Header */}
-        <div className="pb-2 mb-2 border-b border-gray-800 bg-header-bg -mx-1 sm:-mx-2 px-1 sm:px-2 pt-2">
-          <div className="flex items-center gap-2 mb-2 pt-1">
+        <div className="pb-1.5 mb-1 sm:mb-2 border-b border-gray-800 bg-header-bg -mx-0.5 sm:-mx-2 px-0.5 sm:px-2 pt-1.5 sm:pt-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pt-0.5 sm:pt-1">
             <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")} className="text-white hover:text-white/80 h-8 w-8 flex-shrink-0">
               <Home className="h-4 w-4" />
             </Button>
@@ -1001,27 +1001,27 @@ const Game = () => {
           </div>
 
           {/* Player Cards */}
-          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-2 gap-1 sm:gap-2">
             {sortedParticipants.map((participant) => {
               const isTurn = isMultiplayer && game?.current_turn_user_id === participant.user_id;
               return (
                 <div
                   key={participant.user_id}
-                  className={`bg-card rounded-lg p-2 border-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-primary" : participant.user_id === userId ? "border-primary/30" : "border-border"}`}
+                  className={`bg-card rounded-lg p-1.5 sm:p-2 border-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-primary" : participant.user_id === userId ? "border-primary/30" : "border-border"}`}
                   onClick={() => navigate(`/profile/${participant.user_id}`)}
                 >
                   {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
+                  <div className="flex items-center gap-1.5 sm:gap-3">
+                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
                       {participant.profiles.avatar_url ? (
                         <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-base sm:text-lg font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
+                        <span className="text-sm sm:text-lg font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium truncate">{participant.profiles.display_name}{participant.user_id === userId && " (You)"}</p>
-                      <p className="text-lg sm:text-xl font-bold text-primary">{participant.score}</p>
+                      <p className="text-[10px] sm:text-xs font-medium truncate">{participant.profiles.display_name}{participant.user_id === userId && " (You)"}</p>
+                      <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
                     </div>
                   </div>
                 </div>
@@ -1031,7 +1031,7 @@ const Game = () => {
         </div>
 
         {/* Game Board */}
-        <div className="flex justify-center mb-3 sm:mb-4 w-full">
+        <div className="flex justify-center mb-1.5 sm:mb-4 w-full">
           <div className="w-full max-w-2xl">
             <WordSearchGrid
               board={board}
