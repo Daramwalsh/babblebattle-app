@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { profileId } = useParams<{ profileId?: string }>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -37,14 +38,19 @@ const Profile = () => {
   // Stats
   const [stats, setStats] = useState({ gamesPlayed: 0, gamesWon: 0, totalScore: 0 });
 
+  // Determine if viewing own profile
+  const isOwnProfile = !profileId || (user && profileId === user.id);
+
   useEffect(() => {
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate("/auth"); return; }
-      setUser(user);
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!currentUser) { navigate("/auth"); return; }
+      setUser(currentUser);
+
+      const targetId = profileId || currentUser.id;
 
       const { data: profileData } = await supabase
-        .from("profiles").select("*").eq("id", user.id).single();
+        .from("profiles").select("*").eq("id", targetId).single();
       
       if (profileData) {
         setProfile(profileData);
@@ -56,22 +62,23 @@ const Profile = () => {
       const { data: participants } = await supabase
         .from("game_participants")
         .select("score, game_id, games(status)")
-        .eq("user_id", user.id);
+        .eq("user_id", targetId);
 
       if (participants) {
         const completed = participants.filter((p: any) => p.games?.status === "completed");
         const totalScore = participants.reduce((sum: number, p: any) => sum + (p.score || 0), 0);
-        // "Won" = highest score in completed games (simplified: score > 0 in completed)
         const gamesWon = completed.filter((p: any) => p.score > 0).length;
         setStats({ gamesPlayed: participants.length, gamesWon, totalScore });
       }
 
-      // Fetch blocked users
-      await fetchBlockedUsers(user.id);
+      // Fetch blocked users only for own profile
+      if (!profileId || profileId === currentUser.id) {
+        await fetchBlockedUsers(currentUser.id);
+      }
       setLoading(false);
     };
     init();
-  }, [navigate]);
+  }, [navigate, profileId]);
 
   const fetchBlockedUsers = async (uid: string) => {
     const { data } = await supabase
@@ -138,7 +145,6 @@ const Profile = () => {
 
     setChangingPassword(true);
     try {
-      // Verify current password first
       const { error: verifyError } = await supabase.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
@@ -211,11 +217,11 @@ const Profile = () => {
       <div className="container mx-auto p-4 space-y-6 max-w-2xl">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 w-auto" />
-          <h1 className="text-xl font-bold">Profile</h1>
+          <h1 className="text-xl font-bold">{isOwnProfile ? "Profile" : "Player Profile"}</h1>
         </div>
 
         {/* Avatar & Display */}
@@ -226,17 +232,22 @@ const Profile = () => {
                 <AvatarImage src={profile?.avatar_url} />
                 <AvatarFallback className="text-2xl bg-primary text-primary-foreground">{initials}</AvatarFallback>
               </Avatar>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
-              >
-                {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-              </button>
+              {isOwnProfile && (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
+                >
+                  {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                </button>
+              )}
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
             </div>
             <div className="text-center">
               <p className="text-lg font-semibold">@{profile?.username}</p>
+              {!isOwnProfile && profile?.display_name && (
+                <p className="text-sm text-muted-foreground">{profile.display_name}</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -262,66 +273,71 @@ const Profile = () => {
           </CardContent>
         </Card>
 
-        {/* Edit Profile */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Edit Profile</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm text-muted-foreground">Username</label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} />
-            </div>
-            <Button onClick={handleUpdateProfile} disabled={saving} className="w-full">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Save Changes
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Own-profile-only sections */}
+        {isOwnProfile && (
+          <>
+            {/* Edit Profile */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Edit Profile</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm text-muted-foreground">Username</label>
+                  <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+                </div>
+                <Button onClick={handleUpdateProfile} disabled={saving} className="w-full">
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Save Changes
+                </Button>
+              </CardContent>
+            </Card>
 
-        {/* Change Password */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Change Password</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Input type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-            <Input type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-            <Input type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-            <Button onClick={handleChangePassword} disabled={changingPassword} variant="secondary" className="w-full">
-              {changingPassword ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Update Password
-            </Button>
-          </CardContent>
-        </Card>
+            {/* Change Password */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Change Password</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Input type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                <Input type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <Input type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <Button onClick={handleChangePassword} disabled={changingPassword} variant="secondary" className="w-full">
+                  {changingPassword ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                  Update Password
+                </Button>
+              </CardContent>
+            </Card>
 
-        {/* Blocked Users */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2"><Shield className="h-4 w-4" />Blocked Users</CardTitle>
-            <CardDescription>Block users to prevent them from interacting with you</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <Input placeholder="Username to block..." value={blockUsername} onChange={(e) => setBlockUsername(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleBlockUser()} />
-              <Button variant="destructive" onClick={handleBlockUser}>
-                <UserX className="h-4 w-4" />
-              </Button>
-            </div>
-            {blockedUsers.length > 0 ? (
-              <div className="space-y-2">
-                {blockedUsers.map((b: any) => (
-                  <div key={b.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <span className="text-sm">{b.profiles?.display_name || b.profiles?.username || "Unknown"}</span>
-                    <Button size="sm" variant="outline" onClick={() => handleUnblock(b.id)}>Unblock</Button>
+            {/* Blocked Users */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2"><Shield className="h-4 w-4" />Blocked Users</CardTitle>
+                <CardDescription>Block users to prevent them from interacting with you</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <Input placeholder="Username to block..." value={blockUsername} onChange={(e) => setBlockUsername(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleBlockUser()} />
+                  <Button variant="destructive" onClick={handleBlockUser}>
+                    <UserX className="h-4 w-4" />
+                  </Button>
+                </div>
+                {blockedUsers.length > 0 ? (
+                  <div className="space-y-2">
+                    {blockedUsers.map((b: any) => (
+                      <div key={b.id} className="flex items-center justify-between p-3 border rounded-lg">
+                        <span className="text-sm">{b.profiles?.display_name || b.profiles?.username || "Unknown"}</span>
+                        <Button size="sm" variant="outline" onClick={() => handleUnblock(b.id)}>Unblock</Button>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-2">No blocked users</p>
-            )}
-          </CardContent>
-        </Card>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-2">No blocked users</p>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </div>
   );
