@@ -93,9 +93,10 @@ const SwipeableGameCard = ({
     onNavigate();
   };
 
-  const opponent = game.participants.find(p => p.user_id !== userId && p.status === "accepted");
+  const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending"));
   const myScore = game.participants.find(p => p.user_id === userId)?.score || 0;
   const opponentScore = opponent?.score || 0;
+  const opponentPending = opponent?.status === "pending";
   const isActive = game.status === "active";
 
   const timeSince = getTimeSinceLastPlay(game.updated_at);
@@ -137,7 +138,9 @@ const SwipeableGameCard = ({
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
                 {opponent 
-                  ? `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
+                  ? opponentPending
+                    ? `You vs ${opponent.profiles.display_name} (pending)`
+                    : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
                   : `You ${myScore} (Solo)`
                 }
               </span>
