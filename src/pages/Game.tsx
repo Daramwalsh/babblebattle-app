@@ -154,12 +154,13 @@ const Game = () => {
       // Check for purple: letter is 'present' in active word but not in crossing word
       const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
       const activePrevFb = previousFeedback.get(activeWordId);
-      if (activePrevFb) {
+      const activePrevGuess = previousGuesses.get(activeWordId);
+      if (activePrevFb && activePrevGuess) {
         activeCells.forEach((cell, idx) => {
           const fb = activePrevFb.get(idx);
           if (fb !== 'present') return;
           const cellKey = `${cell.row}-${cell.col}`;
-          const letter = (activeWord.word[idx] || '').toUpperCase();
+          const letter = (activePrevGuess[idx] || '').toUpperCase();
           if (!letter) return;
           // Check if crossing word also has 'present' at this cell
           let crossHasPresent = false;
