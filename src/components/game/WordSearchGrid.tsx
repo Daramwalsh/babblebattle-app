@@ -438,7 +438,7 @@ export const WordSearchGrid = ({
                 )}
 
                 {/* Blank white tile base layer for previous guesses */}
-                {showTile && isPrevious && (
+                {showTile && isPrevious && !needsSplit && (
                   <div className={cn(
                     "absolute inset-0 flex items-center justify-center",
                     "rounded",
