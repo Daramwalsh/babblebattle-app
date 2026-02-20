@@ -451,7 +451,10 @@ export const WordSearchGrid = ({
                       style={{ clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
                     />
                     {/* Letter on top */}
-                    <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm text-white">
+                    <span className={cn(
+                      "relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm",
+                      (horizontalFeedback || verticalFeedback) ? "text-white" : "text-gray-900"
+                    )}>
                       {letter}
                     </span>
                   </div>
