@@ -210,9 +210,25 @@ export const WordSearchGrid = ({
           const prevGuessStr = previousGuesses.get(activeWord.id) || '';
           const prevFeedbackMap = previousFeedback.get(activeWord.id);
           if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
+            let activeFb = prevFeedbackMap?.get(cellIndex);
+            // If active word has 'present', check if a crossing unsolved word also has 'present' → purple
+            if (activeFb === 'present') {
+              for (const otherWord of words) {
+                if (otherWord.is_solved || otherWord.id === activeWordId) continue;
+                const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
+                const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+                if (otherIdx !== -1) {
+                  const otherPrevFb = previousFeedback.get(otherWord.id);
+                  if (otherPrevFb?.get(otherIdx) === 'present') {
+                    activeFb = 'both-present' as any;
+                    break;
+                  }
+                }
+              }
+            }
             return {
               letter: prevGuessStr[cellIndex],
-              feedback: prevFeedbackMap?.get(cellIndex),
+              feedback: activeFb,
               isPrevious: true
             };
           }
@@ -234,26 +250,47 @@ export const WordSearchGrid = ({
     }
 
     // Third priority: Check unsolved words for previous guesses
-    // Note: Active word's current guess is handled by first priority above.
-    // Only previousGuesses/previousFeedback should be used here to avoid
-    // stale guesses entries (from clicking a word without submitting) showing without feedback.
-    for (const word of words) {
-      if (word.is_solved) continue;
-      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
-      const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+    // Collect feedback from ALL intersecting unsolved words to detect double-present (purple)
+    {
+      let bestLetter = '';
+      let bestFeedback: string | null = null;
+      let presentCount = 0;
 
-      if (cellIndex !== -1) {
-        const prevGuess = previousGuesses.get(word.id) || '';
-        const prevFeedback2 = previousFeedback.get(word.id);
-        if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
-          return {
-            letter: prevGuess[cellIndex],
-            feedback: prevFeedback2?.get(cellIndex) || null,
-            isPrevious: false
-          };
+      for (const word of words) {
+        if (word.is_solved) continue;
+        const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+        const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+
+        if (cellIndex !== -1) {
+          const prevGuess = previousGuesses.get(word.id) || '';
+          const prevFeedback2 = previousFeedback.get(word.id);
+          if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
+            const fb = prevFeedback2?.get(cellIndex) || null;
+            if (!bestLetter) {
+              bestLetter = prevGuess[cellIndex];
+              bestFeedback = fb;
+            }
+            // Upgrade to green if any word has correct
+            if (fb === 'correct') {
+              bestFeedback = 'correct';
+            }
+            if (fb === 'present') {
+              presentCount++;
+            }
+          }
         }
+      }
 
-        // Don't return empty yet - continue checking other intersecting words
+      if (bestLetter) {
+        // If two+ words have 'present' and none have 'correct', show purple
+        if (presentCount >= 2 && bestFeedback !== 'correct') {
+          bestFeedback = 'both-present';
+        }
+        return {
+          letter: bestLetter,
+          feedback: bestFeedback,
+          isPrevious: false
+        };
       }
     }
 
@@ -352,6 +389,9 @@ export const WordSearchGrid = ({
 
             if (feedback === 'correct') {
               tileBgColor = "bg-green-500";
+              tileTextColor = "text-white";
+            } else if (feedback === 'both-present') {
+              tileBgColor = "bg-purple-500";
               tileTextColor = "text-white";
             } else if (feedback === 'present') {
               tileBgColor = "bg-orange-500";
