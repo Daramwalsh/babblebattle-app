@@ -450,12 +450,9 @@ export const WordSearchGrid = ({
                 )}
 
                 {/* Split tile for crossover with mixed feedback */}
-                {/* Orange half shows direction: left/right = horizontal word, top/bottom = vertical word */}
+                {/* Orange bars on edges denote direction: left+right bars = horizontal word is orange, top+bottom bars = vertical word is orange */}
                 {showTile && needsSplit && (() => {
                   const hIsOrange = horizontalFeedback === 'present';
-                  // If horizontal word is orange, split vertically (left orange, right gray)
-                  // If vertical word is orange, split horizontally (top orange, bottom gray)
-                  const splitVertically = hIsOrange;
                   return (
                     <div className={cn(
                       "absolute inset-0 rounded border-2 overflow-hidden",
@@ -463,22 +460,23 @@ export const WordSearchGrid = ({
                       premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       isPrevious && "opacity-60"
                     )}>
-                      {/* Orange half */}
-                      <div
-                        className="absolute bg-orange-500"
-                        style={splitVertically
-                          ? { top: 0, left: 0, width: '50%', height: '100%' }
-                          : { top: 0, left: 0, width: '100%', height: '50%' }
-                        }
-                      />
-                      {/* Gray half */}
-                      <div
-                        className="absolute bg-gray-500"
-                        style={splitVertically
-                          ? { top: 0, right: 0, width: '50%', height: '100%' }
-                          : { bottom: 0, left: 0, width: '100%', height: '50%' }
-                        }
-                      />
+                      {/* Gray base */}
+                      <div className="absolute inset-0 bg-gray-500" />
+                      {hIsOrange ? (
+                        <>
+                          {/* Left orange bar */}
+                          <div className="absolute top-0 left-0 w-[5px] h-full bg-orange-500" />
+                          {/* Right orange bar */}
+                          <div className="absolute top-0 right-0 w-[5px] h-full bg-orange-500" />
+                        </>
+                      ) : (
+                        <>
+                          {/* Top orange bar */}
+                          <div className="absolute top-0 left-0 w-full h-[5px] bg-orange-500" />
+                          {/* Bottom orange bar */}
+                          <div className="absolute bottom-0 left-0 w-full h-[5px] bg-orange-500" />
+                        </>
+                      )}
                       {/* Letter on top */}
                       <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm text-white">
                         {letter}
