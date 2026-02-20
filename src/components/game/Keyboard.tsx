@@ -100,8 +100,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               }}
               className={`
                 font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0 select-none
-                ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
-                ${key === 'ENTER' ? 'bg-destructive hover:bg-destructive/90 text-destructive-foreground' : getKeyStyle(key)}
+                ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : getKeyStyle(key)}
                 active:scale-90
               `}
               variant="secondary"
