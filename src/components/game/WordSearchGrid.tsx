@@ -151,145 +151,114 @@ export const WordSearchGrid = ({
     return 'normal';
   };
 
-  // Get crossover feedback: returns feedback from both horizontal and vertical words
-  const getCrossoverFeedback = (rowIdx: number, colIdx: number): {
-    letter: string;
-    feedback: 'correct' | 'present' | 'absent' | undefined | null;
-    isPrevious: boolean;
-    isCrossover: boolean;
-    isActivelyTypingHere: boolean;
-    horizontalFeedback: 'correct' | 'present' | 'absent' | null;
-    verticalFeedback: 'correct' | 'present' | 'absent' | null;
-  } => {
+  // Get letter and feedback for a cell
+  const getCellContent = (rowIdx: number, colIdx: number) => {
     const cellKey = `${rowIdx}-${colIdx}`;
 
-    // Find which words (horizontal/vertical) cover this cell
-    const horizontalWords: { word: GameWord; cellIndex: number }[] = [];
-    const verticalWords: { word: GameWord; cellIndex: number }[] = [];
+    // First priority: Check if this cell belongs to the ACTIVE word
+    if (activeWordId) {
+      const activeWord = words.find(w => w.id === activeWordId);
+      if (activeWord && !activeWord.is_solved) {
+        const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
+        const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
 
+        if (cellIndex !== -1) {
+          // Check if this cell is a crossover with a SOLVED word — always show as green/locked
+          for (const otherWord of words) {
+            if (!otherWord.is_solved || otherWord.id === activeWordId) continue;
+            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
+            const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+            if (otherIndex !== -1) {
+              return { letter: otherWord.word[otherIndex], feedback: 'correct' as const, isPrevious: false };
+            }
+          }
+
+          // Check if this position had 'correct' feedback from a previous guess on THIS word
+          const prevFb = previousFeedback.get(activeWord.id);
+          const prevGuessOwn = previousGuesses.get(activeWord.id) || '';
+          if (prevFb?.get(cellIndex) === 'correct' && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== ' ') {
+            return { letter: prevGuessOwn[cellIndex], feedback: 'correct' as const, isPrevious: false };
+          }
+
+          // Check if an INTERSECTING unsolved word has green feedback at this crossover position
+          for (const otherWord of words) {
+            if (otherWord.is_solved || otherWord.id === activeWordId) continue;
+            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
+            const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+            if (otherIdx !== -1) {
+              const otherPrevFb = previousFeedback.get(otherWord.id);
+              const otherPrevGuess = previousGuesses.get(otherWord.id) || '';
+              if (otherPrevFb?.get(otherIdx) === 'correct' && otherPrevGuess[otherIdx] && otherPrevGuess[otherIdx] !== ' ') {
+                return { letter: otherPrevGuess[otherIdx], feedback: 'correct' as const, isPrevious: false };
+              }
+            }
+          }
+
+          const guess = guesses.get(activeWord.id) || '';
+          const feedback = letterFeedback.get(activeWord.id);
+
+          // Show current guess if available (no feedback while typing)
+          if (guess[cellIndex] && guess[cellIndex] !== ' ') {
+            return {
+              letter: guess[cellIndex],
+              feedback: undefined, // No color coding for new guesses being typed
+              isPrevious: false
+            };
+          }
+
+          // Show previous guess at 30% opacity if no current guess
+          const prevGuessStr = previousGuesses.get(activeWord.id) || '';
+          const prevFeedbackMap = previousFeedback.get(activeWord.id);
+          if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
+            return {
+              letter: prevGuessStr[cellIndex],
+              feedback: prevFeedbackMap?.get(cellIndex),
+              isPrevious: true
+            };
+          }
+
+          // Don't return empty yet - fall through to check other words for guesses
+        }
+      }
+    }
+
+    // Second priority: Check if any SOLVED word contains this cell
     for (const word of words) {
+      if (!word.is_solved) continue;
       const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
       const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+
       if (cellIndex !== -1) {
-        if (word.direction === 'horizontal') {
-          horizontalWords.push({ word, cellIndex });
-        } else {
-          verticalWords.push({ word, cellIndex });
-        }
+        return { letter: word.word[cellIndex], feedback: 'correct' as const, isPrevious: false };
       }
     }
 
-    const isCrossover = horizontalWords.length > 0 && verticalWords.length > 0;
+    // Third priority: Check unsolved words for previous guesses
+    // Note: Active word's current guess is handled by first priority above.
+    // Only previousGuesses/previousFeedback should be used here to avoid
+    // stale guesses entries (from clicking a word without submitting) showing without feedback.
+    for (const word of words) {
+      if (word.is_solved) continue;
+      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+      const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
 
-    // Helper to get feedback for a word at a cell index
-    const getWordFeedback = (entry: { word: GameWord; cellIndex: number }): {
-      letter: string;
-      feedback: 'correct' | 'present' | 'absent' | undefined | null;
-      isPrevious: boolean;
-      dirFeedback: 'correct' | 'present' | 'absent' | null;
-    } => {
-      const { word, cellIndex } = entry;
-
-      // Solved word = correct
-      if (word.is_solved) {
-        return { letter: word.word[cellIndex], feedback: 'correct', isPrevious: false, dirFeedback: 'correct' };
-      }
-
-      // Active word with current guess
-      if (word.id === activeWordId) {
-        // Check previous correct feedback first
-        const prevFb = previousFeedback.get(word.id);
-        const prevGuessOwn = previousGuesses.get(word.id) || '';
-        if (prevFb?.get(cellIndex) === 'correct' && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== ' ') {
-          return { letter: prevGuessOwn[cellIndex], feedback: 'correct', isPrevious: false, dirFeedback: 'correct' };
+      if (cellIndex !== -1) {
+        const prevGuess = previousGuesses.get(word.id) || '';
+        const prevFeedback2 = previousFeedback.get(word.id);
+        if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
+          return {
+            letter: prevGuess[cellIndex],
+            feedback: prevFeedback2?.get(cellIndex) || null,
+            isPrevious: false
+          };
         }
 
-        const guess = guesses.get(word.id) || '';
-        if (guess[cellIndex] && guess[cellIndex] !== ' ') {
-          // Check if letterFeedback has feedback for this cell (just submitted)
-          const lfb = letterFeedback.get(word.id)?.get(cellIndex);
-          if (lfb) {
-            return { letter: guess[cellIndex], feedback: lfb, isPrevious: false, dirFeedback: lfb };
-          }
-          return { letter: guess[cellIndex], feedback: undefined, isPrevious: false, dirFeedback: null };
-        }
-
-        // Previous guess
-        const prevGuessStr = previousGuesses.get(word.id) || '';
-        const prevFeedbackMap = previousFeedback.get(word.id);
-        if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
-          const fb = prevFeedbackMap?.get(cellIndex) || null;
-          return { letter: prevGuessStr[cellIndex], feedback: fb, isPrevious: true, dirFeedback: fb };
-        }
-
-        return { letter: '', feedback: null, isPrevious: false, dirFeedback: null };
-      }
-
-      // Non-active unsolved word: use previousGuesses only
-      const prevGuess = previousGuesses.get(word.id) || '';
-      const prevFb = previousFeedback.get(word.id);
-      if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
-        const fb = prevFb?.get(cellIndex) || null;
-        return { letter: prevGuess[cellIndex], feedback: fb, isPrevious: false, dirFeedback: fb };
-      }
-
-      return { letter: '', feedback: null, isPrevious: false, dirFeedback: null };
-    };
-
-    // Get feedback for each direction
-    const hEntry = horizontalWords[0];
-    const vEntry = verticalWords[0];
-
-    const hResult = hEntry ? getWordFeedback(hEntry) : null;
-    const vResult = vEntry ? getWordFeedback(vEntry) : null;
-
-    const horizontalFeedback = hResult?.dirFeedback ?? null;
-    const verticalFeedback = vResult?.dirFeedback ?? null;
-
-    // Determine primary display: prefer the active word, then solved, then whichever has content
-    let primary = hResult || vResult;
-    
-    // Check if the user is actively typing at this cell (active word has a guess letter here)
-    const activeEntry = [hResult, vResult].find((_, i) => {
-      const entry = i === 0 ? hEntry : vEntry;
-      return entry && entry.word.id === activeWordId;
-    });
-    const isActivelyTypingHere = activeEntry && activeEntry.feedback === undefined;
-
-    if (isActivelyTypingHere) {
-      // When actively typing, always use the active word's result — don't override with solved/correct
-      primary = activeEntry;
-    } else {
-      // Priority: active word > solved word > word with feedback > word with letter
-      if (activeEntry) primary = activeEntry;
-
-      // For crossovers where a solved word intersects: always show the solved letter as correct
-      const solvedEntry = [hResult, vResult].find((_, i) => {
-        const entry = i === 0 ? hEntry : vEntry;
-        return entry && entry.word.is_solved;
-      });
-      if (solvedEntry) primary = solvedEntry;
-
-      // Correct from another word's previous guess at crossover
-      if (isCrossover) {
-        if (hResult && hResult.dirFeedback === 'correct') primary = hResult;
-        if (vResult && vResult.dirFeedback === 'correct') primary = vResult;
+        // Don't return empty yet - continue checking other intersecting words
       }
     }
 
-    if (!primary) {
-      return { letter: '', feedback: null, isPrevious: false, isCrossover: false, isActivelyTypingHere: false, horizontalFeedback: null, verticalFeedback: null };
-    }
-
-    return {
-      letter: primary.letter,
-      feedback: primary.feedback,
-      isPrevious: primary.isPrevious,
-      isCrossover,
-      isActivelyTypingHere: !!isActivelyTypingHere,
-      horizontalFeedback,
-      verticalFeedback,
-    };
+    // Not part of any word - return empty
+    return { letter: '', feedback: null, isPrevious: false };
   };
 
   return (
@@ -308,7 +277,7 @@ export const WordSearchGrid = ({
             const isSolved = solvedCells.has(cellKey);
             const isWordCell = wordCells.has(cellKey);
             const isActive = activeWordCells.has(cellKey);
-            const { letter, feedback, isPrevious, isCrossover, isActivelyTypingHere, horizontalFeedback, verticalFeedback } = getCrossoverFeedback(rowIdx, colIdx);
+            const { letter, feedback, isPrevious } = getCellContent(rowIdx, colIdx);
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
 
 
@@ -381,37 +350,16 @@ export const WordSearchGrid = ({
               }
             }
 
-            // Determine if we need a split tile for crossover with mixed feedback
-            // Don't split while actively typing on this cell
-            const needsSplit = isCrossover
-              && !isActivelyTypingHere
-              && horizontalFeedback !== verticalFeedback
-              && (horizontalFeedback === 'present' || horizontalFeedback === 'absent' || horizontalFeedback === null)
-              && (verticalFeedback === 'present' || verticalFeedback === 'absent' || verticalFeedback === null)
-              && !(horizontalFeedback === null && verticalFeedback === null);
-
-            if (!needsSplit) {
-              if (feedback === 'correct') {
-                tileBgColor = "bg-green-500";
-                tileTextColor = "text-white";
-              } else if (feedback === 'present') {
-                tileBgColor = "bg-orange-500";
-                tileTextColor = "text-white";
-              } else if (feedback === 'absent') {
-                tileBgColor = "bg-gray-500";
-                tileTextColor = "text-white";
-              }
+            if (feedback === 'correct') {
+              tileBgColor = "bg-green-500";
+              tileTextColor = "text-white";
+            } else if (feedback === 'present') {
+              tileBgColor = "bg-orange-500";
+              tileTextColor = "text-white";
+            } else if (feedback === 'absent') {
+              tileBgColor = "bg-gray-500";
+              tileTextColor = "text-white";
             }
-
-            // Color mapping for split triangles
-            const feedbackToColor = (fb: 'correct' | 'present' | 'absent' | null) => {
-              switch (fb) {
-                case 'correct': return 'bg-green-500';
-                case 'present': return 'bg-orange-500';
-                case 'absent': return 'bg-gray-500';
-                default: return 'bg-white';
-              }
-            };
 
             return (
               <button
@@ -438,7 +386,7 @@ export const WordSearchGrid = ({
                 )}
 
                 {/* Blank white tile base layer for previous guesses */}
-                {showTile && isPrevious && !needsSplit && (
+                {showTile && isPrevious && (
                   <div className={cn(
                     "absolute inset-0 flex items-center justify-center",
                     "rounded",
@@ -449,44 +397,8 @@ export const WordSearchGrid = ({
                   )} />
                 )}
 
-                {/* Split tile for crossover with mixed feedback */}
-                {/* Orange bars on edges denote direction: left+right bars = horizontal word is orange, top+bottom bars = vertical word is orange */}
-                {showTile && needsSplit && (() => {
-                  const hIsOrange = horizontalFeedback === 'present';
-                  return (
-                    <div className={cn(
-                      "absolute inset-0 rounded border-2 overflow-hidden",
-                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
-                      isPrevious && "opacity-60"
-                    )}>
-                      {/* Gray base */}
-                      <div className="absolute inset-0 bg-gray-500" />
-                      {hIsOrange ? (
-                        <>
-                          {/* Left orange bar */}
-                          <div className="absolute top-0 left-0 w-[5px] h-full bg-orange-500" />
-                          {/* Right orange bar */}
-                          <div className="absolute top-0 right-0 w-[5px] h-full bg-orange-500" />
-                        </>
-                      ) : (
-                        <>
-                          {/* Top orange bar */}
-                          <div className="absolute top-0 left-0 w-full h-[5px] bg-orange-500" />
-                          {/* Bottom orange bar */}
-                          <div className="absolute bottom-0 left-0 w-full h-[5px] bg-orange-500" />
-                        </>
-                      )}
-                      {/* Letter on top */}
-                      <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold text-white" style={{ textShadow: '0 0 4px rgba(0,0,0,0.8), 0 1px 2px rgba(0,0,0,0.9)' }}>
-                        {letter}
-                      </span>
-                    </div>
-                  );
-                })()}
-
-                {/* Normal tile (non-split) */}
-                {showTile && !needsSplit && (
+                {/* 3D White tile on top */}
+                {showTile && (
                   <div className={cn(
                     "absolute inset-0 flex items-center justify-center",
                     "rounded border-2",
