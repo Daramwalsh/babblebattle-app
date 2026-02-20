@@ -211,18 +211,24 @@ export const WordSearchGrid = ({
           const prevFeedbackMap = previousFeedback.get(activeWord.id);
           if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
             let activeFb = prevFeedbackMap?.get(cellIndex);
-            // If active word has 'present', check if a crossing unsolved word also has 'present' → purple
+            // If active word has 'present' at a crossover, check crossing word:
+            // - If crossing word also has 'present' → stay orange (both directions)
+            // - If crossing word does NOT have 'present' → purple (only one direction)
             if (activeFb === 'present') {
               for (const otherWord of words) {
                 if (otherWord.is_solved || otherWord.id === activeWordId) continue;
                 const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
                 const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
                 if (otherIdx !== -1) {
+                  // This is a crossover cell - check the other word's feedback
                   const otherPrevFb = previousFeedback.get(otherWord.id);
-                  if (otherPrevFb?.get(otherIdx) === 'present') {
+                  const otherFb = otherPrevFb?.get(otherIdx);
+                  if (otherFb !== 'present') {
+                    // Present in only one direction → purple
                     activeFb = 'both-present' as any;
-                    break;
                   }
+                  // If otherFb === 'present', both directions have present → stay orange
+                  break;
                 }
               }
             }
@@ -250,11 +256,12 @@ export const WordSearchGrid = ({
     }
 
     // Third priority: Check unsolved words for previous guesses
-    // Collect feedback from ALL intersecting unsolved words to detect double-present (purple)
+    // Collect feedback from ALL intersecting unsolved words to detect crossover state
     {
       let bestLetter = '';
       let bestFeedback: string | null = null;
       let presentCount = 0;
+      let wordCount = 0;
 
       for (const word of words) {
         if (word.is_solved) continue;
@@ -266,6 +273,7 @@ export const WordSearchGrid = ({
           const prevFeedback2 = previousFeedback.get(word.id);
           if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
             const fb = prevFeedback2?.get(cellIndex) || null;
+            wordCount++;
             if (!bestLetter) {
               bestLetter = prevGuess[cellIndex];
               bestFeedback = fb;
@@ -282,8 +290,9 @@ export const WordSearchGrid = ({
       }
 
       if (bestLetter) {
-        // If two+ words have 'present' and none have 'correct', show purple
-        if (presentCount >= 2 && bestFeedback !== 'correct') {
+        // Purple when present in only ONE direction at a crossover (wordCount >= 2)
+        // Orange when present in BOTH directions
+        if (presentCount === 1 && wordCount >= 2 && bestFeedback !== 'correct') {
           bestFeedback = 'both-present';
         }
         return {
