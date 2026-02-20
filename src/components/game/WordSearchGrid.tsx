@@ -171,7 +171,7 @@ export const WordSearchGrid = ({
       const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
       const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
       if (cellIndex !== -1) {
-        if (word.direction === 'across') {
+        if (word.direction === 'horizontal') {
           horizontalWords.push({ word, cellIndex });
         } else {
           verticalWords.push({ word, cellIndex });
