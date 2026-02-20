@@ -65,8 +65,13 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
     }
   };
 
+  const [pressedKey, setPressedKey] = useState<string | null>(null);
+
   const handleKeyClick = (key: string) => {
     if (disabled) return;
+
+    setPressedKey(key);
+    setTimeout(() => setPressedKey(null), 150);
 
     if (key === 'ENTER') {
       onEnter();
@@ -78,7 +83,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
   };
 
   return (
-    <div ref={containerRef} className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full">
+    <div ref={containerRef} className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full select-none">
       {KEYBOARD_ROWS.map((row, rowIdx) => (
         <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
           {row.map((key) => (
@@ -89,17 +94,21 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               style={{
                 height: keySize > 0 ? `${keySize}px` : undefined,
                 minHeight: '2rem',
+                transition: 'transform 0.08s ease-out, box-shadow 0.15s ease-out',
+                transform: pressedKey === key ? 'scale(0.9)' : 'scale(1)',
+                boxShadow: pressedKey === key ? '0 0 12px 3px rgba(239, 68, 68, 0.5)' : 'none',
               }}
               className={`
-                font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0
+                font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0 select-none
                 ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
                 ${getKeyStyle(key)}
+                active:scale-90
               `}
               variant="secondary"
             >
-              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : key}
+              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none" /> : key}
               {LETTER_POINTS[key] !== undefined && (
-                <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[6px] sm:text-[7px] font-bold opacity-70 leading-none">
+                <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[6px] sm:text-[7px] font-bold opacity-70 leading-none pointer-events-none">
                   {LETTER_POINTS[key]}
                 </span>
               )}
