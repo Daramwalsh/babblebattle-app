@@ -367,7 +367,10 @@ export const WordSearchGrid = ({
             }
 
             // Determine if we need a split tile for crossover with mixed feedback
+            // Don't split while actively typing on this cell (feedback is undefined = typing, null = no guess yet)
+            const isActivelyTyping = feedback === undefined;
             const needsSplit = isCrossover
+              && !isActivelyTyping
               && horizontalFeedback !== verticalFeedback
               && (horizontalFeedback === 'present' || horizontalFeedback === 'absent' || horizontalFeedback === null)
               && (verticalFeedback === 'present' || verticalFeedback === 'absent' || verticalFeedback === null)
