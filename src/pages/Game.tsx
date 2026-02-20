@@ -793,22 +793,30 @@ const Game = () => {
     // Propagate green letters to overlapping words
     const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
     const allLatestWords = wordsRef.current;
-    const prevGuessUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
+    const correctUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
+    const letterUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
     for (let i = 0; i < activeCells.length; i++) {
-      if (feedback.get(i) !== 'correct') continue;
       const cellKey = `${activeCells[i].row}-${activeCells[i].col}`;
-      const correctLetter = guessWord[i];
+      const letter = guessWord[i];
+      const isCorrect = feedback.get(i) === 'correct';
       for (const otherWord of allLatestWords) {
         if (otherWord.id === currentActiveId || otherWord.is_solved) continue;
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-        if (otherIndex !== -1) prevGuessUpdates.push({ wordId: otherWord.id, index: otherIndex, letter: correctLetter });
+        if (otherIndex !== -1) {
+          // Always propagate the letter to crossing words
+          letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
+          if (isCorrect) {
+            correctUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
+          }
+        }
       }
     }
-    if (prevGuessUpdates.length > 0) {
+    if (letterUpdates.length > 0) {
+      // Propagate ALL guessed letters to crossing words' previousGuesses
       setPreviousGuesses(prev => {
         const next = new Map(prev);
-        for (const upd of prevGuessUpdates) {
+        for (const upd of letterUpdates) {
           const otherWord = allLatestWords.find(w => w.id === upd.wordId);
           const wordLen = otherWord ? otherWord.word.length : upd.index + 1;
           let existing = next.get(upd.wordId) || '';
@@ -817,31 +825,34 @@ const Game = () => {
         }
         previousGuessesRef.current = next; return next;
       });
-      setPreviousFeedback(prev => {
-        const next = new Map(prev);
-        for (const upd of prevGuessUpdates) {
-          const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
-          const fbCopy = new Map(existing); fbCopy.set(upd.index, 'correct'); next.set(upd.wordId, fbCopy);
-        }
-        previousFeedbackRef.current = next; return next;
-      });
-      setLetterFeedback(prev => {
-        const next = new Map(prev);
-        for (const upd of prevGuessUpdates) {
-          const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
-          const fbCopy = new Map(existing); fbCopy.set(upd.index, 'correct'); next.set(upd.wordId, fbCopy);
-        }
-        return next;
-      });
-      // Propagate confirmed correct positions to crossing words
-      setConfirmedCorrect(prev => {
-        const next = new Map(prev);
-        for (const upd of prevGuessUpdates) {
-          const existing = next.get(upd.wordId) || new Map<number, string>();
-          const copy = new Map(existing); copy.set(upd.index, upd.letter); next.set(upd.wordId, copy);
-        }
-        confirmedCorrectRef.current = next; return next;
-      });
+      // Only set feedback to 'correct' for actually correct letters
+      if (correctUpdates.length > 0) {
+        setPreviousFeedback(prev => {
+          const next = new Map(prev);
+          for (const upd of correctUpdates) {
+            const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
+            const fbCopy = new Map(existing); fbCopy.set(upd.index, 'correct'); next.set(upd.wordId, fbCopy);
+          }
+          previousFeedbackRef.current = next; return next;
+        });
+        setLetterFeedback(prev => {
+          const next = new Map(prev);
+          for (const upd of correctUpdates) {
+            const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
+            const fbCopy = new Map(existing); fbCopy.set(upd.index, 'correct'); next.set(upd.wordId, fbCopy);
+          }
+          return next;
+        });
+        // Propagate confirmed correct positions to crossing words
+        setConfirmedCorrect(prev => {
+          const next = new Map(prev);
+          for (const upd of correctUpdates) {
+            const existing = next.get(upd.wordId) || new Map<number, string>();
+            const copy = new Map(existing); copy.set(upd.index, upd.letter); next.set(upd.wordId, copy);
+          }
+          confirmedCorrectRef.current = next; return next;
+        });
+      }
     }
 
     // Append to allGuessHistory for local guess
