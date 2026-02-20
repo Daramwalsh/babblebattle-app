@@ -139,8 +139,10 @@ const Game = () => {
   };
 
   const usedKeys = (() => {
-    if (!activeWordId) return new Map<string, 'correct' | 'present' | 'absent'>();
-    const base = new Map(perWordUsedKeys.get(activeWordId) || new Map<string, 'correct' | 'present' | 'absent'>());
+    if (!activeWordId) return new Map<string, 'correct' | 'present' | 'absent' | 'purple'>();
+    const base = new Map<string, 'correct' | 'present' | 'absent' | 'purple'>(
+      perWordUsedKeys.get(activeWordId) || new Map()
+    );
     const activeWord = words.find(w => w.id === activeWordId);
     if (activeWord && board.length > 0) {
       const prefilled = getPrefilledGuess(activeWord, words);
@@ -148,6 +150,33 @@ const Game = () => {
         if (prefilled[i] !== ' ') {
           base.set(prefilled[i].toUpperCase(), 'correct');
         }
+      }
+      // Check for purple: letter is 'present' in active word but not in crossing word
+      const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
+      const activePrevFb = previousFeedback.get(activeWordId);
+      if (activePrevFb) {
+        activeCells.forEach((cell, idx) => {
+          const fb = activePrevFb.get(idx);
+          if (fb !== 'present') return;
+          const cellKey = `${cell.row}-${cell.col}`;
+          const letter = (activeWord.word[idx] || '').toUpperCase();
+          if (!letter) return;
+          // Check if crossing word also has 'present' at this cell
+          let crossHasPresent = false;
+          for (const otherWord of words) {
+            if (otherWord.id === activeWordId) continue;
+            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
+            const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+            if (otherIdx !== -1) {
+              const otherFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
+              if (otherFb === 'present') crossHasPresent = true;
+              break;
+            }
+          }
+          if (!crossHasPresent && base.get(letter) !== 'correct') {
+            base.set(letter, 'purple');
+          }
+        });
       }
     }
     return base;

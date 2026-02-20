@@ -6,7 +6,7 @@ interface KeyboardProps {
   onKeyPress: (key: string) => void;
   onBackspace: () => void;
   onEnter: () => void;
-  usedKeys?: Map<string, 'correct' | 'present' | 'absent'>;
+  usedKeys?: Map<string, 'correct' | 'present' | 'absent' | 'purple'>;
   disabled?: boolean;
 }
 
@@ -56,6 +56,8 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
         return "bg-green-500 hover:bg-green-600 text-white";
       case 'present':
         return "bg-orange-500 hover:bg-orange-600 text-white";
+      case 'purple':
+        return "bg-purple-500 hover:bg-purple-600 text-white";
       case 'absent':
         return "bg-gray-500 hover:bg-gray-600 text-white";
       default:
