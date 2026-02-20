@@ -449,33 +449,43 @@ export const WordSearchGrid = ({
                   )} />
                 )}
 
-                {/* Split triangle tile for crossover with mixed feedback */}
-                {showTile && needsSplit && (
-                  <div className={cn(
-                    "absolute inset-0 rounded border-2 overflow-hidden",
-                    "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                    premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
-                    isPrevious && "opacity-60"
-                  )}>
-                    {/* Horizontal word triangle (top-left) */}
-                    <div
-                      className={cn("absolute inset-0", feedbackToColor(horizontalFeedback))}
-                      style={{ clipPath: 'polygon(0 0, 100% 0, 0 100%)' }}
-                    />
-                    {/* Vertical word triangle (bottom-right) */}
-                    <div
-                      className={cn("absolute inset-0", feedbackToColor(verticalFeedback))}
-                      style={{ clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
-                    />
-                    {/* Letter on top */}
-                    <span className={cn(
-                      "relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm",
-                      (horizontalFeedback || verticalFeedback) ? "text-white" : "text-gray-900"
+                {/* Split tile for crossover with mixed feedback */}
+                {/* Orange half shows direction: left/right = horizontal word, top/bottom = vertical word */}
+                {showTile && needsSplit && (() => {
+                  const hIsOrange = horizontalFeedback === 'present';
+                  // If horizontal word is orange, split vertically (left orange, right gray)
+                  // If vertical word is orange, split horizontally (top orange, bottom gray)
+                  const splitVertically = hIsOrange;
+                  return (
+                    <div className={cn(
+                      "absolute inset-0 rounded border-2 overflow-hidden",
+                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                      isPrevious && "opacity-60"
                     )}>
-                      {letter}
-                    </span>
-                  </div>
-                )}
+                      {/* Orange half */}
+                      <div
+                        className="absolute bg-orange-500"
+                        style={splitVertically
+                          ? { top: 0, left: 0, width: '50%', height: '100%' }
+                          : { top: 0, left: 0, width: '100%', height: '50%' }
+                        }
+                      />
+                      {/* Gray half */}
+                      <div
+                        className="absolute bg-gray-500"
+                        style={splitVertically
+                          ? { top: 0, right: 0, width: '50%', height: '100%' }
+                          : { bottom: 0, left: 0, width: '100%', height: '50%' }
+                        }
+                      />
+                      {/* Letter on top */}
+                      <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm text-white">
+                        {letter}
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 {/* Normal tile (non-split) */}
                 {showTile && !needsSplit && (
