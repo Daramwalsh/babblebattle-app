@@ -164,17 +164,20 @@ const Game = () => {
           if (!letter) return;
           // Check if crossing word also has 'present' at this cell
           let crossHasPresent = false;
+          let hasUnsolvedCross = false;
           for (const otherWord of words) {
             if (otherWord.id === activeWordId) continue;
+            if (otherWord.is_solved) continue;
             const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
             const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
             if (otherIdx !== -1) {
+              hasUnsolvedCross = true;
               const otherFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
               if (otherFb === 'present') crossHasPresent = true;
               break;
             }
           }
-          if (!crossHasPresent && base.get(letter) !== 'correct') {
+          if (hasUnsolvedCross && !crossHasPresent && base.get(letter) !== 'correct') {
             base.set(letter, 'purple');
           }
         });
