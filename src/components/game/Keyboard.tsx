@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Delete } from "lucide-react";
+import { Delete, CheckCircle } from "lucide-react";
 import { useRef, useState, useEffect, useCallback } from "react";
 
 interface KeyboardProps {
@@ -101,12 +101,13 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               className={`
                 font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0 select-none
                 ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md' : ''}
-                ${getKeyStyle(key)}
+                ${key === 'ENTER' ? 'bg-destructive hover:bg-destructive/90 text-destructive-foreground' : getKeyStyle(key)}
                 active:scale-90
               `}
               variant="secondary"
             >
-              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none" /> : key}
+              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none" /> : 
+               key === 'ENTER' ? <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 pointer-events-none" /> : key}
               {LETTER_POINTS[key] !== undefined && (
                 <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[6px] sm:text-[7px] font-bold opacity-70 leading-none pointer-events-none">
                   {LETTER_POINTS[key]}
