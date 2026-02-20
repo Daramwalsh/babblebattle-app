@@ -1,57 +1,26 @@
 
 
-# Directional Feedback Triangles for Crossover Tiles
+# Fix: Crossover Tiles Not Showing Typed Letters
 
-## Problem
-At crossover squares (where a horizontal and vertical word intersect), a letter's "present" (orange) or "absent" (gray) feedback may differ between the two words. Currently, the tile shows a single color, which can be misleading.
+## Root Cause
 
-## Design
+The `isActivelyTyping` check relies on `feedback === undefined`, which comes from the `primary` result. However, `primary` can be overridden by solved or correct entries at the crossover (lines 254-264 in WordSearchGrid.tsx), changing `feedback` to `'correct'` even when the user is still typing. This causes `needsSplit` to potentially activate incorrectly, and the letter display to use the wrong source.
 
-Each crossover tile with mixed feedback will be split into two triangles:
-- **Horizontal word** feedback shown as a triangle pointing left-to-right (occupying the left half of the tile as a triangle)
-- **Vertical word** feedback shown as a triangle pointing top-to-bottom (occupying the top half of the tile as a triangle)
+Additionally, `letterFeedback` (current round feedback from Game.tsx) is passed as a prop but never consulted in `getCrossoverFeedback` -- this was likely used in the original `getCellContent` and its absence may cause feedback colors to not appear immediately after guess submission.
 
-The two triangles together fill the entire tile with a diagonal split.
+## Fix
 
-### Feedback Combinations at Crossovers
+**File: `src/components/game/WordSearchGrid.tsx`**
 
-| Horizontal Word | Vertical Word | Rendering |
-|---|---|---|
-| correct | correct | Fully green (no change) |
-| present | present | Fully orange (no change) |
-| absent | absent | Fully gray (no change) |
-| present | absent | Orange triangle (horizontal) + Gray triangle (vertical) |
-| absent | present | Gray triangle (horizontal) + Orange triangle (vertical) |
-| present | none yet | Orange triangle (horizontal) + White/default triangle (vertical) |
-| absent | none yet | Gray triangle (horizontal) + White/default triangle (vertical) |
-| none yet | present | White triangle (horizontal) + Orange triangle (vertical) |
-| none yet | absent | White triangle (horizontal) + Gray triangle (vertical) |
+1. **Detect typing directly from the `guesses` map instead of relying on `feedback === undefined`**: Check whether the active word has a current guess entry at this cell position. This is unambiguous -- if there's a letter in the guesses map for the active word at this cell, the user is actively working on this word.
 
-When both feedbacks match, the tile stays fully that color (no split needed).
+2. **When actively typing at a crossover, force the normal (non-split) tile rendering**: Skip the split logic entirely and render a standard white tile with the typed letter in dark text.
 
-## Technical Approach
+3. **Incorporate `letterFeedback` into `getWordFeedback`**: After checking the current guess, also check `letterFeedback` for the active word to ensure immediate feedback display after submission.
 
-### 1. Gather feedback from both directions at crossover cells
+### Specific Changes
 
-Extend `getCellContent` (or add a new helper) to return feedback for **both** the horizontal and vertical words at a given cell, not just the first match found. The return type will include:
-- `horizontalFeedback`: 'correct' | 'present' | 'absent' | null
-- `verticalFeedback`: 'correct' | 'present' | 'absent' | null
-- `isCrossover`: boolean
-
-### 2. Render split triangles using CSS clip-path
-
-When the cell is a crossover with differing feedback, render two overlapping div layers inside the tile:
-- **Layer 1** (horizontal word): `clip-path: polygon(0 0, 100% 0, 0 100%)` -- top-left triangle
-- **Layer 2** (vertical word): `clip-path: polygon(100% 0, 100% 100%, 0 100%)` -- bottom-right triangle
-
-Each layer gets the background color corresponding to its word's feedback (orange, gray, or white).
-
-### 3. Color mapping
-- `correct` = green-500
-- `present` = orange-500
-- `absent` = gray-500
-- `null` (no feedback yet) = white (default tile color)
-
-### Files Modified
-- `src/components/game/WordSearchGrid.tsx` -- main changes to cell content resolution and rendering logic
+- Add a direct check: `const isActivelyTypingHere = activeWordId && guesses.has(activeWordId)` for the active word covering this cell, with a current guess letter at this cell index
+- Replace `const isActivelyTyping = feedback === undefined` with this more reliable check
+- Inside `getWordFeedback` for the active word, after the current guess check (line 206-208), also check `letterFeedback.get(word.id)?.get(cellIndex)` to pick up submitted feedback that may not yet be in `previousFeedback`
 
