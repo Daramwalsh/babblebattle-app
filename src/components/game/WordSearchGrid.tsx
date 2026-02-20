@@ -157,6 +157,7 @@ export const WordSearchGrid = ({
     feedback: 'correct' | 'present' | 'absent' | undefined | null;
     isPrevious: boolean;
     isCrossover: boolean;
+    isActivelyTypingHere: boolean;
     horizontalFeedback: 'correct' | 'present' | 'absent' | null;
     verticalFeedback: 'correct' | 'present' | 'absent' | null;
   } => {
@@ -205,6 +206,11 @@ export const WordSearchGrid = ({
 
         const guess = guesses.get(word.id) || '';
         if (guess[cellIndex] && guess[cellIndex] !== ' ') {
+          // Check if letterFeedback has feedback for this cell (just submitted)
+          const lfb = letterFeedback.get(word.id)?.get(cellIndex);
+          if (lfb) {
+            return { letter: guess[cellIndex], feedback: lfb, isPrevious: false, dirFeedback: lfb };
+          }
           return { letter: guess[cellIndex], feedback: undefined, isPrevious: false, dirFeedback: null };
         }
 
@@ -243,28 +249,36 @@ export const WordSearchGrid = ({
     // Determine primary display: prefer the active word, then solved, then whichever has content
     let primary = hResult || vResult;
     
-    // Priority: active word > solved word > word with feedback > word with letter
+    // Check if the user is actively typing at this cell (active word has a guess letter here)
     const activeEntry = [hResult, vResult].find((_, i) => {
       const entry = i === 0 ? hEntry : vEntry;
       return entry && entry.word.id === activeWordId;
     });
-    if (activeEntry) primary = activeEntry;
+    const isActivelyTypingHere = activeEntry && activeEntry.feedback === undefined;
 
-    // For crossovers where a solved word intersects: always show the solved letter as correct
-    const solvedEntry = [hResult, vResult].find((_, i) => {
-      const entry = i === 0 ? hEntry : vEntry;
-      return entry && entry.word.is_solved;
-    });
-    if (solvedEntry) primary = solvedEntry;
+    if (isActivelyTypingHere) {
+      // When actively typing, always use the active word's result — don't override with solved/correct
+      primary = activeEntry;
+    } else {
+      // Priority: active word > solved word > word with feedback > word with letter
+      if (activeEntry) primary = activeEntry;
 
-    // Correct from another word's previous guess at crossover
-    if (isCrossover) {
-      if (hResult && hResult.dirFeedback === 'correct') primary = hResult;
-      if (vResult && vResult.dirFeedback === 'correct') primary = vResult;
+      // For crossovers where a solved word intersects: always show the solved letter as correct
+      const solvedEntry = [hResult, vResult].find((_, i) => {
+        const entry = i === 0 ? hEntry : vEntry;
+        return entry && entry.word.is_solved;
+      });
+      if (solvedEntry) primary = solvedEntry;
+
+      // Correct from another word's previous guess at crossover
+      if (isCrossover) {
+        if (hResult && hResult.dirFeedback === 'correct') primary = hResult;
+        if (vResult && vResult.dirFeedback === 'correct') primary = vResult;
+      }
     }
 
     if (!primary) {
-      return { letter: '', feedback: null, isPrevious: false, isCrossover: false, horizontalFeedback: null, verticalFeedback: null };
+      return { letter: '', feedback: null, isPrevious: false, isCrossover: false, isActivelyTypingHere: false, horizontalFeedback: null, verticalFeedback: null };
     }
 
     return {
@@ -272,6 +286,7 @@ export const WordSearchGrid = ({
       feedback: primary.feedback,
       isPrevious: primary.isPrevious,
       isCrossover,
+      isActivelyTypingHere: !!isActivelyTypingHere,
       horizontalFeedback,
       verticalFeedback,
     };
@@ -293,7 +308,7 @@ export const WordSearchGrid = ({
             const isSolved = solvedCells.has(cellKey);
             const isWordCell = wordCells.has(cellKey);
             const isActive = activeWordCells.has(cellKey);
-            const { letter, feedback, isPrevious, isCrossover, horizontalFeedback, verticalFeedback } = getCrossoverFeedback(rowIdx, colIdx);
+            const { letter, feedback, isPrevious, isCrossover, isActivelyTypingHere, horizontalFeedback, verticalFeedback } = getCrossoverFeedback(rowIdx, colIdx);
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
 
 
@@ -367,10 +382,9 @@ export const WordSearchGrid = ({
             }
 
             // Determine if we need a split tile for crossover with mixed feedback
-            // Don't split while actively typing on this cell (feedback is undefined = typing, null = no guess yet)
-            const isActivelyTyping = feedback === undefined;
+            // Don't split while actively typing on this cell
             const needsSplit = isCrossover
-              && !isActivelyTyping
+              && !isActivelyTypingHere
               && horizontalFeedback !== verticalFeedback
               && (horizontalFeedback === 'present' || horizontalFeedback === 'absent' || horizontalFeedback === null)
               && (verticalFeedback === 'present' || verticalFeedback === 'absent' || verticalFeedback === null)
