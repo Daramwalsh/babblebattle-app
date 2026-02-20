@@ -1,68 +1,57 @@
 
-# Fix: Word Placement Adjacency Bug in Board Generator
 
-## The Problem
+# Directional Feedback Triangles for Crossover Tiles
 
-The board generator sometimes places a word adjacent to (rather than crossing over) an existing word along the same axis. This results in two separate words appearing as one continuous sequence on the board, even though they are tracked as separate words internally.
+## Problem
+At crossover squares (where a horizontal and vertical word intersect), a letter's "present" (orange) or "absent" (gray) feedback may differ between the two words. Currently, the tile shows a single color, which can be misleading.
 
-In the screenshot, a 2-letter word sits directly to the left of the highlighted horizontal word, making them look like one long word. The 2-letter word should have been placed as a crossover (sharing a cell) rather than appended side-by-side.
+## Design
 
-## Root Cause
+Each crossover tile with mixed feedback will be split into two triangles:
+- **Horizontal word** feedback shown as a triangle pointing left-to-right (occupying the left half of the tile as a triangle)
+- **Vertical word** feedback shown as a triangle pointing top-to-bottom (occupying the top half of the tile as a triangle)
 
-The bug is in the `hasInvalidAdjacent` function in `src/lib/wordSearchGenerator.ts` (lines 305-338).
+The two triangles together fill the entire tile with a diagonal split.
 
-When placing a word, the function checks each cell that will receive a NEW letter (non-intersection cells). For these cells, it looks for perpendicular neighbors -- e.g., when placing a vertical word, it checks for letters to the left and right.
+### Feedback Combinations at Crossovers
 
-The flawed logic:
+| Horizontal Word | Vertical Word | Rendering |
+|---|---|---|
+| correct | correct | Fully green (no change) |
+| present | present | Fully orange (no change) |
+| absent | absent | Fully gray (no change) |
+| present | absent | Orange triangle (horizontal) + Gray triangle (vertical) |
+| absent | present | Gray triangle (horizontal) + Orange triangle (vertical) |
+| present | none yet | Orange triangle (horizontal) + White/default triangle (vertical) |
+| absent | none yet | Gray triangle (horizontal) + White/default triangle (vertical) |
+| none yet | present | White triangle (horizontal) + Orange triangle (vertical) |
+| none yet | absent | White triangle (horizontal) + Gray triangle (vertical) |
 
-```text
-// Current code (lines 325-335 for vertical word placement):
-if (col > 0 && board[row][col - 1].letter) {
-    const horizWord = findWordAtPosition(board, row, col - 1, 'horizontal');
-    if (horizWord.length === 1) {
-        return true;   // Only rejects if neighbor is a lone letter
-    }
-    // BUG: If horizWord.length >= 2, placement is ALLOWED
-}
-```
+When both feedbacks match, the tile stays fully that color (no split needed).
 
-The code only rejects the placement when the adjacent letter is a standalone character (length 1). When the neighbor is part of an existing multi-letter word, the placement is allowed -- but this means the new letter gets appended to that existing word, extending it into an unintended longer sequence.
+## Technical Approach
 
-The same bug exists for horizontal word placement (lines 312-324) checking above/below neighbors.
+### 1. Gather feedback from both directions at crossover cells
 
-## The Fix
+Extend `getCellContent` (or add a new helper) to return feedback for **both** the horizontal and vertical words at a given cell, not just the first match found. The return type will include:
+- `horizontalFeedback`: 'correct' | 'present' | 'absent' | null
+- `verticalFeedback`: 'correct' | 'present' | 'absent' | null
+- `isCrossover`: boolean
 
-For non-intersection cells (cells where the word will place a NEW letter), **any** perpendicular neighbor should make the placement invalid. A valid crossover occurs only at intersection cells (where both words share the same letter at the same position), which are already skipped by the `hasExistingLetter` check on line 310.
+### 2. Render split triangles using CSS clip-path
 
-### Changes to `src/lib/wordSearchGenerator.ts`
+When the cell is a crossover with differing feedback, render two overlapping div layers inside the tile:
+- **Layer 1** (horizontal word): `clip-path: polygon(0 0, 100% 0, 0 100%)` -- top-left triangle
+- **Layer 2** (vertical word): `clip-path: polygon(100% 0, 100% 100%, 0 100%)` -- bottom-right triangle
 
-Replace the perpendicular neighbor checks in `hasInvalidAdjacent` (lines 312-338) to reject placement whenever a perpendicular neighbor has any letter at all, regardless of that neighbor's word length:
+Each layer gets the background color corresponding to its word's feedback (orange, gray, or white).
 
-```text
-// For horizontal words: reject if there's ANY letter above or below a new cell
-if (direction === 'horizontal') {
-    if (row > 0 && board[row - 1][col].letter) {
-        return true;
-    }
-    if (row < size - 1 && board[row + 1][col].letter) {
-        return true;
-    }
-}
-// For vertical words: reject if there's ANY letter left or right of a new cell
-else {
-    if (col > 0 && board[row][col - 1].letter) {
-        return true;
-    }
-    if (col < size - 1 && board[row][col + 1].letter) {
-        return true;
-    }
-}
-```
+### 3. Color mapping
+- `correct` = green-500
+- `present` = orange-500
+- `absent` = gray-500
+- `null` (no feedback yet) = white (default tile color)
 
-This ensures that new letters can only be placed in cells with no perpendicular neighbors at all, while intersection cells (where two words intentionally share a letter) continue to work correctly because they are skipped earlier in the loop.
+### Files Modified
+- `src/components/game/WordSearchGrid.tsx` -- main changes to cell content resolution and rendering logic
 
-## Impact
-
-- Existing games are unaffected since boards are stored by word placements and reconstructed via `reconstructBoardFromWords`, which doesn't use this validation logic.
-- New games will generate boards where all adjacent words properly intersect (share cells) rather than being appended side-by-side.
-- The generator may place slightly fewer words per board in edge cases where it previously relied on invalid adjacencies, but the relaxed placement pass will compensate.
