@@ -255,6 +255,21 @@ export const WordSearchGrid = ({
       }
     }
 
+    // 2.5 priority: If an active word has a current guess at this crossover, show it
+    if (activeWordId) {
+      const activeWord = words.find(w => w.id === activeWordId);
+      if (activeWord && !activeWord.is_solved) {
+        const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
+        const activeIdx = activeCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+        if (activeIdx !== -1) {
+          const activeGuess = guesses.get(activeWordId) || '';
+          if (activeGuess[activeIdx] && activeGuess[activeIdx] !== ' ') {
+            return { letter: activeGuess[activeIdx], feedback: undefined, isPrevious: false };
+          }
+        }
+      }
+    }
+
     // Third priority: Check unsolved words for previous guesses
     // Collect feedback from ALL intersecting unsolved words to detect crossover state
     {
