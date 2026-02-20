@@ -127,12 +127,27 @@ const Game = () => {
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
         if (otherIndex !== -1) {
+          // First check confirmedCorrect
           const otherConfirmed = confirmedCorrectRef.current.get(otherWord.id);
           if (otherConfirmed?.has(otherIndex)) {
             prefilledArray[index] = otherConfirmed.get(otherIndex)!;
             break;
           }
+          // Also pull from previousGuesses at crossover points so the letter stays synced
+          const otherPrevGuess = previousGuessesRef.current.get(otherWord.id) || '';
+          if (otherPrevGuess[otherIndex] && otherPrevGuess[otherIndex] !== ' ') {
+            prefilledArray[index] = otherPrevGuess[otherIndex];
+            break;
+          }
         }
+      }
+    });
+    // Also check this word's own previousGuesses for propagated crossover letters
+    const ownPrevGuess = previousGuessesRef.current.get(targetWord.id) || '';
+    targetCells.forEach((cell, index) => {
+      if (prefilledArray[index] !== ' ') return;
+      if (ownPrevGuess[index] && ownPrevGuess[index] !== ' ') {
+        prefilledArray[index] = ownPrevGuess[index];
       }
     });
     return prefilledArray.join('');
