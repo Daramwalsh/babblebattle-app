@@ -478,7 +478,7 @@ export const WordSearchGrid = ({
                         </>
                       )}
                       {/* Letter on top */}
-                      <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm text-white">
+                      <span className="relative z-10 flex items-center justify-center w-full h-full text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold text-white" style={{ textShadow: '0 0 4px rgba(0,0,0,0.8), 0 1px 2px rgba(0,0,0,0.9)' }}>
                         {letter}
                       </span>
                     </div>
