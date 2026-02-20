@@ -276,7 +276,7 @@ export const WordSearchGrid = ({
       let bestLetter = '';
       let bestFeedback: string | null = null;
       let presentCount = 0;
-      let wordCount = 0;
+      let intersectingWordCount = 0; // total unsolved words that pass through this cell
 
       for (const word of words) {
         if (word.is_solved) continue;
@@ -284,11 +284,11 @@ export const WordSearchGrid = ({
         const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
 
         if (cellIndex !== -1) {
+          intersectingWordCount++;
           const prevGuess = previousGuesses.get(word.id) || '';
           const prevFeedback2 = previousFeedback.get(word.id);
           if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
             const fb = prevFeedback2?.get(cellIndex) || null;
-            wordCount++;
             if (!bestLetter) {
               bestLetter = prevGuess[cellIndex];
               bestFeedback = fb;
@@ -305,9 +305,10 @@ export const WordSearchGrid = ({
       }
 
       if (bestLetter) {
-        // Purple when present in only ONE direction at a crossover (wordCount >= 2)
-        // Orange when present in BOTH directions
-        if (presentCount === 1 && wordCount >= 2 && bestFeedback !== 'correct') {
+        // Purple when present in only ONE direction at a crossover
+        // A crossover exists if 2+ unsolved words pass through this cell
+        // Purple if: present in one direction AND (other word has no present OR no guess at all)
+        if (presentCount === 1 && intersectingWordCount >= 2 && bestFeedback !== 'correct') {
           bestFeedback = 'both-present';
         }
         return {
