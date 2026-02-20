@@ -100,12 +100,12 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               }}
               className={`
                 font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0 select-none
-                ${key === 'ENTER' || key === 'BACK' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : getKeyStyle(key)}
+                ${key === 'ENTER' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : key === 'BACK' ? 'flex-[1.5] rounded-md' : ''} ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
                 active:scale-90
               `}
               variant="secondary"
             >
-              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none" /> : 
+              {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none text-primary" /> : 
                key === 'ENTER' ? <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 pointer-events-none" /> : key}
               {LETTER_POINTS[key] !== undefined && (
                 <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[6px] sm:text-[7px] font-bold opacity-70 leading-none pointer-events-none">
