@@ -30,7 +30,7 @@ const NewGame = () => {
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
-  const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "solo");
+  const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
 
   useEffect(() => {
     const fetchFriends = async () => {
@@ -164,7 +164,6 @@ const NewGame = () => {
             ← Back
           </Button>
           <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 w-8 rounded-lg" />
-          <span className="text-lg font-bold text-foreground">BabbleBattle</span>
         </div>
 
         <Card>
