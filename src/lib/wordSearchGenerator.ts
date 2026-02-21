@@ -702,14 +702,16 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     return { board, words: [] };
   }
 
-  // ---- Pass 1: Strict intersection placement (small words first, with retries) ----
-  // Reverse order: place small words first so they create more intersection points
-  const smallToLarge = [...targetCounts].reverse();
+  // ---- Pass 1: Strict intersection placement (Fibonacci-inspired order, with retries) ----
+  // Fibonacci sequence mapped to word lengths: 2, 3, 5, 8+, then fill gaps: 4, 7, 6
+  // This interleaves sizes for better intersection density
+  const fibOrder = ['2', '3', '5', '8+', '4', '7', '6'];
+  const fibBuckets = fibOrder.map(key => targetCounts.find(b => b.key === key)!).filter(Boolean);
 
   let pass1Changed = true;
   while (pass1Changed) {
     pass1Changed = false;
-    for (const bucket of smallToLarge) {
+    for (const bucket of fibBuckets) {
       const pool = bucketPools[bucket.key];
       let poolIdx = 0;
       const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
@@ -744,7 +746,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     let pass2Changed = true;
     while (pass2Changed) {
       pass2Changed = false;
-      for (const bucket of smallToLarge) {
+      for (const bucket of fibBuckets) {
         const pool = bucketPools[bucket.key];
         let poolIdx = 0;
 
