@@ -97,7 +97,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
       {open && (
         <>
           <div className="fixed inset-0 z-[99] bg-black/50" onClick={() => setOpen(false)} />
-          <div className="fixed inset-y-0 right-0 w-1/2 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 right-0 w-3/4 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
             {/* Close button */}
             <div className="flex justify-end p-4">
               <button onClick={() => setOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
