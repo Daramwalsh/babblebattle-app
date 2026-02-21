@@ -865,6 +865,31 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     console.warn('Board has disconnected sections');
   }
 
+  // ---- Final pass: discover all valid word sequences on the board (including parallel cross-words) ----
+  const allSequences = extractAllSequences(board);
+  const existingWordKeys = new Set(
+    words.map(w => `${w.word}-${w.startRow}-${w.startCol}-${w.direction}`)
+  );
+
+  let discoveredCount = 0;
+  for (const seq of allSequences) {
+    const key = `${seq.word}-${seq.row}-${seq.col}-${seq.direction}`;
+    if (!existingWordKeys.has(key) && isValidWord(seq.word)) {
+      words.push({
+        word: seq.word,
+        startRow: seq.row,
+        startCol: seq.col,
+        direction: seq.direction,
+        points: calculateWordPointsWithBonuses(seq.word, seq.row, seq.col, seq.direction),
+      });
+      existingWordKeys.add(key);
+      discoveredCount++;
+    }
+  }
+  if (discoveredCount > 0) {
+    console.log(`Discovered ${discoveredCount} additional cross-words from parallel placements`);
+  }
+
   const totalTiles = countTilesOnBoard(words, board);
   console.log(`Board generated: ${words.length} words, ${totalTiles} tiles used out of ${TOTAL_TILES}`);
 
