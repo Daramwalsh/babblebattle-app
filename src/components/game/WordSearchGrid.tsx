@@ -211,6 +211,12 @@ export const WordSearchGrid = ({
           const prevFeedbackMap = previousFeedback.get(activeWord.id);
           if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
             let activeFb = prevFeedbackMap?.get(cellIndex);
+            // Defensive: if the letter matches the target at this position, it's correct
+            if (!activeFb || activeFb !== 'correct') {
+              if (prevGuessStr[cellIndex].toUpperCase() === activeWord.word[cellIndex]?.toUpperCase()) {
+                activeFb = 'correct';
+              }
+            }
             // If active word has 'present' at a crossover, check crossing word:
             // - If crossing word also has 'present' → stay orange (both directions)
             // - If crossing word does NOT have 'present' → purple (only one direction)
@@ -288,7 +294,12 @@ export const WordSearchGrid = ({
           const prevGuess = previousGuesses.get(word.id) || '';
           const prevFeedback2 = previousFeedback.get(word.id);
           if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
-            const fb = prevFeedback2?.get(cellIndex) || null;
+            let fb = prevFeedback2?.get(cellIndex) || null;
+            // Defensive: validate letter against THIS word's target at this position
+            // If it matches, it's 'correct' here regardless of propagated feedback
+            if (fb !== 'correct' && prevGuess[cellIndex].toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+              fb = 'correct';
+            }
             if (!bestLetter) {
               bestLetter = prevGuess[cellIndex];
               bestFeedback = fb;
@@ -299,6 +310,12 @@ export const WordSearchGrid = ({
             }
             if (fb === 'present') {
               presentCount++;
+            }
+          } else if (intersectingWordCount >= 2 && bestLetter) {
+            // This word has no guess, but another word placed a letter here.
+            // Validate the letter against THIS word's target to detect correct crossover
+            if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+              bestFeedback = 'correct';
             }
           }
         }
