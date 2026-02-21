@@ -840,8 +840,14 @@ const Game = () => {
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
         if (otherIndex !== -1) {
-          letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter, feedback: fb });
-          if (fb === 'correct') {
+          // Determine feedback from the CROSSING word's perspective:
+          // If the letter matches the crossing word's target at this position, it's 'correct' there
+          // regardless of what it was in the active word
+          const crossingTargetLetter = otherWord.word[otherIndex]?.toUpperCase();
+          const crossingFb: 'correct' | 'present' | 'absent' =
+            letter.toUpperCase() === crossingTargetLetter ? 'correct' : fb;
+          letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter, feedback: crossingFb });
+          if (crossingFb === 'correct') {
             correctUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
           }
         }
