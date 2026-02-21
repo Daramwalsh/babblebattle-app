@@ -207,9 +207,9 @@ const Index = () => {
 
         <div className="rounded-lg border bg-card p-4 space-y-1">
           <p className="font-medium text-foreground flex items-center gap-1.5">
-            <Crosshair className="h-4 w-4 text-primary shrink-0" /> Find Words
+            <Crosshair className="h-4 w-4 text-primary shrink-0" /> How It Works
           </p>
-          <p>Guess hidden words on the board. 5 attempts per word.</p>
+          <p>Challenge a friend or play solo. Take turns guessing hidden words on the board.</p>
         </div>
 
         <div className="rounded-lg border bg-card p-4 space-y-2.5">
