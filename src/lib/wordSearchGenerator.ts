@@ -702,42 +702,17 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     return { board, words: [] };
   }
 
-  // ---- Pass 1: Strict intersection placement ----
-  for (const bucket of targetCounts) {
-    const pool = bucketPools[bucket.key];
-    let placed = 0;
-    let poolIdx = 0;
-    const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
+  // ---- Pass 1: Strict intersection placement (small words first, with retries) ----
+  // Reverse order: place small words first so they create more intersection points
+  const smallToLarge = [...targetCounts].reverse();
 
-    while (bucket.target > 0 && poolIdx < pool.length) {
-      const tilesUsed = countTilesOnBoard(words, board);
-      if (tilesUsed >= TOTAL_TILES) break;
-
-      const w = pool[poolIdx];
-      if (!canFormWordFromTiles(w, availableTiles)) {
-        poolIdx++;
-        continue;
-      }
-
-      const result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, maxAttemptsPerWord);
-      if (result) {
-        words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
-        consumeTilesForWord(w, availableTiles);
-        pool.splice(poolIdx, 1);
-        placed++;
-        bucket.target--;
-      } else {
-        poolIdx++;
-      }
-    }
-  }
-
-  // ---- Pass 2: Relaxed placement for remaining tiles ----
-  const tilesAfterPass1 = countTilesOnBoard(words, board);
-  if (tilesAfterPass1 < TOTAL_TILES) {
-    for (const bucket of targetCounts) {
+  let pass1Changed = true;
+  while (pass1Changed) {
+    pass1Changed = false;
+    for (const bucket of smallToLarge) {
       const pool = bucketPools[bucket.key];
       let poolIdx = 0;
+      const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
 
       while (bucket.target > 0 && poolIdx < pool.length) {
         const tilesUsed = countTilesOnBoard(words, board);
@@ -749,14 +724,50 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
           continue;
         }
 
-        const result = tryPlaceWordRelaxed(board, w, size, seededRandom);
+        const result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, maxAttemptsPerWord);
         if (result) {
           words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
           consumeTilesForWord(w, availableTiles);
           pool.splice(poolIdx, 1);
           bucket.target--;
+          pass1Changed = true; // new word placed, retry all buckets
         } else {
           poolIdx++;
+        }
+      }
+    }
+  }
+
+  // ---- Pass 2: Relaxed placement for remaining tiles (small words first, with retries) ----
+  const tilesAfterPass1 = countTilesOnBoard(words, board);
+  if (tilesAfterPass1 < TOTAL_TILES) {
+    let pass2Changed = true;
+    while (pass2Changed) {
+      pass2Changed = false;
+      for (const bucket of smallToLarge) {
+        const pool = bucketPools[bucket.key];
+        let poolIdx = 0;
+
+        while (bucket.target > 0 && poolIdx < pool.length) {
+          const tilesUsed = countTilesOnBoard(words, board);
+          if (tilesUsed >= TOTAL_TILES) break;
+
+          const w = pool[poolIdx];
+          if (!canFormWordFromTiles(w, availableTiles)) {
+            poolIdx++;
+            continue;
+          }
+
+          const result = tryPlaceWordRelaxed(board, w, size, seededRandom);
+          if (result) {
+            words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
+            consumeTilesForWord(w, availableTiles);
+            pool.splice(poolIdx, 1);
+            bucket.target--;
+            pass2Changed = true;
+          } else {
+            poolIdx++;
+          }
         }
       }
     }
