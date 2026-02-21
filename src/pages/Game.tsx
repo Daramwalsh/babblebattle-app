@@ -6,7 +6,7 @@ import { Loader2, Home } from "lucide-react";
 import GameMenu from "@/components/game/GameMenu";
 import { useToast } from "@/hooks/use-toast";
 import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
-import { loadDictionary, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
+import { loadDictionary, loadWordPool, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
 import { WordSearchGrid } from "@/components/game/WordSearchGrid";
 import { Keyboard } from "@/components/game/Keyboard";
 
@@ -208,7 +208,10 @@ const Game = () => {
       setGame(data);
 
       const dictType = ((data as any).dictionary || 'international') as DictionaryType;
-      const loadedDictionary = await loadDictionary(dictType);
+      const [loadedDictionary, loadedWordPool] = await Promise.all([
+        loadDictionary(dictType),
+        loadWordPool(dictType),
+      ]);
       setDictionary(loadedDictionary);
 
       const { data: existingWords, error: wordsError } = await supabase
@@ -226,7 +229,7 @@ const Game = () => {
           data.board_seed
         );
       } else {
-        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, loadedDictionary);
+        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, loadedDictionary, loadedWordPool);
         finalBoard = generatedBoard;
         const wordsToInsert = generatedWords.map(w => ({
           game_id: gameId, word: w.word, start_row: w.startRow, start_col: w.startCol, direction: w.direction, points: w.points,
