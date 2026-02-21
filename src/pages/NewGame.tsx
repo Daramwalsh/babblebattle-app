@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, Users, Sparkles, BookOpen } from "lucide-react";
+import { Loader2, Users, Sparkles, BookOpen, User, Swords } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
@@ -22,15 +22,15 @@ const NewGame = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const inviteFriendId = searchParams.get("invite");
+
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
-
-  // If navigating from friends list with ?invite=friendId, pre-select that friend
-  const inviteFriendId = searchParams.get("invite");
+  const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "solo");
 
   useEffect(() => {
     const fetchFriends = async () => {
@@ -91,15 +91,16 @@ const NewGame = () => {
   }, [navigate, inviteFriendId]);
 
   const handleCreateGame = async () => {
+    const isMultiplayer = gameMode === "multiplayer" && selectedFriend;
     setCreating(true);
     try {
       // Create game
       const { data: gameData, error: gameError } = await supabase
         .from("games")
         .insert({
-          status: selectedFriend ? "waiting" : "active",
+          status: isMultiplayer ? "waiting" : "active",
           board_seed: crypto.randomUUID(),
-          current_turn_user_id: selectedFriend ? null : userId,
+          current_turn_user_id: isMultiplayer ? null : userId,
           created_by: userId,
           dictionary,
         } as any)
@@ -114,7 +115,7 @@ const NewGame = () => {
       ];
 
       // Add selected friend as pending participant
-      if (selectedFriend) {
+      if (isMultiplayer) {
         participants.push({ game_id: gameData.id, user_id: selectedFriend, status: "pending" });
       }
 
@@ -124,7 +125,7 @@ const NewGame = () => {
 
       if (participantsError) throw participantsError;
 
-      if (selectedFriend) {
+      if (isMultiplayer) {
         toast({ title: "Game created!", description: "Invite sent — waiting for your opponent to accept." });
         navigate("/dashboard");
       } else {
@@ -175,10 +176,46 @@ const NewGame = () => {
             <CardDescription>
               {inviteFriendId && selectedFriendProfile
                 ? `Challenge ${selectedFriendProfile.display_name || selectedFriendProfile.username} to a game`
-                : "Create a new BabbleBattle game and invite a friend to play"}
+                : "Choose your game mode and start playing"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            {/* Game Mode Selector */}
+            {showFriendPicker && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Swords className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Game Mode</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => { setGameMode("solo"); setSelectedFriend(null); }}
+                    className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
+                      gameMode === "solo"
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-muted-foreground/50"
+                    }`}
+                  >
+                    <User className={`h-8 w-8 ${gameMode === "solo" ? "text-primary" : "text-muted-foreground"}`} />
+                    <span className={`font-semibold ${gameMode === "solo" ? "text-primary" : "text-foreground"}`}>Solo</span>
+                    <span className="text-xs text-muted-foreground text-center">Play at your own pace</span>
+                  </button>
+                  <button
+                    onClick={() => setGameMode("multiplayer")}
+                    className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
+                      gameMode === "multiplayer"
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-muted-foreground/50"
+                    }`}
+                  >
+                    <Users className={`h-8 w-8 ${gameMode === "multiplayer" ? "text-primary" : "text-muted-foreground"}`} />
+                    <span className={`font-semibold ${gameMode === "multiplayer" ? "text-primary" : "text-foreground"}`}>Multiplayer</span>
+                    <span className="text-xs text-muted-foreground text-center">Challenge a friend</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <BookOpen className="h-5 w-5 text-muted-foreground" />
@@ -202,11 +239,12 @@ const NewGame = () => {
               </RadioGroup>
             </div>
 
-            {showFriendPicker && friends.length > 0 && (
+            {/* Friend Picker - only for multiplayer mode */}
+            {gameMode === "multiplayer" && showFriendPicker && friends.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Users className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Invite a Friend (Optional)</h3>
+                  <h3 className="font-semibold">Choose Opponent</h3>
                 </div>
                 <RadioGroup
                   value={selectedFriend || ""}
@@ -231,20 +269,10 @@ const NewGame = () => {
                     </div>
                   ))}
                 </RadioGroup>
-                {selectedFriend && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="mt-2 text-muted-foreground"
-                    onClick={() => setSelectedFriend(null)}
-                  >
-                    Clear selection (solo game)
-                  </Button>
-                )}
               </div>
             )}
 
-            {showFriendPicker && friends.length === 0 && (
+            {gameMode === "multiplayer" && showFriendPicker && friends.length === 0 && (
               <p className="text-muted-foreground text-center py-4">
                 No friends yet. Add friends to invite them to games!
               </p>
@@ -252,7 +280,7 @@ const NewGame = () => {
 
             <Button
               onClick={handleCreateGame}
-              disabled={creating}
+              disabled={creating || (gameMode === "multiplayer" && !selectedFriend && showFriendPicker)}
               className="w-full"
               size="lg"
             >
@@ -261,8 +289,10 @@ const NewGame = () => {
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Creating...
                 </>
+              ) : gameMode === "multiplayer" && selectedFriend ? (
+                "Send Challenge"
               ) : (
-                selectedFriend ? "Send Challenge" : "Create Solo Game"
+                "Start Solo Game"
               )}
             </Button>
           </CardContent>
