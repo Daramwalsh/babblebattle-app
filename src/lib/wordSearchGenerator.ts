@@ -610,7 +610,7 @@ function tryPlaceWordRelaxed(
   return null;
 }
 
-export function generateBoard(seed: string, size: number = 15, dictionary?: Set<string>): { board: BoardCell[][], words: WordPlacement[] } {
+export function generateBoard(seed: string, size: number = 15, dictionary?: Set<string>, wordPool?: Set<string>): { board: BoardCell[][], words: WordPlacement[] } {
   if (dictionary) {
     ACTIVE_DICTIONARY = dictionary;
   }
@@ -638,9 +638,11 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
   const words: WordPlacement[] = [];
   const availableTiles = { ...SCRABBLE_TILE_COUNTS };
 
-  const allWords = Array.from(ACTIVE_DICTIONARY);
+  // Use the filtered word pool for word selection; fall back to dictionary
+  const selectionSource = wordPool && wordPool.size > 0 ? wordPool : ACTIVE_DICTIONARY;
+  const allWords = Array.from(selectionSource);
   const bucketPools: Record<string, string[]> = {
-    '8+': allWords.filter(w => w.length >= 8 && w.length <= 15),
+    '8+': allWords.filter(w => w.length >= 8 && w.length <= 10),
     '7': allWords.filter(w => w.length === 7),
     '6': allWords.filter(w => w.length === 6),
     '5': allWords.filter(w => w.length === 5),
