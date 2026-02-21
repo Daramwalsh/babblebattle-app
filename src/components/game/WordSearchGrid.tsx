@@ -317,23 +317,33 @@ export const WordSearchGrid = ({
         }
       }
 
-      // Pass 2: if we have a letter, validate it against ALL crossing words (even unguessed ones)
-      if (bestLetter && bestFeedback !== 'correct' && intersecting.length >= 2) {
+      // Pass 2: evaluate letter against ALL crossing words for crossover color logic
+      if (bestLetter && intersecting.length >= 2) {
+        let correctForAny = false;
+        let presentInCount = 0;
+
         for (const { word, cellIndex } of intersecting) {
           if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-            bestFeedback = 'correct';
+            correctForAny = true;
             break;
           }
+          if (word.word.toUpperCase().includes(bestLetter.toUpperCase())) {
+            presentInCount++;
+          }
+        }
+
+        if (correctForAny) {
+          bestFeedback = 'correct';         // Green: right letter, right position in at least one word
+        } else if (presentInCount >= 2) {
+          bestFeedback = 'present';         // Orange: letter exists in both words, wrong position in both
+        } else if (presentInCount === 1) {
+          bestFeedback = 'both-present';    // Purple: letter exists in only one word
+        } else {
+          bestFeedback = 'absent';          // Grey: letter not in either word
         }
       }
 
       if (bestLetter) {
-        // Purple when present in only ONE direction at a crossover
-        // A crossover exists if 2+ unsolved words pass through this cell
-        // Purple if: present in one direction AND (other word has no present OR no guess at all)
-        if (presentCount === 1 && intersecting.length >= 2 && bestFeedback !== 'correct') {
-          bestFeedback = 'both-present';
-        }
         return {
           letter: bestLetter,
           feedback: bestFeedback,
