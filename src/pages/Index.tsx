@@ -202,68 +202,52 @@ const Index = () => {
       </Card>
 
       {/* How to Play */}
-      <div className="w-full max-w-md space-y-4 text-sm text-muted-foreground">
+      <div className="w-full max-w-md space-y-3 text-sm text-muted-foreground">
         <h2 className="text-lg font-semibold text-primary text-center">How to Play</h2>
 
-        {/* Game overview */}
-        <div className="rounded-lg border bg-card p-4 space-y-2">
+        <div className="rounded-lg border bg-card p-4 space-y-1">
           <p className="font-medium text-foreground flex items-center gap-1.5">
-            <Crosshair className="h-4 w-4 text-primary shrink-0" /> Find Hidden Words
+            <Crosshair className="h-4 w-4 text-primary shrink-0" /> Find Words
           </p>
-          <p>
-            Words are hidden on a Scrabble-style board. Select a word from the list, then type your guess. You get <span className="text-foreground font-medium">5 attempts</span> per word to crack it!
-          </p>
+          <p>Guess hidden words on a Scrabble-style board. 5 attempts per word.</p>
         </div>
 
-        {/* Colour coding */}
-        <div className="rounded-lg border bg-card p-4 space-y-3">
+        <div className="rounded-lg border bg-card p-4 space-y-2.5">
           <p className="font-medium text-foreground flex items-center gap-1.5">
-            <CircleDot className="h-4 w-4 text-primary shrink-0" /> Colour Coding
+            <CircleDot className="h-4 w-4 text-primary shrink-0" /> Colour Codes
           </p>
-          <p>After each guess, letters light up to guide you:</p>
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded font-bold text-xs bg-green-600 text-white shrink-0">A</span>
-              <span><span className="text-green-400 font-medium">Green</span> — correct letter in the correct position</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-green-600 text-white shrink-0">A</span>
+              <span><span className="text-green-400 font-medium">Green</span> — right spot</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded font-bold text-xs bg-orange-500 text-white shrink-0">B</span>
-              <span><span className="text-orange-400 font-medium">Orange</span> — correct letter but wrong position</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-orange-500 text-white shrink-0">B</span>
+              <span><span className="text-orange-400 font-medium">Orange</span> — wrong spot</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded font-bold text-xs bg-muted text-muted-foreground shrink-0">C</span>
-              <span><span className="text-muted-foreground font-medium">Grey</span> — letter is not in the word</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-purple-500 text-white shrink-0">C</span>
+              <span><span className="text-purple-400 font-medium">Purple</span> — crossover clue</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-muted text-muted-foreground shrink-0">D</span>
+              <span><span className="text-muted-foreground font-medium">Grey</span> — not in word</span>
             </div>
           </div>
         </div>
 
-        {/* Scoring */}
-        <div className="rounded-lg border bg-card p-4 space-y-3">
+        <div className="rounded-lg border bg-card p-4 space-y-1">
           <p className="font-medium text-foreground flex items-center gap-1.5">
             <Star className="h-4 w-4 text-yellow-500 shrink-0" /> Scoring
           </p>
-          <p>Points are calculated using Scrabble-style letter values with board multipliers:</p>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded bg-secondary p-2 text-center">
-              <span className="block font-bold text-blue-400">2L / 3L</span>
-              <span>Double &amp; Triple <br/>Letter scores</span>
-            </div>
-            <div className="rounded bg-secondary p-2 text-center">
-              <span className="block font-bold text-primary">2W / 3W</span>
-              <span>Double &amp; Triple <br/>Word scores</span>
-            </div>
-          </div>
-          <p>Letter multipliers apply first, then word multipliers. Longer and rarer words are worth more!</p>
+          <p>Scrabble letter values with <span className="text-blue-400 font-medium">2L/3L</span> and <span className="text-primary font-medium">2W/3W</span> board multipliers.</p>
         </div>
 
-        {/* Winning */}
-        <div className="rounded-lg border bg-card p-4 space-y-2">
+        <div className="rounded-lg border bg-card p-4 space-y-1">
           <p className="font-medium text-foreground flex items-center gap-1.5">
-            <Trophy className="h-4 w-4 text-yellow-500 shrink-0" /> How to Win
+            <Trophy className="h-4 w-4 text-yellow-500 shrink-0" /> Win
           </p>
-          <p>
-            Players take turns guessing words. The player with the <span className="text-foreground font-medium">most points</span> when all words are solved — or no guesses remain — wins the game!
-          </p>
+          <p>Most points when all words are solved wins!</p>
         </div>
       </div>
     </div>
