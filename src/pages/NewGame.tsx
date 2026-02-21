@@ -193,7 +193,7 @@ const NewGame = () => {
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "multiplayer"
                         ? "border-primary bg-primary/10"
-                        : "border-border hover:border-muted-foreground/50"
+                        : "border-border bg-muted hover:border-muted-foreground/50"
                     }`}
                   >
                     <Users className={`h-8 w-8 ${gameMode === "multiplayer" ? "text-primary" : "text-muted-foreground"}`} />
@@ -205,7 +205,7 @@ const NewGame = () => {
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "solo"
                         ? "border-primary bg-primary/10"
-                        : "border-border hover:border-muted-foreground/50"
+                        : "border-border bg-muted hover:border-muted-foreground/50"
                     }`}
                   >
                     <User className={`h-8 w-8 ${gameMode === "solo" ? "text-primary" : "text-muted-foreground"}`} />
@@ -222,14 +222,14 @@ const NewGame = () => {
                 <h3 className="font-semibold">Dictionary</h3>
               </div>
               <RadioGroup value={dictionary} onValueChange={setDictionary} className="space-y-3">
-                <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-accent/5 transition-colors">
+                <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors">
                   <RadioGroupItem value="international" id="dict-international" />
                   <Label htmlFor="dict-international" className="flex-1 cursor-pointer">
                     <p className="font-medium">International English</p>
                     <p className="text-sm text-muted-foreground">~267k words — broader vocabulary</p>
                   </Label>
                 </div>
-                <div className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-accent/5 transition-colors">
+                <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors">
                   <RadioGroupItem value="us" id="dict-us" />
                   <Label htmlFor="dict-us" className="flex-1 cursor-pointer">
                     <p className="font-medium">US English</p>
@@ -254,7 +254,7 @@ const NewGame = () => {
                   {friends.map((friend) => (
                     <div
                       key={friend.id}
-                      className="flex items-center space-x-3 p-3 rounded-lg border hover:bg-accent/5 transition-colors"
+                      className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors"
                     >
                       <RadioGroupItem value={friend.friend_id} id={`friend-${friend.id}`} />
                       <Label
