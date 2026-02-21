@@ -288,43 +288,51 @@ function hasInvalidAdjacent(
 ): boolean {
   const rowDelta = direction === 'vertical' ? 1 : 0;
   const colDelta = direction === 'horizontal' ? 1 : 0;
+  const perpDir = direction === 'horizontal' ? 'vertical' : 'horizontal';
 
+  // Check that placing this word doesn't extend an existing word in the SAME direction
   if (direction === 'horizontal') {
-    if (startCol > 0 && board[startRow][startCol - 1].letter) {
-      return true;
-    }
-    if (startCol + word.length < size && board[startRow][startCol + word.length].letter) {
-      return true;
-    }
+    if (startCol > 0 && board[startRow][startCol - 1].letter) return true;
+    if (startCol + word.length < size && board[startRow][startCol + word.length].letter) return true;
   } else {
-    if (startRow > 0 && board[startRow - 1][startCol].letter) {
-      return true;
-    }
-    if (startRow + word.length < size && board[startRow + word.length][startCol].letter) {
-      return true;
-    }
+    if (startRow > 0 && board[startRow - 1][startCol].letter) return true;
+    if (startRow + word.length < size && board[startRow + word.length][startCol].letter) return true;
   }
 
+  // For each NEW letter cell (not an intersection), check perpendicular neighbors.
+  // Instead of rejecting outright, temporarily place the letter and check if the
+  // resulting cross-word in the perpendicular direction is a valid dictionary word.
   for (let i = 0; i < word.length; i++) {
     const row = startRow + rowDelta * i;
     const col = startCol + colDelta * i;
-    const hasExistingLetter = board[row][col].letter === word[i];
 
-    if (hasExistingLetter) continue;
+    // If this cell already has the matching letter, it's a valid intersection — skip
+    if (board[row][col].letter === word[i]) continue;
 
+    // Check if there are perpendicular neighbors
+    let hasPerpNeighbor = false;
     if (direction === 'horizontal') {
-      if (row > 0 && board[row - 1][col].letter) {
-        return true;
-      }
-      if (row < size - 1 && board[row + 1][col].letter) {
-        return true;
-      }
+      if (row > 0 && board[row - 1][col].letter) hasPerpNeighbor = true;
+      if (row < size - 1 && board[row + 1][col].letter) hasPerpNeighbor = true;
     } else {
-      if (col > 0 && board[row][col - 1].letter) {
-        return true;
-      }
-      if (col < size - 1 && board[row][col + 1].letter) {
-        return true;
+      if (col > 0 && board[row][col - 1].letter) hasPerpNeighbor = true;
+      if (col < size - 1 && board[row][col + 1].letter) hasPerpNeighbor = true;
+    }
+
+    if (hasPerpNeighbor) {
+      // Temporarily place the letter to check the cross-word
+      const prevLetter = board[row][col].letter;
+      board[row][col].letter = word[i];
+
+      const crossWord = findWordAtPosition(board, row, col, perpDir);
+
+      // Restore
+      board[row][col].letter = prevLetter;
+
+      // A single letter isn't a word — this means no actual cross-word forms, which is fine
+      // But if a 2+ letter sequence forms, it MUST be a valid word
+      if (crossWord.length >= 2 && !isValidWord(crossWord)) {
+        return true; // invalid cross-word, reject placement
       }
     }
   }
