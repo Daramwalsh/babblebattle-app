@@ -762,6 +762,42 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     }
   }
 
+  // ---- Pass 3: Maximize tile usage by placing any additional valid words ----
+  const tilesAfterPass2 = countTilesOnBoard(words, board);
+  if (tilesAfterPass2 < TOTAL_TILES) {
+    // Gather all remaining placeable words from every bucket, ignoring quotas
+    const remainingWords: string[] = [];
+    for (const bucket of targetCounts) {
+      remainingWords.push(...bucketPools[bucket.key]);
+    }
+    // Shuffle and sort by length descending to prefer larger words first
+    remainingWords.sort(() => seededRandom() - 0.5);
+    remainingWords.sort((a, b) => b.length - a.length);
+
+    let pass3Placed = 0;
+    for (const w of remainingWords) {
+      const tilesUsed = countTilesOnBoard(words, board);
+      if (tilesUsed >= TOTAL_TILES) break;
+
+      if (!canFormWordFromTiles(w, availableTiles)) continue;
+
+      // Try strict intersection first, then relaxed
+      let result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, 100);
+      if (!result) {
+        result = tryPlaceWordRelaxed(board, w, size, seededRandom);
+      }
+
+      if (result) {
+        words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
+        consumeTilesForWord(w, availableTiles);
+        pass3Placed++;
+      }
+    }
+    if (pass3Placed > 0) {
+      console.log(`Pass 3: placed ${pass3Placed} additional words to maximize tile usage`);
+    }
+  }
+
   const validation = validateAllSequences(board);
   if (!validation.valid) {
     console.warn('Board has invalid sequences:', validation.invalidWords);
