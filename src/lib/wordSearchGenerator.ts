@@ -138,6 +138,9 @@ function canFormWordFromTiles(word: string, availableTiles: Record<string, numbe
   return true;
 }
 
+/** Check if we can form a word considering letters already on the board (intersections don't cost tiles). */
+
+
 function consumeTilesForWord(word: string, availableTiles: Record<string, number>): void {
   for (const letter of word.toUpperCase()) {
     availableTiles[letter]--;
@@ -483,6 +486,9 @@ function countTilesOnBoard(placedWords: WordPlacement[], board: BoardCell[][]): 
   return count;
 }
 
+/** Shared letters at intersections that were already on the board before placement. */
+type PlaceResult = { row: number; col: number; direction: 'horizontal' | 'vertical'; sharedLetters: string[] } | null;
+
 function tryPlaceWordOnBoard(
   board: BoardCell[][],
   word: string,
@@ -490,7 +496,7 @@ function tryPlaceWordOnBoard(
   size: number,
   seededRandom: () => number,
   maxAttempts: number
-): { row: number; col: number; direction: 'horizontal' | 'vertical' } | null {
+): PlaceResult {
   let attempts = 0;
 
   while (attempts < maxAttempts) {
@@ -521,7 +527,8 @@ function tryPlaceWordOnBoard(
             const seqValid = connected ? validateAllSequences(board).valid : false;
 
             if (connected && seqValid) {
-              return { row: intersection.row, col: intersection.col, direction };
+              const sharedLetters = newCells.filter(c => c.prevLetter !== '').map(c => c.prevLetter.toUpperCase());
+              return { row: intersection.row, col: intersection.col, direction, sharedLetters };
             }
 
             for (const cell of newCells) {
@@ -542,7 +549,7 @@ function tryPlaceWordRelaxed(
   word: string,
   size: number,
   seededRandom: () => number
-): { row: number; col: number; direction: 'horizontal' | 'vertical' } | null {
+): PlaceResult {
   const positions: Array<{ row: number; col: number; direction: 'horizontal' | 'vertical' }> = [];
 
   for (const direction of DIRECTIONS) {
@@ -598,7 +605,8 @@ function tryPlaceWordRelaxed(
     const seqValid = connected ? validateAllSequences(board).valid : false;
 
     if (connected && seqValid) {
-      return pos;
+      const sharedLetters = newCells.filter(c => c.prevLetter !== '').map(c => c.prevLetter.toUpperCase());
+      return { ...pos, sharedLetters };
     }
 
     for (const cell of newCells) {
@@ -734,6 +742,8 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
         if (result) {
           words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
           consumeTilesForWord(w, availableTiles);
+          // Refund shared intersection tiles (already on board)
+          for (const letter of result.sharedLetters) availableTiles[letter]++;
           pool.splice(poolIdx, 1);
           bucket.target--;
           pass1Changed = true; // new word placed, retry all buckets
@@ -771,6 +781,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
           if (result) {
             words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
             consumeTilesForWord(w, availableTiles);
+            for (const letter of result.sharedLetters) availableTiles[letter]++;
             pool.splice(poolIdx, 1);
             bucket.target--;
             pass2Changed = true;
@@ -822,6 +833,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
       if (result) {
         words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
         consumeTilesForWord(w, availableTiles);
+        for (const letter of result.sharedLetters) availableTiles[letter]++;
         // Remove from its bucket pool
         for (const bucket of targetCounts) {
           const idx = bucketPools[bucket.key].indexOf(w);
