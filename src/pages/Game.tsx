@@ -831,6 +831,8 @@ const Game = () => {
     const allLatestWords = wordsRef.current;
     const correctUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
     const letterUpdates: Array<{ wordId: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }> = [];
+    // Track ALL crossing letters for display propagation (even without feedback)
+    const displayUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
     for (let i = 0; i < activeCells.length; i++) {
       const cellKey = `${activeCells[i].row}-${activeCells[i].col}`;
       const letter = guessWord[i];
@@ -840,24 +842,23 @@ const Game = () => {
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
         if (otherIndex !== -1) {
-          // Determine feedback from the CROSSING word's perspective:
-          // If the letter matches the crossing word's target at this position, it's 'correct' there
-          // regardless of what it was in the active word
+          // Always propagate letter for display
+          displayUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
+          // Only propagate 'correct' feedback to crossing words.
+          // 'present'/'absent' are contextual to the active word only.
           const crossingTargetLetter = otherWord.word[otherIndex]?.toUpperCase();
-          const crossingFb: 'correct' | 'present' | 'absent' =
-            letter.toUpperCase() === crossingTargetLetter ? 'correct' : fb;
-          letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter, feedback: crossingFb });
-          if (crossingFb === 'correct') {
+          if (letter.toUpperCase() === crossingTargetLetter) {
+            letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter, feedback: 'correct' });
             correctUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
           }
         }
       }
     }
-    if (letterUpdates.length > 0) {
+    if (displayUpdates.length > 0) {
       // Propagate ALL guessed letters to crossing words' previousGuesses
       setPreviousGuesses(prev => {
         const next = new Map(prev);
-        for (const upd of letterUpdates) {
+        for (const upd of displayUpdates) {
           const otherWord = allLatestWords.find(w => w.id === upd.wordId);
           const wordLen = otherWord ? otherWord.word.length : upd.index + 1;
           let existing = next.get(upd.wordId) || '';
