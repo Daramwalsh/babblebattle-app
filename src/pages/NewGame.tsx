@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, Users, Sparkles, BookOpen, User, Swords } from "lucide-react";
+import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
@@ -31,6 +32,73 @@ const NewGame = () => {
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
+  const [inviteUsername, setInviteUsername] = useState("");
+  const [sharingInvite, setSharingInvite] = useState(false);
+
+  const handleSendFriendRequest = async () => {
+    if (!inviteUsername.trim()) return;
+    try {
+      const { data: foundUserId, error: lookupError } = await (supabase.rpc as any)(
+        "lookup_user_by_username",
+        { p_username: inviteUsername.trim() }
+      );
+      if (lookupError || !foundUserId) {
+        toast({ title: "User not found", description: "No user with that username exists.", variant: "destructive" });
+        return;
+      }
+      if (foundUserId === userId) {
+        toast({ title: "That's you!", description: "You can't add yourself as a friend.", variant: "destructive" });
+        return;
+      }
+      const { error } = await supabase.from("friendships").insert({
+        user_id: userId,
+        friend_id: foundUserId,
+        status: "pending",
+      });
+      if (error) {
+        if (error.code === "23505") {
+          toast({ title: "Already sent", description: "A friend request already exists." });
+        } else {
+          throw error;
+        }
+      } else {
+        toast({ title: "Request sent!", description: `Friend request sent to ${inviteUsername}.` });
+        setInviteUsername("");
+      }
+    } catch (error: any) {
+      console.error("Friend request error:", error);
+      toast({ title: "Error", description: "Failed to send friend request.", variant: "destructive" });
+    }
+  };
+
+  const handleShareInviteLink = async () => {
+    setSharingInvite(true);
+    try {
+      const token = crypto.randomUUID();
+      const { data, error } = await supabase
+        .from("invite_links")
+        .insert({ user_id: userId, token })
+        .select("token")
+        .single();
+      if (error) throw error;
+      const inviteUrl = `${window.location.origin}/?invite=${data.token}`;
+      if (navigator.share) {
+        await navigator.share({
+          title: "Join me on BabbleBattle!",
+          text: `I want to play BabbleBattle with you! Click the link to join and become friends.\n\n${inviteUrl}`,
+        });
+      } else {
+        await navigator.clipboard.writeText(inviteUrl);
+        toast({ title: "Link copied!", description: "Invite link copied to clipboard." });
+      }
+    } catch (error: any) {
+      if (error.name !== "AbortError") {
+        console.error("Share error:", error);
+      }
+    } finally {
+      setSharingInvite(false);
+    }
+  };
 
   useEffect(() => {
     const fetchFriends = async () => {
@@ -274,7 +342,7 @@ const NewGame = () => {
 
             {gameMode === "multiplayer" && showFriendPicker && friends.length === 0 && (
               <p className="text-muted-foreground text-center py-4">
-                No friends yet. Add friends to invite them to games!
+                No friends yet. Add friends below to invite them to games!
               </p>
             )}
 
@@ -287,14 +355,46 @@ const NewGame = () => {
               {creating ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating...
+                  {gameMode === "multiplayer" ? "Sending..." : "Starting..."}
                 </>
-              ) : gameMode === "multiplayer" && selectedFriend ? (
-                "Send Challenge"
+              ) : gameMode === "multiplayer" ? (
+                "Send Invite"
               ) : (
-                "Start Solo Game"
+                "Start Game"
               )}
             </Button>
+
+            {/* Invite Friends Box - only for multiplayer */}
+            {gameMode === "multiplayer" && showFriendPicker && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <UserPlus className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Invite Friends</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Look up by username..."
+                      value={inviteUsername}
+                      onChange={(e) => setInviteUsername(e.target.value)}
+                      onKeyPress={(e) => e.key === "Enter" && handleSendFriendRequest()}
+                    />
+                    <Button onClick={handleSendFriendRequest} disabled={!inviteUsername.trim()}>
+                      <UserPlus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleShareInviteLink}
+                    disabled={sharingInvite}
+                  >
+                    <Share2 className="h-4 w-4 mr-2" />
+                    {sharingInvite ? "Sharing..." : "Share Invite Link"}
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
