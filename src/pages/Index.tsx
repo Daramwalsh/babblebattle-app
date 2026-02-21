@@ -209,7 +209,7 @@ const Index = () => {
           <p className="font-medium text-foreground flex items-center gap-1.5">
             <Crosshair className="h-4 w-4 text-primary shrink-0" /> Find Words
           </p>
-          <p>Guess hidden words on a Scrabble-style board. 5 attempts per word.</p>
+          <p>Guess hidden words on the board. 5 attempts per word.</p>
         </div>
 
         <div className="rounded-lg border bg-card p-4 space-y-2.5">
@@ -227,7 +227,7 @@ const Index = () => {
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-purple-500 text-white shrink-0">C</span>
-              <span><span className="text-purple-400 font-medium">Purple</span> — crossover clue</span>
+              <span><span className="text-purple-400 font-medium">Purple</span> — wrong spot, one direction only</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-muted text-muted-foreground shrink-0">D</span>
@@ -240,7 +240,7 @@ const Index = () => {
           <p className="font-medium text-foreground flex items-center gap-1.5">
             <Star className="h-4 w-4 text-yellow-500 shrink-0" /> Scoring
           </p>
-          <p>Scrabble letter values with <span className="text-blue-400 font-medium">2L/3L</span> and <span className="text-primary font-medium">2W/3W</span> board multipliers.</p>
+          <p>Guess a word correctly to win its points. Letter values plus <span className="text-blue-400 font-medium">2L/3L</span> and <span className="text-primary font-medium">2W/3W</span> board multipliers.</p>
         </div>
 
         <div className="rounded-lg border bg-card p-4 space-y-1">
