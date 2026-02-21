@@ -153,8 +153,8 @@ const NewGame = () => {
     : null;
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
+      <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center gap-3 mb-6">
           <img src={babbleBattleLogo} alt="BabbleBattle" className="h-12 w-auto" />
           <div className="ml-auto">
@@ -189,18 +189,6 @@ const NewGame = () => {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <button
-                    onClick={() => { setGameMode("solo"); setSelectedFriend(null); }}
-                    className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
-                      gameMode === "solo"
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-muted-foreground/50"
-                    }`}
-                  >
-                    <User className={`h-8 w-8 ${gameMode === "solo" ? "text-primary" : "text-muted-foreground"}`} />
-                    <span className={`font-semibold ${gameMode === "solo" ? "text-primary" : "text-foreground"}`}>Solo</span>
-                    <span className="text-xs text-muted-foreground text-center">Play at your own pace</span>
-                  </button>
-                  <button
                     onClick={() => setGameMode("multiplayer")}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "multiplayer"
@@ -211,6 +199,18 @@ const NewGame = () => {
                     <Users className={`h-8 w-8 ${gameMode === "multiplayer" ? "text-primary" : "text-muted-foreground"}`} />
                     <span className={`font-semibold ${gameMode === "multiplayer" ? "text-primary" : "text-foreground"}`}>Multiplayer</span>
                     <span className="text-xs text-muted-foreground text-center">Challenge a friend</span>
+                  </button>
+                  <button
+                    onClick={() => { setGameMode("solo"); setSelectedFriend(null); }}
+                    className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
+                      gameMode === "solo"
+                        ? "border-primary bg-primary/10"
+                        : "border-border hover:border-muted-foreground/50"
+                    }`}
+                  >
+                    <User className={`h-8 w-8 ${gameMode === "solo" ? "text-primary" : "text-muted-foreground"}`} />
+                    <span className={`font-semibold ${gameMode === "solo" ? "text-primary" : "text-foreground"}`}>Solo</span>
+                    <span className="text-xs text-muted-foreground text-center">Play at your own pace</span>
                   </button>
                 </div>
               </div>
