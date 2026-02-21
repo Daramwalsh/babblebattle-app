@@ -164,6 +164,30 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
               </div>
             )}
 
+            {/* Colour Guide */}
+            <div className="px-6 pt-4">
+              <Separator className="mb-3 bg-border/40" />
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Colour Guide</p>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <div className="bg-green-600 w-5 h-5 rounded-[2px] flex-shrink-0" />
+                  <span className="text-xs text-muted-foreground">Correct letter, correct spot</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="bg-yellow-600 w-5 h-5 rounded-[2px] flex-shrink-0" />
+                  <span className="text-xs text-muted-foreground">Correct letter, wrong spot (both directions)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="bg-purple-600 w-5 h-5 rounded-[2px] flex-shrink-0" />
+                  <span className="text-xs text-muted-foreground">Correct letter, wrong spot (one direction only)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="bg-muted w-5 h-5 rounded-[2px] flex-shrink-0" />
+                  <span className="text-xs text-muted-foreground">Letter not in the word</span>
+                </div>
+              </div>
+            </div>
+
             <div className="flex-1" />
 
             {/* Bottom section */}
