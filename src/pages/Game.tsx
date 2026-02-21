@@ -414,6 +414,61 @@ const Game = () => {
                 return next;
               });
             }
+            // Clear crossover cells in OTHER words when opponent guesses
+            if (g.user_id !== userIdRef.current) {
+              const guessedWord = wordsRef.current.find(w => w.id === g.word_id);
+              if (guessedWord) {
+                const guessedCells = getCellsForWord(guessedWord.start_row, guessedWord.start_col, guessedWord.word, guessedWord.direction);
+                const guessedCellKeys = new Set(guessedCells.map(c => `${c.row}-${c.col}`));
+
+                // For every other unsolved word, clear positions that overlap with the guessed word
+                for (const otherWord of wordsRef.current) {
+                  if (otherWord.id === g.word_id || otherWord.is_solved) continue;
+                  const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
+                  const overlapIndices: number[] = [];
+                  otherCells.forEach((cell, idx) => {
+                    if (guessedCellKeys.has(`${cell.row}-${cell.col}`)) overlapIndices.push(idx);
+                  });
+                  if (overlapIndices.length === 0) continue;
+
+                  // Clear the typing buffer at crossover positions
+                  setGuesses(prev => {
+                    const currentGuess = prev.get(otherWord.id);
+                    if (!currentGuess) return prev;
+                    const arr = currentGuess.split('');
+                    overlapIndices.forEach(idx => { if (idx < arr.length) arr[idx] = ' '; });
+                    const next = new Map(prev);
+                    next.set(otherWord.id, arr.join(''));
+                    guessesRef.current = next;
+                    return next;
+                  });
+
+                  // Clear previousGuesses at crossover positions
+                  setPreviousGuesses(prev => {
+                    const prevGuess = prev.get(otherWord.id);
+                    if (!prevGuess) return prev;
+                    const arr = prevGuess.split('');
+                    overlapIndices.forEach(idx => { if (idx < arr.length) arr[idx] = ' '; });
+                    const next = new Map(prev);
+                    next.set(otherWord.id, arr.join(''));
+                    previousGuessesRef.current = next;
+                    return next;
+                  });
+
+                  // Clear previousFeedback at crossover positions
+                  setPreviousFeedback(prev => {
+                    const prevFb = prev.get(otherWord.id);
+                    if (!prevFb) return prev;
+                    const copy = new Map(prevFb);
+                    overlapIndices.forEach(idx => copy.delete(idx));
+                    const next = new Map(prev);
+                    next.set(otherWord.id, copy);
+                    previousFeedbackRef.current = next;
+                    return next;
+                  });
+                }
+              }
+            }
             // No DB fetch needed — local state already updated from payload above
           })
         // Listen for word solved events — only need words data
