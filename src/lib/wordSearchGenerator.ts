@@ -770,9 +770,10 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     for (const bucket of targetCounts) {
       remainingWords.push(...bucketPools[bucket.key]);
     }
-    // Shuffle and sort by length descending to prefer larger words first
+    // Shuffle then sort by length ascending – smaller words fit gaps better,
+    // and longer words can connect to them afterwards
     remainingWords.sort(() => seededRandom() - 0.5);
-    remainingWords.sort((a, b) => b.length - a.length);
+    remainingWords.sort((a, b) => a.length - b.length);
 
     let pass3Placed = 0;
     for (const w of remainingWords) {
