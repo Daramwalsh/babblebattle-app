@@ -709,7 +709,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     let poolIdx = 0;
     const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
 
-    while (placed < bucket.target && poolIdx < pool.length) {
+    while (bucket.target > 0 && poolIdx < pool.length) {
       const tilesUsed = countTilesOnBoard(words, board);
       if (tilesUsed >= TOTAL_TILES) break;
 
@@ -725,6 +725,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
         consumeTilesForWord(w, availableTiles);
         pool.splice(poolIdx, 1);
         placed++;
+        bucket.target--;
       } else {
         poolIdx++;
       }
