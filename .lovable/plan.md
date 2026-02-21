@@ -1,48 +1,43 @@
 
-# Fix Word Distribution Bug in Board Generation
+
+# Fix Crossover Tile Validation for Unguessed Words
 
 ## Problem
-The board generator has a bug where word distribution targets are not properly tracked between two placement passes, causing significantly more words to be placed than intended.
-
-### Root Cause
-In `src/lib/wordSearchGenerator.ts`:
-- **Pass 1** (strict intersection, lines 706-732) places words and increments a local `placed` counter, but never decrements `bucket.target`
-- **Pass 2** (relaxed placement, lines 737-762) checks `bucket.target > 0` -- since Pass 1 never updated it, Pass 2 sees the full original target and places additional words
-
-This effectively allows up to **double** the intended word count per bucket.
-
-### Example
-For the "4-letter" bucket (target: 10):
-- Pass 1 places 8 words, `placed = 8`, but `bucket.target` stays at 10
-- Pass 2 sees `bucket.target = 10` and tries to place 10 MORE 4-letter words
-- Result: up to 18 four-letter words instead of 10
+When you guess a word and a letter lands on a crossover tile, the validation only checks if that letter matches the crossing word at the exact crossover position (green check). It never checks whether the letter **appears anywhere** in the crossing word. This means the orange/purple/grey distinction fails entirely when the crossing word has no guesses.
 
 ## Fix
 
-### File: `src/lib/wordSearchGenerator.ts`
+### File: `src/components/game/WordSearchGrid.tsx` (lines 320-336)
 
-**Change in Pass 1** (around line 727): After successfully placing a word, decrement `bucket.target` instead of (or in addition to) incrementing `placed`. This way, by the time Pass 2 runs, `bucket.target` reflects only the **remaining** unfilled quota.
+Replace the current Pass 2 and purple logic with a single comprehensive crossover evaluation that checks each crossing word for both positional match AND word-level inclusion:
 
-Replace:
 ```
-placed++;
-```
-With:
-```
-placed++;
-bucket.target--;
+// Pass 2: evaluate letter against ALL crossing words for crossover color logic
+if (bestLetter && intersecting.length >= 2) {
+  let correctForAny = false;
+  let presentInCount = 0;
+
+  for (const { word, cellIndex } of intersecting) {
+    if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+      correctForAny = true;
+      break;
+    }
+    if (word.word.toUpperCase().includes(bestLetter.toUpperCase())) {
+      presentInCount++;
+    }
+  }
+
+  if (correctForAny) {
+    bestFeedback = 'correct';         // Green: right letter, right position in at least one word
+  } else if (presentInCount >= 2) {
+    bestFeedback = 'present';         // Orange: letter exists in both words, wrong position in both
+  } else if (presentInCount === 1) {
+    bestFeedback = 'both-present';    // Purple: letter exists in only one word
+  } else {
+    bestFeedback = 'absent';          // Grey: letter not in either word
+  }
+}
 ```
 
-And update the Pass 1 loop condition from `placed < bucket.target` to simply check `bucket.target > 0`, keeping it consistent with Pass 2:
-```
-while (bucket.target > 0 && poolIdx < pool.length) {
-```
+This replaces lines 320-336 (the old Pass 2 positional-only check and the separate `presentCount`-based purple check). The key difference: it uses `word.word.toUpperCase().includes(...)` to check if the letter appears **anywhere** in each crossing word, not just at the crossover position. This works regardless of whether the crossing word has any previous guesses.
 
-This single change ensures Pass 2 only fills what Pass 1 could not, keeping the overall distribution aligned with the intended percentages:
-- 8-10 letters: 2 words (~3%)
-- 7 letters: 3 words (~5%)
-- 6 letters: 4 words (~7%)
-- 5 letters: 6 words (~10%)
-- 4 letters: 10 words (~16%)
-- 3 letters: 13 words (~21%)
-- 2 letters: 23 words (~38%)
