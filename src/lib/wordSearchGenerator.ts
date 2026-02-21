@@ -782,27 +782,38 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     }
   }
 
-  // ---- Pass 3: Maximize tile usage by placing any additional valid words ----
-  const tilesAfterPass2 = countTilesOnBoard(words, board);
-  if (tilesAfterPass2 < TOTAL_TILES) {
+  // ---- Pass 3+: Keep placing words until no more can be placed ----
+  let passNum = 3;
+  let keepGoing = true;
+  while (keepGoing) {
+    keepGoing = false;
+    const tilesUsedNow = countTilesOnBoard(words, board);
+    if (tilesUsedNow >= TOTAL_TILES) break;
+
     // Gather all remaining placeable words from every bucket, ignoring quotas
     const remainingWords: string[] = [];
     for (const bucket of targetCounts) {
       remainingWords.push(...bucketPools[bucket.key]);
     }
-    // Shuffle then sort by length ascending – smaller words fit gaps better,
-    // and longer words can connect to them afterwards
-    remainingWords.sort(() => seededRandom() - 0.5);
-    remainingWords.sort((a, b) => a.length - b.length);
+    if (remainingWords.length === 0) break;
 
-    let pass3Placed = 0;
-    for (const w of remainingWords) {
+    // Alternate order each pass: odd passes small-first, even passes large-first
+    remainingWords.sort(() => seededRandom() - 0.5);
+    if (passNum % 2 === 1) {
+      remainingWords.sort((a, b) => a.length - b.length);
+    } else {
+      remainingWords.sort((a, b) => b.length - a.length);
+    }
+
+    let passPlaced = 0;
+    const placedInPass = new Set<string>();
+    for (let i = 0; i < remainingWords.length; i++) {
+      const w = remainingWords[i];
       const tilesUsed = countTilesOnBoard(words, board);
       if (tilesUsed >= TOTAL_TILES) break;
 
       if (!canFormWordFromTiles(w, availableTiles)) continue;
 
-      // Try strict intersection first, then relaxed
       let result = tryPlaceWordOnBoard(board, w, words, size, seededRandom, 100);
       if (!result) {
         result = tryPlaceWordRelaxed(board, w, size, seededRandom);
@@ -811,12 +822,19 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
       if (result) {
         words.push({ word: w, startRow: result.row, startCol: result.col, direction: result.direction, points: calculateWordPointsWithBonuses(w, result.row, result.col, result.direction) });
         consumeTilesForWord(w, availableTiles);
-        pass3Placed++;
+        // Remove from its bucket pool
+        for (const bucket of targetCounts) {
+          const idx = bucketPools[bucket.key].indexOf(w);
+          if (idx !== -1) { bucketPools[bucket.key].splice(idx, 1); break; }
+        }
+        passPlaced++;
+        keepGoing = true; // placed something, try another pass
       }
     }
-    if (pass3Placed > 0) {
-      console.log(`Pass 3: placed ${pass3Placed} additional words to maximize tile usage`);
+    if (passPlaced > 0) {
+      console.log(`Pass ${passNum}: placed ${passPlaced} additional words`);
     }
+    passNum++;
   }
 
   const validation = validateAllSequences(board);
