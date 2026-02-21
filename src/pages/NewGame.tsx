@@ -156,14 +156,15 @@ const NewGame = () => {
     <div className="min-h-screen bg-background py-8 px-4">
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center gap-3 mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/dashboard")}
-            className="mr-auto"
-          >
-            ← Back
-          </Button>
-          <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 w-8 rounded-lg" />
+          <img src={babbleBattleLogo} alt="BabbleBattle" className="h-12 w-auto" />
+          <div className="ml-auto">
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/dashboard")}
+            >
+              ← Back
+            </Button>
+          </div>
         </div>
 
         <Card>
