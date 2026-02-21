@@ -707,11 +707,15 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
   // This interleaves sizes for better intersection density
   const fibOrder = ['2', '3', '5', '8+', '4', '7', '6'];
   const fibBuckets = fibOrder.map(key => targetCounts.find(b => b.key === key)!).filter(Boolean);
+  const fibBucketsReversed = [...fibBuckets].reverse();
+  let pass1Flip = false; // alternates order each retry iteration
 
   let pass1Changed = true;
   while (pass1Changed) {
     pass1Changed = false;
-    for (const bucket of fibBuckets) {
+    const pass1Order = pass1Flip ? fibBucketsReversed : fibBuckets;
+    pass1Flip = !pass1Flip;
+    for (const bucket of pass1Order) {
       const pool = bucketPools[bucket.key];
       let poolIdx = 0;
       const maxAttemptsPerWord = bucket.key === '2' || bucket.key === '3' ? 500 : 200;
@@ -744,9 +748,12 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
   const tilesAfterPass1 = countTilesOnBoard(words, board);
   if (tilesAfterPass1 < TOTAL_TILES) {
     let pass2Changed = true;
+    let pass2Flip = false;
     while (pass2Changed) {
       pass2Changed = false;
-      for (const bucket of fibBuckets) {
+      const pass2Order = pass2Flip ? fibBucketsReversed : fibBuckets;
+      pass2Flip = !pass2Flip;
+      for (const bucket of pass2Order) {
         const pool = bucketPools[bucket.key];
         let poolIdx = 0;
 
