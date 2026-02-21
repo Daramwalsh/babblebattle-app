@@ -277,46 +277,52 @@ export const WordSearchGrid = ({
     }
 
     // Third priority: Check unsolved words for previous guesses
-    // Collect feedback from ALL intersecting unsolved words to detect crossover state
+    // Two-pass: first collect guessed letters, then validate against ALL crossing words
     {
       let bestLetter = '';
       let bestFeedback: string | null = null;
       let presentCount = 0;
-      let intersectingWordCount = 0; // total unsolved words that pass through this cell
 
+      // Collect all unsolved words intersecting this cell with their cell indices
+      const intersecting: Array<{ word: typeof words[0]; cellIndex: number }> = [];
       for (const word of words) {
         if (word.is_solved) continue;
         const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
         const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-
         if (cellIndex !== -1) {
-          intersectingWordCount++;
-          const prevGuess = previousGuesses.get(word.id) || '';
-          const prevFeedback2 = previousFeedback.get(word.id);
-          if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
-            let fb = prevFeedback2?.get(cellIndex) || null;
-            // Defensive: validate letter against THIS word's target at this position
-            // If it matches, it's 'correct' here regardless of propagated feedback
-            if (fb !== 'correct' && prevGuess[cellIndex].toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-              fb = 'correct';
-            }
-            if (!bestLetter) {
-              bestLetter = prevGuess[cellIndex];
-              bestFeedback = fb;
-            }
-            // Upgrade to green if any word has correct
-            if (fb === 'correct') {
-              bestFeedback = 'correct';
-            }
-            if (fb === 'present') {
-              presentCount++;
-            }
-          } else if (intersectingWordCount >= 2 && bestLetter) {
-            // This word has no guess, but another word placed a letter here.
-            // Validate the letter against THIS word's target to detect correct crossover
-            if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-              bestFeedback = 'correct';
-            }
+          intersecting.push({ word, cellIndex });
+        }
+      }
+
+      // Pass 1: find the best guessed letter and its feedback
+      for (const { word, cellIndex } of intersecting) {
+        const prevGuess = previousGuesses.get(word.id) || '';
+        const prevFeedback2 = previousFeedback.get(word.id);
+        if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
+          let fb = prevFeedback2?.get(cellIndex) || null;
+          // Defensive: validate letter against THIS word's target at this position
+          if (fb !== 'correct' && prevGuess[cellIndex].toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+            fb = 'correct';
+          }
+          if (!bestLetter) {
+            bestLetter = prevGuess[cellIndex];
+            bestFeedback = fb;
+          }
+          if (fb === 'correct') {
+            bestFeedback = 'correct';
+          }
+          if (fb === 'present') {
+            presentCount++;
+          }
+        }
+      }
+
+      // Pass 2: if we have a letter, validate it against ALL crossing words (even unguessed ones)
+      if (bestLetter && bestFeedback !== 'correct' && intersecting.length >= 2) {
+        for (const { word, cellIndex } of intersecting) {
+          if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+            bestFeedback = 'correct';
+            break;
           }
         }
       }
@@ -325,7 +331,7 @@ export const WordSearchGrid = ({
         // Purple when present in only ONE direction at a crossover
         // A crossover exists if 2+ unsolved words pass through this cell
         // Purple if: present in one direction AND (other word has no present OR no guess at all)
-        if (presentCount === 1 && intersectingWordCount >= 2 && bestFeedback !== 'correct') {
+        if (presentCount === 1 && intersecting.length >= 2 && bestFeedback !== 'correct') {
           bestFeedback = 'both-present';
         }
         return {
