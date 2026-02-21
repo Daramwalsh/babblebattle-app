@@ -302,6 +302,12 @@ function hasInvalidAdjacent(
   // For each NEW letter cell (not an intersection), check perpendicular neighbors.
   // Instead of rejecting outright, temporarily place the letter and check if the
   // resulting cross-word in the perpendicular direction is a valid dictionary word.
+  // DENSITY CONTROL: Limit the number of cells that run parallel to existing words
+  // to prevent overly dense clusters. At most MAX_PARALLEL_CONTACT new cells may
+  // touch an existing parallel word.
+  const MAX_PARALLEL_CONTACT = 2;
+  let parallelContactCount = 0;
+
   for (let i = 0; i < word.length; i++) {
     const row = startRow + rowDelta * i;
     const col = startCol + colDelta * i;
@@ -320,6 +326,12 @@ function hasInvalidAdjacent(
     }
 
     if (hasPerpNeighbor) {
+      parallelContactCount++;
+      // Too many cells running parallel — reject to keep board spread out
+      if (parallelContactCount > MAX_PARALLEL_CONTACT) {
+        return true;
+      }
+
       // Temporarily place the letter to check the cross-word
       const prevLetter = board[row][col].letter;
       board[row][col].letter = word[i];
