@@ -1,26 +1,50 @@
 
+# Plan: PWA Compatibility and Browser Support Reassurance
 
-# Fix: Clear Stale Letters at Crossover Cells When Opponent Guesses
+## Browser Compatibility Confirmation
+To answer your question directly: **Yes, it will work exactly as normal in the browser.**
 
-## Problem
-When your opponent guesses on a crossing word, your previous guess letters still show at the crossover cell. The opponent's guess should overwrite/clear your stale letter at that shared position.
+A Progressive Web App (PWA) is essentially a website with a "Manifest" file and a "Service Worker" that tells mobile devices (iOS/Android) and desktop browsers that the site is installable. 
+- **Regular Visitors**: They see the standard website exactly as it is now. They may notice it loads slightly faster because the PWA will cache some files (like images and the dictionary) in the background.
+- **Installing as an App**: When a user selects "Add to Home Screen" on their phone, the device uses the manifest to create an app icon and launch the site without the browser address bar, making it look and feel like a native app.
 
-## Root Cause
-In `Game.tsx`, when an opponent's guess arrives via realtime (line 381-416), only the **opponent's word** state is updated (`previousGuesses`, `previousFeedback`, etc.). The **user's active word** guess buffer and previous guess data at the crossover cell position are left untouched, so the grid keeps rendering the user's old letter.
+## Updated Technical Plan
 
-## Fix (one file change)
+### 1. Dependency Management
+- Add `vite-plugin-pwa` to `package.json`.
+- This is the standard tool for Vite projects to handle manifest generation and service worker management.
 
-### `src/pages/Game.tsx` -- Realtime handler (~line 381-416)
+### 2. Service Worker Migration (`src/sw.ts`)
+We currently have a manual `public/sw.js` for push notifications. I will:
+- Move the push notification logic into a new source file: `src/sw.ts`.
+- Add **Workbox** logic to `src/sw.ts` so it handles both push notifications and the PWA "offline-first" caching.
+- This ensures that your existing feature (getting notifications when it's your turn) continues to work perfectly inside the PWA.
 
-After updating the opponent's word state, add logic to clear crossover cells in all other words:
+### 3. PWA Configuration (`vite.config.ts`)
+- Configure the `VitePWA` plugin:
+  - **Strategy**: `injectManifest` (to allow our custom push logic).
+  - **Manifest**: Define app name, theme color (`#1a1d2e` to match your background), and icons.
+  - **Workbox**: Configure which files to cache (JS, CSS, HTML, and the dictionary text files).
 
-1. Get the cells of the opponent's guessed word
-2. For every **other** unsolved word, check if any of its cells overlap with the opponent's word
-3. For each overlapping cell, clear that position in:
-   - `guesses` (the current typing buffer) -- so a stale typed letter doesn't mask the opponent's guess
-   - `previousGuesses` for that other word -- so the user's old guess letter at the crossover position is removed
+### 4. App Icons & Assets
+- I will create/update the necessary icons in the `public/` folder:
+  - `pwa-192x192.png`
+  - `pwa-512x512.png`
+  - `apple-touch-icon.png` (specifically for iOS).
 
-This way, the grid's `getCellContent` will fall through to the crossing-word check (lines 183-195) and display the opponent's latest letter with its feedback color, instead of showing the user's stale letter.
+### 5. Mobile Meta Tags (`index.html`)
+- Add specific tags for iOS to ensure it hides the Safari toolbar and uses the correct status bar style when installed:
+```html
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+```
 
-### Why this is enough
-The rendering logic in `WordSearchGrid.tsx` already handles showing crossing word feedback at lines 183-195. The only reason it wasn't working is that stale data in the active word's buffers was being returned first (lines 197-207 and 210-219). Clearing those positions lets the existing crossing-word logic take over naturally.
+### 6. Service Worker Registration (`src/hooks/usePushNotifications.ts`)
+- Update the registration path from `/sw.js` to whatever the final PWA output is (usually still `/sw.js` but we'll ensure consistency).
+
+## Expected Outcome
+- The website remains a standard website for all browser users.
+- On iOS/Android, a "Add to Home Screen" prompt (or manual option) becomes available.
+- Once "installed", the app launches full-screen without the browser URL bar.
+- Push notifications continue to work seamlessly.
+
