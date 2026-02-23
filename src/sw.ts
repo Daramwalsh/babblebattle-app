@@ -1,14 +1,12 @@
-// BabbleBattle Service Worker for Push Notifications
+/// <reference lib="webworker" />
+import { precacheAndRoute } from "workbox-precaching";
 
-self.addEventListener("install", (event) => {
-  console.log("[SW] Service worker installed");
-  self.skipWaiting();
-});
+declare const self: ServiceWorkerGlobalScope;
 
-self.addEventListener("activate", (event) => {
-  console.log("[SW] Service worker activated");
-  event.waitUntil(self.clients.claim());
-});
+// Workbox will inject the precache manifest here
+precacheAndRoute(self.__WB_MANIFEST);
+
+// ─── Push Notification Handlers (migrated from public/sw.js) ───
 
 self.addEventListener("push", (event) => {
   console.log("[SW] Push event received");
@@ -16,8 +14,9 @@ self.addEventListener("push", (event) => {
   let data = {
     title: "Your turn!",
     body: "It's your move in BabbleBattle",
-    icon: "/favicon.ico",
+    icon: "/pwa-192x192.png",
     url: "/dashboard",
+    tag: "babble-notification",
   };
 
   if (event.data) {
@@ -28,10 +27,10 @@ self.addEventListener("push", (event) => {
     }
   }
 
-  const options = {
+  const options: any = {
     body: data.body,
-    icon: data.icon || "/favicon.ico",
-    badge: "/favicon.ico",
+    icon: data.icon || "/pwa-192x192.png",
+    badge: "/pwa-192x192.png",
     data: { url: data.url || "/dashboard" },
     vibrate: [200, 100, 200],
     tag: data.tag || "babble-notification",
@@ -52,14 +51,12 @@ self.addEventListener("notificationclick", (event) => {
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
-        // If we already have a window open, focus it and navigate
         for (const client of clientList) {
           if (client.url.includes(self.location.origin)) {
             client.navigate(url);
             return client.focus();
           }
         }
-        // Otherwise open a new window
         return self.clients.openWindow(url);
       })
   );

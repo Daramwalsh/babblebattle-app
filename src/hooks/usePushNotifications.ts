@@ -36,9 +36,8 @@ export function usePushNotifications(userId: string | null) {
 
     (async () => {
       try {
-        const registration = await navigator.serviceWorker.register("/sw.js", {
-          scope: "/",
-        });
+        // PWA plugin auto-registers the service worker; just wait for it
+        const registration = await navigator.serviceWorker.ready;
         console.log("[Push] Service worker registered");
 
         const existingSub = await (registration as any).pushManager.getSubscription();
