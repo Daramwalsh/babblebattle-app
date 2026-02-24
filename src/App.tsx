@@ -11,6 +11,7 @@ import NewGame from "./pages/NewGame";
 import Game from "./pages/Game";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+import PwaInstallPrompt from "./components/PwaInstallPrompt";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,7 @@ const App = () => (
       <TooltipProvider>
         <Sonner />
         <Toaster />
+        <PwaInstallPrompt />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
