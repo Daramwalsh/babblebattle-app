@@ -52,7 +52,11 @@ export function usePushNotifications(userId: string | null) {
 
   const subscribe = useCallback(async () => {
     if (!isSupported || !userId || !VAPID_PUBLIC_KEY) {
-      console.warn("[Push] Not supported or missing VAPID key");
+      console.warn("[Push] Not supported or missing VAPID key", {
+        isSupported,
+        userId,
+        hasVapidKey: !!VAPID_PUBLIC_KEY,
+      });
       return false;
     }
 
