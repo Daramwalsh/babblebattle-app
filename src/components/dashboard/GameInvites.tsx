@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -19,26 +19,10 @@ interface GameInvite {
 export const GameInvites = ({ userId }: { userId: string }) => {
   const navigate = useNavigate();
   const [invites, setInvites] = useState<GameInvite[]>([]);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const isActiveRef = useRef(true);
 
-  useEffect(() => {
-    fetchInvites();
-
-    const channel = supabase
-      .channel("game-invites")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "game_participants" },
-        () => fetchInvites()
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId]);
-
-  const fetchInvites = async () => {
-    // Use `as any` to work around stale generated types
+  const fetchInvites = useCallback(async () => {
     const { data, error } = await (supabase
       .from("game_participants")
       .select("id, game_id, status, games(id, created_at, created_by)") as any)
@@ -75,7 +59,45 @@ export const GameInvites = ({ userId }: { userId: string }) => {
     }));
 
     setInvites(mapped);
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    isActiveRef.current = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout>;
+
+    const createChannel = () => {
+      if (!isActiveRef.current) return;
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+
+      const channel = supabase
+        .channel(`game-invites-${Date.now()}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "game_participants", filter: `user_id=eq.${userId}` },
+          () => fetchInvites()
+        )
+        .subscribe((status, err) => {
+          if (status === "SUBSCRIBED") {
+            fetchInvites();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            console.warn(`Invites channel ${status}, reconnecting in 3s...`, err || "");
+            if (isActiveRef.current) {
+              reconnectTimeout = setTimeout(createChannel, 3000);
+            }
+          }
+        });
+
+      channelRef.current = channel;
+    };
+
+    createChannel();
+
+    return () => {
+      isActiveRef.current = false;
+      clearTimeout(reconnectTimeout);
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+    };
+  }, [userId, fetchInvites]);
 
   const acceptInvite = async (invite: GameInvite) => {
     const { error } = await supabase.rpc("accept_game_invite", {

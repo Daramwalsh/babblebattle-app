@@ -218,22 +218,16 @@ export const GamesList = ({ userId }: { userId: string }) => {
       if (!isActive) return;
       if (currentChannel) supabase.removeChannel(currentChannel);
 
-      // Build server-side filter for user's active game IDs
-      const ids = gameIdsRef.current;
-      const gamesFilter = ids.length > 0 ? `id=in.(${ids.join(',')})` : undefined;
-
       const channel = supabase
         .channel(`games-changes-${Date.now()}`);
       
-      // Only subscribe to games the user is part of (server-side filtered)
-      if (gamesFilter) {
-        channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "games", filter: gamesFilter }, () => {
-          debouncedFetchGames();
-        });
-      }
+      // Listen to all games UPDATEs — RLS scopes to games user participates in
+      channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "games" }, () => {
+        debouncedFetchGames();
+      });
 
-      // Detect new game invites targeting this user
-      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "game_participants", filter: `user_id=eq.${userId}` }, () => {
+      // Detect new game invites/changes targeting this user
+      channel.on("postgres_changes", { event: "*", schema: "public", table: "game_participants", filter: `user_id=eq.${userId}` }, () => {
         debouncedFetchGames();
       });
 
