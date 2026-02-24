@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { X, Share, Plus } from "lucide-react";
+import { X, Share, Upload } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
 const appIcon = "/pwa-192x192.png";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -7,46 +9,111 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+type PointerPosition =
+  | "top-right"
+  | "top-left"
+  | "bottom-center"
+  | "bottom-right"
+  | "none";
+
+interface BrowserEnv {
+  browser: string;
+  os: "ios" | "android" | "other";
+  pointerPosition: PointerPosition;
+}
+
+function detectBrowserEnv(): BrowserEnv {
+  const ua = navigator.userAgent;
+  const isIos =
+    /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+  const isAndroid = /Android/i.test(ua);
+
+  if (isIos) {
+    // Chrome on iOS
+    if (/CriOS/i.test(ua))
+      return { browser: "chrome", os: "ios", pointerPosition: "top-right" };
+    // Firefox on iOS
+    if (/FxiOS/i.test(ua))
+      return { browser: "firefox", os: "ios", pointerPosition: "top-right" };
+    // Default Safari
+    return { browser: "safari", os: "ios", pointerPosition: "bottom-center" };
+  }
+
+  if (isAndroid) {
+    // Order matters — Brave includes "Chrome" in UA
+    if ((navigator as any).brave) 
+      return { browser: "brave", os: "android", pointerPosition: "bottom-right" };
+    if (/SamsungBrowser/i.test(ua))
+      return { browser: "samsung", os: "android", pointerPosition: "bottom-center" };
+    if (/Firefox/i.test(ua))
+      return { browser: "firefox", os: "android", pointerPosition: "top-right" };
+    if (/Chrome/i.test(ua))
+      return { browser: "chrome", os: "android", pointerPosition: "top-right" };
+  }
+
+  return { browser: "other", os: "other", pointerPosition: "none" };
+}
+
 const PwaInstallPrompt = () => {
   const [show, setShow] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [showIosGuide, setShowIosGuide] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [env, setEnv] = useState<BrowserEnv>({
+    browser: "other",
+    os: "other",
+    pointerPosition: "none",
+  });
 
   useEffect(() => {
-    // Don't show if already installed (standalone)
+    // Standalone — never show
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as any).standalone === true;
     if (isStandalone) return;
 
-    // Don't show if dismissed recently (24h)
-    const dismissed = localStorage.getItem("pwa-install-dismissed");
-    if (dismissed && Date.now() - parseInt(dismissed) < 86400000) return;
+    // Max 2 dismissals per session
+    const count = parseInt(sessionStorage.getItem("pwa-dismiss-count") || "0", 10);
+    if (count >= 2) return;
 
-    const ua = navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
-    setIsIos(ios);
+    const detected = detectBrowserEnv();
+    setEnv(detected);
 
-    if (ios) {
-      // iOS: no beforeinstallprompt, show after short delay
-      const timer = setTimeout(() => setShow(true), 2000);
+    const showBanner = () => {
+      // Only show if user is logged in
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session) setShow(true);
+      });
+    };
+
+    if (detected.os === "ios") {
+      const timer = setTimeout(showBanner, 2000);
       return () => clearTimeout(timer);
     }
 
-    // Android / Chrome: listen for beforeinstallprompt
+    // Android / desktop: listen for beforeinstallprompt
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setShow(true);
+      showBanner();
     };
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+
+    // Also listen for auth changes — show after login
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!session) setShow(false);
+      }
+    );
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleInstall = useCallback(async () => {
-    if (isIos) {
-      setShowIosGuide(true);
+    if (env.os === "ios") {
+      // On iOS there's no programmatic install — the button text IS the instruction
       return;
     }
     if (deferredPrompt) {
@@ -55,41 +122,51 @@ const PwaInstallPrompt = () => {
       if (outcome === "accepted") setShow(false);
       setDeferredPrompt(null);
     }
-  }, [isIos, deferredPrompt]);
+  }, [env.os, deferredPrompt]);
 
   const handleDismiss = () => {
     setShow(false);
-    setShowIosGuide(false);
-    localStorage.setItem("pwa-install-dismissed", Date.now().toString());
+    const count = parseInt(sessionStorage.getItem("pwa-dismiss-count") || "0", 10);
+    sessionStorage.setItem("pwa-dismiss-count", (count + 1).toString());
   };
 
   if (!show) return null;
 
+  const isTop = env.pointerPosition === "top-right" || env.pointerPosition === "top-left";
+  const isBottom =
+    env.pointerPosition === "bottom-center" || env.pointerPosition === "bottom-right";
+  const hasPointer = env.pointerPosition !== "none";
+
+  // Pointer horizontal offset
+  const pointerHorizontalClass =
+    env.pointerPosition === "top-right" || env.pointerPosition === "bottom-right"
+      ? "right-6"
+      : env.pointerPosition === "bottom-center" || env.pointerPosition === "top-left"
+        ? "left-1/2 -translate-x-1/2"
+        : "";
+
+  // The iOS share icon: Safari uses the "upload" style, Chrome uses three dots
+  const isIos = env.os === "ios";
+
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto max-w-md rounded-2xl border border-primary/30 bg-foreground/95 backdrop-blur-lg shadow-2xl shadow-primary/20">
-        {showIosGuide ? (
-          <div className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-background">Add to Home Screen</span>
-              <button onClick={handleDismiss} className="text-background/50 p-1">
-                <X size={18} />
-              </button>
-            </div>
-            <div className="space-y-2 text-sm text-background/70">
-              <div className="flex items-center gap-2">
-                <span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold">1</span>
-                <span>Tap the <Share size={14} className="inline -mt-0.5 text-primary" /> Share button in Safari</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold">2</span>
-                <span>Scroll down and tap <Plus size={14} className="inline -mt-0.5 text-primary" /> <strong className="text-background">Add to Home Screen</strong></span>
-              </div>
-            </div>
-          </div>
-        ) : (
+    <div
+      className={`fixed left-0 right-0 z-50 p-3 ${
+        isTop
+          ? "top-0 pt-[max(0.75rem,env(safe-area-inset-top))]"
+          : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      }`}
+    >
+      <div className="relative mx-auto max-w-md">
+        {/* Pointer triangle pointing UP (banner at top, share button is above) */}
+        {hasPointer && isTop && (
+          <div
+            className={`absolute -top-2 ${pointerHorizontalClass} w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-b-[10px] border-b-foreground/95`}
+          />
+        )}
+
+        <div className="rounded-2xl border border-primary/30 bg-foreground/95 backdrop-blur-lg shadow-2xl shadow-primary/20">
           <button
-            onClick={handleInstall}
+            onClick={isIos ? undefined : handleInstall}
             className="flex items-center gap-3 w-full p-3 text-left"
           >
             <img
@@ -99,23 +176,49 @@ const PwaInstallPrompt = () => {
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-background leading-tight">
-                Install BabbleBattle
+                Install to get notified when it's your turn!
               </p>
-              <p className="text-xs text-background/60 mt-0.5">
-                Save to home screen for notifications & the best experience
-              </p>
+              {isIos ? (
+                <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
+                  {env.browser === "safari" ? (
+                    <Upload size={13} className="inline text-primary flex-shrink-0" />
+                  ) : (
+                    <Share size={13} className="inline text-primary flex-shrink-0" />
+                  )}
+                  <span>
+                    Tap <strong className="text-background">Share</strong> →{" "}
+                    <strong className="text-background">Add to Home Screen</strong>
+                  </span>
+                </p>
+              ) : (
+                <p className="text-xs text-background/60 mt-0.5">
+                  Tap Install for the best experience
+                </p>
+              )}
             </div>
-            <span className="flex-shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
-              Install
-            </span>
+            {!isIos && (
+              <span className="flex-shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
+                Install
+              </span>
+            )}
             <button
-              onClick={(e) => { e.stopPropagation(); handleDismiss(); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDismiss();
+              }}
               className="flex-shrink-0 p-1 text-background/40"
               aria-label="Dismiss"
             >
               <X size={16} />
             </button>
           </button>
+        </div>
+
+        {/* Pointer triangle pointing DOWN (banner at bottom, share button is below) */}
+        {hasPointer && isBottom && (
+          <div
+            className={`absolute -bottom-2 ${pointerHorizontalClass} w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[10px] border-t-foreground/95`}
+          />
         )}
       </div>
     </div>
