@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS on_game_invite_accepted ON public.game_participants;
