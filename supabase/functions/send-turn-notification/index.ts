@@ -142,8 +142,8 @@ Deno.serve(async (req) => {
     const type = body.type || "turn"; // backward compat: old trigger doesn't send type
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, svcKey);
 
     const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
@@ -172,6 +172,52 @@ Deno.serve(async (req) => {
         body: `${actorName} accepted your friend request`,
         icon: "/favicon.ico",
         url: "/dashboard",
+      });
+    } else if (type === "game_invite") {
+      // Incoming game invite
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      notificationPayload = JSON.stringify({
+        title: "Game invite!",
+        body: `${actorName} invited you to a game`,
+        icon: "/favicon.ico",
+        url: "/dashboard",
+        tag: `game-invite-${gameId}`,
+      });
+    } else if (type === "friend_request") {
+      // Incoming friend request
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      notificationPayload = JSON.stringify({
+        title: "Friend request!",
+        body: `${actorName} sent you a friend request`,
+        icon: "/favicon.ico",
+        url: "/dashboard",
+        tag: "friend-request",
+      });
+    } else if (type === "game_completed" || type === "game_resigned") {
+      // Game outcome
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      const outcome = body.outcome || "ended"; // "won", "lost", "draw", "resigned"
+      let bodyText: string;
+      if (type === "game_resigned") {
+        bodyText = `${actorName} resigned — you win!`;
+      } else if (outcome === "won") {
+        bodyText = `You beat ${actorName}! 🎉`;
+      } else if (outcome === "lost") {
+        bodyText = `${actorName} won the game`;
+      } else {
+        bodyText = `Your game with ${actorName} ended in a draw`;
+      }
+      notificationPayload = JSON.stringify({
+        title: type === "game_resigned" ? "Opponent resigned!" : "Game over!",
+        body: bodyText,
+        icon: "/favicon.ico",
+        url: `/game/${gameId}`,
+        tag: `game-outcome-${gameId}`,
       });
     } else {
       // Turn change (original behavior)
