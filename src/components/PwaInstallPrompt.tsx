@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { X, Share, Plus } from "lucide-react";
+import appIcon from "@/assets/babble-battle-logo.png";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -92,7 +93,7 @@ const PwaInstallPrompt = () => {
             className="flex items-center gap-3 w-full p-3 text-left"
           >
             <img
-              src="/pwa-192x192.png"
+              src={appIcon}
               alt="BabbleBattle"
               className="h-12 w-12 rounded-xl flex-shrink-0"
             />
