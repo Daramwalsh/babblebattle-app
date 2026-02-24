@@ -499,8 +499,9 @@ Deno.serve(async (req) => {
         if (response.status === 201 || response.status === 200) {
           console.log(`[notify] ✓ Push sent to ${sub.id} (${response.status})`);
           sent++;
-        } else if (response.status === 404 || response.status === 410) {
-          console.log(`[notify] Subscription ${sub.id} expired (${response.status}), will clean up`);
+        } else if (response.status === 403 || response.status === 404 || response.status === 410) {
+          const reason = response.status === 403 ? 'stale_vapid_or_expired' : 'expired';
+          console.log(`[notify] Subscription ${sub.id} invalid (${response.status} ${reason}), will clean up`);
           expiredIds.push(sub.id);
         } else {
           const respBody = await response.text();
