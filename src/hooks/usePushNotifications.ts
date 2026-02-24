@@ -112,6 +112,9 @@ async function validateAndHeal(
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
+    console.log("[Push] Fresh subscription created after VAPID heal");
+    await syncSubscriptionToDb(userId, newSub);
+    return newSub;
   } catch (err) {
     console.error("[Push] Failed to create fresh subscription:", err);
     return null;
