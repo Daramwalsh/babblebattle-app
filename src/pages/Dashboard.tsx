@@ -26,17 +26,9 @@ const Dashboard = () => {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, subscribe } = usePushNotifications(user?.id ?? null);
+  const [notifDismissed, setNotifDismissed] = useState(false);
 
-  // Auto-subscribe to push notifications after login
-  useEffect(() => {
-    if (user && isSupported && permission === "default" && !isSubscribed) {
-      // Small delay to not overwhelm the user immediately
-      const timer = setTimeout(() => {
-        subscribe();
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [user, isSupported, permission, isSubscribed, subscribe]);
+  const showNotifBanner = isSupported && permission === "default" && !isSubscribed && !notifDismissed && !loading;
 
   useEffect(() => {
     const checkUser = async () => {
@@ -127,6 +119,24 @@ const Dashboard = () => {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {showNotifBanner && (
+          <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3">
+            <Bell className="h-5 w-5 shrink-0 text-primary" />
+            <p className="flex-1 text-sm text-foreground">
+              Enable notifications to know when it's your turn!
+            </p>
+            <Button size="sm" onClick={() => subscribe()}>
+              Enable
+            </Button>
+            <button
+              onClick={() => setNotifDismissed(true)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              Later
+            </button>
+          </div>
+        )}
 
         <Tabs defaultValue="games" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
