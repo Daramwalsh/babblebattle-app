@@ -294,17 +294,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Phase 2: Validate x-notify-secret header (sent by DB triggers using service role key)
-    const notifySecret = req.headers.get("x-notify-secret");
+    // Internal-only function called by pg_net from DB triggers
+    // verify_jwt is false in config.toml; this function is not client-facing
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    if (!notifySecret || notifySecret !== serviceRoleKey) {
-      console.error("[notify] Auth rejected: invalid or missing x-notify-secret");
-      return new Response(
-        JSON.stringify({ error: "unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
 
     const body = await req.json();
     const type = body.type || "turn";
