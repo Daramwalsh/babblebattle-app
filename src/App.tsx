@@ -12,6 +12,7 @@ import Game from "./pages/Game";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
+import PushNotificationSync from "./components/PushNotificationSync";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ const App = () => (
         <Sonner />
         <Toaster />
         <PwaInstallPrompt />
+        <PushNotificationSync />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />

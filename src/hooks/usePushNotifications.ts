@@ -1,7 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-// VAPID public key must be set in .env as VITE_VAPID_PUBLIC_KEY
 const VAPID_PUBLIC_KEY = (import.meta as any).env?.VITE_VAPID_PUBLIC_KEY || "";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -23,7 +22,6 @@ function arraysEqual(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-/** Check if existing browser subscription matches the current VAPID key */
 function isSubscriptionKeyValid(subscription: PushSubscription): boolean {
   try {
     const existingKey = subscription.options?.applicationServerKey;
@@ -36,14 +34,23 @@ function isSubscriptionKeyValid(subscription: PushSubscription): boolean {
   }
 }
 
-/** Ensure a valid subscription exists in the DB for this endpoint */
+function getDeviceLabel(): string {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
+  if (/Android/.test(ua)) return "Android";
+  if (/Mac/.test(ua)) return "Mac";
+  if (/Windows/.test(ua)) return "Windows";
+  if (/Linux/.test(ua)) return "Linux";
+  return "Unknown";
+}
+
+/** Sync subscription to DB, returns true if successful */
 async function syncSubscriptionToDb(
   userId: string,
   subscription: PushSubscription
 ): Promise<boolean> {
   const subJson = subscription.toJSON();
 
-  // Check if this exact subscription already exists
   const { data: existing } = await (supabase
     .from("push_subscriptions")
     .select("id") as any)
@@ -51,19 +58,22 @@ async function syncSubscriptionToDb(
     .eq("subscription->>endpoint", subJson.endpoint);
 
   if (existing && existing.length > 0) {
-    return true; // already stored
+    console.log("[Push] Subscription already in DB");
+    return true;
   }
 
-  const deviceLabel = getDeviceLabel();
-  const { error } = await (supabase
-    .from("push_subscriptions") as any)
-    .insert({
-      user_id: userId,
-      subscription: subJson,
-      device_label: deviceLabel,
-    });
+  const { error } = await (supabase.from("push_subscriptions") as any).insert({
+    user_id: userId,
+    subscription: subJson,
+    device_label: getDeviceLabel(),
+  });
 
   if (error) {
+    // Ignore unique constraint violations (duplicate)
+    if (error.code === "23505") {
+      console.log("[Push] Subscription already exists (unique constraint)");
+      return true;
+    }
     console.error("[Push] Failed to store subscription:", error);
     return false;
   }
@@ -74,98 +84,136 @@ async function syncSubscriptionToDb(
 
 /** Remove stale subscriptions from DB by endpoint */
 async function removeStaleFromDb(userId: string, endpoint: string) {
-  await (supabase
-    .from("push_subscriptions")
-    .delete() as any)
+  await (supabase.from("push_subscriptions").delete() as any)
     .eq("user_id", userId)
     .eq("subscription->>endpoint", endpoint);
   console.log("[Push] Removed stale subscription from DB");
 }
 
 /**
- * Validate and heal an existing browser subscription.
- * Returns a valid PushSubscription or null.
+ * Core logic: ensure a valid push subscription exists in both browser and DB.
+ * Handles: no subscription, VAPID mismatch, missing DB row.
+ * Returns the valid PushSubscription or null.
  */
-async function validateAndHeal(
+async function ensureSubscription(
   registration: ServiceWorkerRegistration,
   userId: string
 ): Promise<PushSubscription | null> {
   const existingSub = await registration.pushManager.getSubscription();
 
-  if (!existingSub) return null;
+  if (existingSub) {
+    if (isSubscriptionKeyValid(existingSub)) {
+      // Key matches — ensure DB has it
+      console.log("[Push] Existing subscription valid, syncing to DB");
+      const synced = await syncSubscriptionToDb(userId, existingSub);
+      return synced ? existingSub : null;
+    }
 
-  if (isSubscriptionKeyValid(existingSub)) {
-    // Key matches — ensure it's in the DB
-    await syncSubscriptionToDb(userId, existingSub);
-    return existingSub;
+    // VAPID key mismatch — heal
+    console.warn("[Push] VAPID key mismatch — healing subscription");
+    const oldEndpoint = existingSub.endpoint;
+    await existingSub.unsubscribe();
+    await removeStaleFromDb(userId, oldEndpoint);
+  } else {
+    console.log("[Push] No existing browser subscription found");
   }
 
-  // Key mismatch: unsubscribe old, clean DB, create fresh
-  console.warn("[Push] VAPID key mismatch detected — healing subscription");
-  const oldEndpoint = existingSub.endpoint;
-  await existingSub.unsubscribe();
-  await removeStaleFromDb(userId, oldEndpoint);
-
-  // Create fresh subscription
+  // Create new subscription
   try {
     const newSub = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
-    console.log("[Push] Fresh subscription created after VAPID heal");
-    await syncSubscriptionToDb(userId, newSub);
-    return newSub;
+    console.log("[Push] New subscription created");
+    const synced = await syncSubscriptionToDb(userId, newSub);
+    return synced ? newSub : null;
   } catch (err) {
-    console.error("[Push] Failed to create fresh subscription:", err);
+    console.error("[Push] Failed to create subscription:", err);
     return null;
   }
 }
 
+export type PushStatus =
+  | "loading"
+  | "unsupported"
+  | "no_vapid_key"
+  | "permission_default"
+  | "permission_denied"
+  | "subscribed"
+  | "not_subscribed";
+
 export function usePushNotifications(userId: string | null) {
+  const [status, setStatus] = useState<PushStatus>("loading");
   const [permission, setPermission] = useState<NotificationPermission>(
     typeof Notification !== "undefined" ? Notification.permission : "default"
   );
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [isSupported, setIsSupported] = useState(false);
+  const isRunning = useRef(false);
 
-  useEffect(() => {
-    const supported =
-      "serviceWorker" in navigator &&
-      "PushManager" in window &&
-      "Notification" in window;
-    setIsSupported(supported);
-  }, []);
+  const isSupported =
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window;
 
-  // Auto-heal on mount when permission is already granted
+  // Derive simple booleans for backward compat
+  const isSubscribed = status === "subscribed";
+
+  // Auto-ensure subscription on mount when permission is already granted
   useEffect(() => {
-    if (!isSupported || !userId || !VAPID_PUBLIC_KEY) return;
+    if (!isSupported) {
+      setStatus("unsupported");
+      return;
+    }
+    if (!VAPID_PUBLIC_KEY) {
+      setStatus("no_vapid_key");
+      return;
+    }
+    if (!userId) {
+      setStatus("loading");
+      return;
+    }
+
+    const currentPerm = Notification.permission;
+    setPermission(currentPerm);
+
+    if (currentPerm === "denied") {
+      setStatus("permission_denied");
+      return;
+    }
+
+    if (currentPerm === "default") {
+      setStatus("permission_default");
+      return;
+    }
+
+    // Permission is granted — ensure subscription exists
+    if (isRunning.current) return;
+    isRunning.current = true;
 
     (async () => {
       try {
-        const registration = await navigator.serviceWorker.ready;
-        console.log("[Push] Service worker registered");
+        // Add timeout to avoid silent hangs on SW ready
+        const registration = await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("SW ready timeout")), 10000)
+          ),
+        ]);
 
-        if (Notification.permission === "granted") {
-          const sub = await validateAndHeal(registration, userId);
-          setIsSubscribed(!!sub);
-        } else {
-          // Just check if there's an existing subscription
-          const existingSub = await registration.pushManager.getSubscription();
-          setIsSubscribed(!!existingSub);
-        }
+        const sub = await ensureSubscription(registration, userId);
+        setStatus(sub ? "subscribed" : "not_subscribed");
       } catch (err) {
-        console.error("[Push] SW registration failed:", err);
+        console.error("[Push] Auto-ensure failed:", err);
+        setStatus("not_subscribed");
+      } finally {
+        isRunning.current = false;
       }
     })();
   }, [isSupported, userId]);
 
   const subscribe = useCallback(async () => {
     if (!isSupported || !userId || !VAPID_PUBLIC_KEY) {
-      console.warn("[Push] Not supported or missing VAPID key", {
-        isSupported,
-        userId,
-        hasVapidKey: !!VAPID_PUBLIC_KEY,
-      });
+      console.warn("[Push] Cannot subscribe:", { isSupported, userId, hasKey: !!VAPID_PUBLIC_KEY });
       return false;
     }
 
@@ -174,32 +222,23 @@ export function usePushNotifications(userId: string | null) {
       setPermission(perm);
 
       if (perm !== "granted") {
-        console.log("[Push] Permission denied");
+        setStatus("permission_denied");
         return false;
       }
 
-      const registration = await navigator.serviceWorker.ready;
-      const sub = await validateAndHeal(registration, userId);
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("SW ready timeout")), 10000)
+        ),
+      ]);
 
-      if (sub) {
-        setIsSubscribed(true);
-        return true;
-      }
-
-      // No existing sub — create new
-      const newSub = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
-      });
-      console.log("[Push] New subscription created");
-
-      const stored = await syncSubscriptionToDb(userId, newSub);
-      if (!stored) return false;
-
-      setIsSubscribed(true);
-      return true;
+      const sub = await ensureSubscription(registration, userId);
+      setStatus(sub ? "subscribed" : "not_subscribed");
+      return !!sub;
     } catch (err) {
       console.error("[Push] Subscribe error:", err);
+      setStatus("not_subscribed");
       return false;
     }
   }, [isSupported, userId]);
@@ -217,7 +256,7 @@ export function usePushNotifications(userId: string | null) {
         await removeStaleFromDb(userId, endpoint);
       }
 
-      setIsSubscribed(false);
+      setStatus("permission_default");
       return true;
     } catch (err) {
       console.error("[Push] Unsubscribe error:", err);
@@ -229,17 +268,8 @@ export function usePushNotifications(userId: string | null) {
     isSupported,
     permission,
     isSubscribed,
+    status,
     subscribe,
     unsubscribe,
   };
-}
-
-function getDeviceLabel(): string {
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/.test(ua)) return "iOS";
-  if (/Android/.test(ua)) return "Android";
-  if (/Mac/.test(ua)) return "Mac";
-  if (/Windows/.test(ua)) return "Windows";
-  if (/Linux/.test(ua)) return "Linux";
-  return "Unknown";
 }
