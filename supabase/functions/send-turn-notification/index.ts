@@ -3,50 +3,65 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-notify-secret",
 };
 
-// Web Push crypto utilities for VAPID
-async function generateVapidAuthHeader(
+// ─── Web Push RFC 8291 encryption utilities ───
+
+function base64UrlToUint8Array(b64url: string): Uint8Array {
+  const padding = "=".repeat((4 - (b64url.length % 4)) % 4);
+  const base64 = (b64url + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+function uint8ArrayToBase64Url(arr: Uint8Array): string {
+  let binary = "";
+  for (const b of arr) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function concatUint8Arrays(...arrays: Uint8Array[]): Uint8Array {
+  const total = arrays.reduce((sum, a) => sum + a.length, 0);
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const a of arrays) {
+    result.set(a, offset);
+    offset += a.length;
+  }
+  return result;
+}
+
+async function generateVapidJwt(
   endpoint: string,
   vapidSubject: string,
   vapidPublicKey: string,
   vapidPrivateKey: string
-) {
+): Promise<string> {
   const audience = new URL(endpoint).origin;
-  const expiration = Math.floor(Date.now() / 1000) + 12 * 60 * 60; // 12 hours
+  const expiration = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
 
   const header = { typ: "JWT", alg: "ES256" };
-  const payload = {
-    aud: audience,
-    exp: expiration,
-    sub: vapidSubject,
-  };
+  const payload = { aud: audience, exp: expiration, sub: vapidSubject };
 
   const encoder = new TextEncoder();
-
-  const b64url = (buf: ArrayBuffer | Uint8Array) => {
-    const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-    let binary = "";
-    for (const b of bytes) binary += String.fromCharCode(b);
-    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  };
+  const b64url = (buf: Uint8Array) => uint8ArrayToBase64Url(buf);
 
   const headerB64 = b64url(encoder.encode(JSON.stringify(header)));
   const payloadB64 = b64url(encoder.encode(JSON.stringify(payload)));
   const unsignedToken = `${headerB64}.${payloadB64}`;
 
-  // Import the VAPID private key
-  const rawPrivateKey = base64UrlToUint8Array(vapidPrivateKey);
-  const rawPublicKey = base64UrlToUint8Array(vapidPublicKey);
+  const rawPriv = base64UrlToUint8Array(vapidPrivateKey);
+  const rawPub = base64UrlToUint8Array(vapidPublicKey);
 
-  // Build the JWK for ES256
   const jwk = {
     kty: "EC",
     crv: "P-256",
-    x: b64url(rawPublicKey.slice(1, 33)),
-    y: b64url(rawPublicKey.slice(33, 65)),
-    d: b64url(rawPrivateKey),
+    x: b64url(rawPub.slice(1, 33)),
+    y: b64url(rawPub.slice(33, 65)),
+    d: b64url(rawPriv),
   };
 
   const key = await crypto.subtle.importKey(
@@ -57,38 +72,188 @@ async function generateVapidAuthHeader(
     ["sign"]
   );
 
-  const signature = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    encoder.encode(unsignedToken)
+  const signature = new Uint8Array(
+    await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      key,
+      encoder.encode(unsignedToken)
+    )
   );
 
-  // Convert DER signature to raw r||s format if needed
-  const sigBytes = new Uint8Array(signature);
-  let rawSig: Uint8Array;
-  if (sigBytes.length === 64) {
-    rawSig = sigBytes;
-  } else {
-    // It's already raw from WebCrypto
-    rawSig = sigBytes;
-  }
-
-  const jwt = `${unsignedToken}.${b64url(rawSig)}`;
-
-  return {
-    authorization: `vapid t=${jwt}, k=${vapidPublicKey}`,
-  };
+  return `${unsignedToken}.${b64url(signature)}`;
 }
 
-function base64UrlToUint8Array(base64Url: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64Url.length % 4)) % 4);
-  const base64 = (base64Url + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
+/** RFC 8291 Web Push payload encryption using aes128gcm */
+async function encryptPayload(
+  payload: string,
+  subscriptionKeys: { p256dh: string; auth: string }
+): Promise<{ encrypted: Uint8Array; localPublicKey: Uint8Array; salt: Uint8Array }> {
+  const encoder = new TextEncoder();
+
+  // Decode subscriber keys
+  const clientPublicKeyBytes = base64UrlToUint8Array(subscriptionKeys.p256dh);
+  const clientAuthSecret = base64UrlToUint8Array(subscriptionKeys.auth);
+
+  // Generate ephemeral ECDH key pair
+  const localKeyPair = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" },
+    true,
+    ["deriveBits"]
+  ) as CryptoKeyPair;
+
+  // Export the local public key in uncompressed format
+  const localPublicKeyRaw = new Uint8Array(
+    await crypto.subtle.exportKey("raw", localKeyPair.publicKey)
+  );
+
+  // Import the client's public key
+  const clientPublicKey = await crypto.subtle.importKey(
+    "raw",
+    clientPublicKeyBytes,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    []
+  );
+
+  // ECDH shared secret
+  const sharedSecret = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "ECDH", public: clientPublicKey },
+      localKeyPair.privateKey,
+      256
+    )
+  );
+
+  // Generate 16-byte salt
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+
+  // HKDF to derive IKM from auth secret
+  // info = "WebPush: info\0" + client_public_key + server_public_key
+  const authInfo = concatUint8Arrays(
+    encoder.encode("WebPush: info\0"),
+    clientPublicKeyBytes,
+    localPublicKeyRaw
+  );
+
+  const ikmKey = await crypto.subtle.importKey(
+    "raw",
+    clientAuthSecret,
+    { name: "HKDF" },
+    false,
+    ["deriveBits"]
+  );
+
+  // We need to use shared secret as the actual input, but HKDF wants it differently
+  // Actually per RFC 8291: PRK = HMAC-SHA-256(auth_secret, ecdh_secret)
+  // Then IKM = HKDF-Expand(PRK, auth_info, 32)
+  const prkKey = await crypto.subtle.importKey(
+    "raw",
+    clientAuthSecret,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const prk = new Uint8Array(
+    await crypto.subtle.sign("HMAC", prkKey, sharedSecret)
+  );
+
+  // HKDF-Expand for IKM
+  const prkKeyForExpand = await crypto.subtle.importKey(
+    "raw",
+    prk,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const ikmInfoWithCounter = concatUint8Arrays(authInfo, new Uint8Array([1]));
+  const ikm = new Uint8Array(
+    await crypto.subtle.sign("HMAC", prkKeyForExpand, ikmInfoWithCounter)
+  ).slice(0, 32);
+
+  // Now derive CEK and nonce from salt + IKM using HKDF
+  const ikmCryptoKey = await crypto.subtle.importKey(
+    "raw",
+    ikm,
+    { name: "HKDF" },
+    false,
+    ["deriveBits"]
+  );
+
+  // CEK: HKDF(salt, ikm, "Content-Encoding: aes128gcm\0", 16)
+  const cekBits = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: "HKDF",
+        hash: "SHA-256",
+        salt: salt,
+        info: encoder.encode("Content-Encoding: aes128gcm\0"),
+      },
+      ikmCryptoKey,
+      128
+    )
+  );
+
+  // Nonce: HKDF(salt, ikm, "Content-Encoding: nonce\0", 12)
+  const ikmCryptoKey2 = await crypto.subtle.importKey(
+    "raw",
+    ikm,
+    { name: "HKDF" },
+    false,
+    ["deriveBits"]
+  );
+
+  const nonce = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      {
+        name: "HKDF",
+        hash: "SHA-256",
+        salt: salt,
+        info: encoder.encode("Content-Encoding: nonce\0"),
+      },
+      ikmCryptoKey2,
+      96
+    )
+  );
+
+  // Encrypt with AES-128-GCM
+  const aesKey = await crypto.subtle.importKey(
+    "raw",
+    cekBits,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt"]
+  );
+
+  // Payload padding: add delimiter byte 0x02 (last record)
+  const paddedPayload = concatUint8Arrays(
+    encoder.encode(payload),
+    new Uint8Array([2]) // record delimiter
+  );
+
+  const ciphertext = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: nonce },
+      aesKey,
+      paddedPayload
+    )
+  );
+
+  // Build aes128gcm header: salt(16) + rs(4) + idlen(1) + keyid(65)
+  const rs = new Uint8Array(4);
+  new DataView(rs.buffer).setUint32(0, 4096, false);
+
+  const header = concatUint8Arrays(
+    salt,
+    rs,
+    new Uint8Array([localPublicKeyRaw.length]),
+    localPublicKeyRaw
+  );
+
+  const encrypted = concatUint8Arrays(header, ciphertext);
+
+  return { encrypted, localPublicKey: localPublicKeyRaw, salt };
 }
 
 async function sendPushNotification(
@@ -98,25 +263,26 @@ async function sendPushNotification(
   vapidPublicKey: string,
   vapidPrivateKey: string
 ): Promise<Response> {
-  const { authorization } = await generateVapidAuthHeader(
+  const jwt = await generateVapidJwt(
     subscription.endpoint,
     vapidSubject,
     vapidPublicKey,
     vapidPrivateKey
   );
 
-  // For simplicity, send as plain text payload without encryption
-  // Most push services require encryption, so we use the web-push compatible approach
+  const { encrypted } = await encryptPayload(payload, subscription.keys);
+
   const response = await fetch(subscription.endpoint, {
     method: "POST",
     headers: {
-      Authorization: authorization,
+      Authorization: `vapid t=${jwt}, k=${vapidPublicKey}`,
       TTL: "86400",
-      "Content-Type": "application/json",
+      "Content-Type": "application/octet-stream",
       "Content-Encoding": "aes128gcm",
       Urgency: "high",
+      "Content-Length": encrypted.byteLength.toString(),
     },
-    body: payload,
+    body: encrypted,
   });
 
   return response;
@@ -128,10 +294,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Verify the caller is using the service role key (only database triggers should call this)
-    const authHeader = req.headers.get("Authorization");
+    // Phase 2: Validate x-notify-secret header (sent by DB triggers using service role key)
+    const notifySecret = req.headers.get("x-notify-secret");
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    if (!authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
+
+    if (!notifySecret || notifySecret !== serviceRoleKey) {
+      console.error("[notify] Auth rejected: invalid or missing x-notify-secret");
       return new Response(
         JSON.stringify({ error: "unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -139,11 +307,12 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const type = body.type || "turn"; // backward compat: old trigger doesn't send type
+    const type = body.type || "turn";
+
+    console.log(`[notify] Accepted request: type=${type}`);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, svcKey);
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const vapidPublicKey = Deno.env.get("VAPID_PUBLIC_KEY")!;
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
@@ -153,55 +322,52 @@ Deno.serve(async (req) => {
     let notificationPayload: string;
 
     if (type === "game_accepted") {
-      // Game invite was accepted
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
       notificationPayload = JSON.stringify({
         title: "Game accepted!",
         body: `${actorName} accepted your game invite`,
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
+        tag: `game-accepted-${gameId}`,
       });
     } else if (type === "friend_accepted") {
-      // Friendship accepted
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       notificationPayload = JSON.stringify({
         title: "Friend request accepted!",
         body: `${actorName} accepted your friend request`,
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: "/dashboard",
+        tag: "friend-accepted",
       });
     } else if (type === "game_invite") {
-      // Incoming game invite
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
       notificationPayload = JSON.stringify({
         title: "Game invite!",
         body: `${actorName} invited you to a game`,
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: "/dashboard",
         tag: `game-invite-${gameId}`,
       });
     } else if (type === "friend_request") {
-      // Incoming friend request
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       notificationPayload = JSON.stringify({
         title: "Friend request!",
         body: `${actorName} sent you a friend request`,
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: "/dashboard",
         tag: "friend-request",
       });
     } else if (type === "game_completed" || type === "game_resigned") {
-      // Game outcome
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
-      const outcome = body.outcome || "ended"; // "won", "lost", "draw", "resigned"
+      const outcome = body.outcome || "ended";
       let bodyText: string;
       if (type === "game_resigned") {
         bodyText = `${actorName} resigned — you win!`;
@@ -215,7 +381,7 @@ Deno.serve(async (req) => {
       notificationPayload = JSON.stringify({
         title: type === "game_resigned" ? "Opponent resigned!" : "Game over!",
         body: bodyText,
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
         tag: `game-outcome-${gameId}`,
       });
@@ -224,6 +390,7 @@ Deno.serve(async (req) => {
       const { game_id, next_player_id, previous_player_id } = body;
 
       if (!game_id || !next_player_id) {
+        console.error("[notify] Missing game_id or next_player_id for turn event");
         return new Response(
           JSON.stringify({ error: "Missing game_id or next_player_id" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -238,6 +405,7 @@ Deno.serve(async (req) => {
         .single();
 
       if (gameError || !game) {
+        console.error("[notify] Game not found:", game_id);
         return new Response(
           JSON.stringify({ error: "not_found" }),
           { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -245,6 +413,7 @@ Deno.serve(async (req) => {
       }
 
       if (game.status !== "active") {
+        console.log(`[notify] Skipping: game ${game_id} not active (${game.status})`);
         return new Response(
           JSON.stringify({ skipped: true, reason: "game_not_active" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -252,6 +421,7 @@ Deno.serve(async (req) => {
       }
 
       if (game.current_turn_user_id !== next_player_id) {
+        console.log(`[notify] Skipping: turn already changed for game ${game_id}`);
         return new Response(
           JSON.stringify({ skipped: true, reason: "turn_already_changed" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -259,6 +429,7 @@ Deno.serve(async (req) => {
       }
 
       if (next_player_id === previous_player_id) {
+        console.log(`[notify] Skipping: same player for game ${game_id}`);
         return new Response(
           JSON.stringify({ skipped: true, reason: "same_player" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -269,17 +440,21 @@ Deno.serve(async (req) => {
       notificationPayload = JSON.stringify({
         title: "Your turn!",
         body: "It's your move in BabbleBattle",
-        icon: "/favicon.ico",
+        icon: "/pwa-192x192.png",
         url: `/game/${game_id}`,
+        tag: `turn-${game_id}`,
       });
     }
 
     if (!targetUserId) {
+      console.error("[notify] No target user determined");
       return new Response(
         JSON.stringify({ error: "No target user" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    console.log(`[notify] Target user: ${targetUserId}, type: ${type}`);
 
     // Fetch all push subscriptions for the target user
     const { data: subscriptions, error: subError } = await supabase
@@ -288,7 +463,7 @@ Deno.serve(async (req) => {
       .eq("user_id", targetUserId);
 
     if (subError) {
-      console.error("Error fetching subscriptions:", subError);
+      console.error("[notify] Error fetching subscriptions:", subError);
       return new Response(
         JSON.stringify({ error: "internal_error" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -296,12 +471,14 @@ Deno.serve(async (req) => {
     }
 
     if (!subscriptions || subscriptions.length === 0) {
-      console.log("No subscriptions found for user");
+      console.log(`[notify] No subscriptions found for user ${targetUserId}`);
       return new Response(
         JSON.stringify({ sent: 0, reason: "no_subscriptions" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    console.log(`[notify] Found ${subscriptions.length} subscription(s) for user ${targetUserId}`);
 
     let sent = 0;
     const expiredIds: string[] = [];
@@ -313,6 +490,12 @@ Deno.serve(async (req) => {
           keys: { p256dh: string; auth: string };
         };
 
+        if (!subData?.endpoint || !subData?.keys?.p256dh || !subData?.keys?.auth) {
+          console.error(`[notify] Invalid subscription data for ${sub.id}, skipping`);
+          expiredIds.push(sub.id);
+          continue;
+        }
+
         const response = await sendPushNotification(
           subData,
           notificationPayload,
@@ -322,33 +505,34 @@ Deno.serve(async (req) => {
         );
 
         if (response.status === 201 || response.status === 200) {
+          console.log(`[notify] ✓ Push sent to ${sub.id} (${response.status})`);
           sent++;
         } else if (response.status === 404 || response.status === 410) {
-          console.log(`Subscription ${sub.id} expired (${response.status})`);
+          console.log(`[notify] Subscription ${sub.id} expired (${response.status}), will clean up`);
           expiredIds.push(sub.id);
         } else {
           const respBody = await response.text();
-          console.error(`Push failed for ${sub.id}: ${response.status} ${respBody}`);
+          console.error(`[notify] ✗ Push failed for ${sub.id}: ${response.status} ${respBody}`);
         }
       } catch (err) {
-        console.error(`Error sending to subscription ${sub.id}:`, err);
+        console.error(`[notify] Error sending to subscription ${sub.id}:`, err);
       }
     }
 
     // Clean up expired subscriptions
     if (expiredIds.length > 0) {
       await supabase.from("push_subscriptions").delete().in("id", expiredIds);
-      console.log(`Deleted ${expiredIds.length} expired subscriptions`);
+      console.log(`[notify] Deleted ${expiredIds.length} expired/invalid subscriptions`);
     }
 
-    console.log(`[${type}] Sent ${sent}/${subscriptions.length} notifications`);
+    console.log(`[notify] Result: ${sent}/${subscriptions.length} sent, ${expiredIds.length} expired`);
 
     return new Response(
       JSON.stringify({ sent, total: subscriptions.length, expired: expiredIds.length }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
-    console.error("Unexpected error:", err);
+    console.error("[notify] Unexpected error:", err);
     return new Response(
       JSON.stringify({ error: "Internal server error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
