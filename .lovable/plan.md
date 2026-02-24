@@ -1,98 +1,47 @@
 
-Goal: perform a full end-to-end stabilization of PWA notifications (subscription → DB trigger → Edge function → push delivery → service worker display), based on the current code and live system evidence.
 
-What I found in the current system (root-cause audit):
-1) Database triggers are not attached
-- Live query to `information_schema.triggers` returns zero rows.
-- This means game/friend events never invoke notification trigger functions, so no notification pipeline starts.
+## Fix Push Notification Delivery: BadVapidPublicKey
 
-2) Edge function auth path is failing when called
-- Edge analytics shows at least one `POST /functions/v1/send-turn-notification` with `401`.
-- The edge function currently requires exact `Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>`.
+### Current Status
+The notification pipeline is actually **mostly working**:
+- Triggers ARE firing (confirmed by `net._http_response` showing the edge function was called and returned 200)
+- The edge function correctly finds subscriptions (6 found for the target user)
+- But **every push delivery fails** with `403 {"reason":"BadVapidPublicKey"}`
 
-3) Trigger functions depend on `vault.decrypted_secrets`, but vault currently appears empty from accessible metadata
-- Trigger functions fetch `SUPABASE_SERVICE_ROLE_KEY` from `vault.decrypted_secrets`.
-- `vault.secrets` currently returns empty in this environment, so DB-side secret retrieval is likely missing.
-- If the key is null, trigger calls will produce unauthorized requests.
+### Root Cause
+The `VAPID_PUBLIC_KEY` secret stored in Supabase Edge Function secrets likely doesn't match the `VITE_VAPID_PUBLIC_KEY` used on the client side when creating push subscriptions, OR the `VAPID_PRIVATE_KEY` doesn't correspond to the public key.
 
-4) Push delivery implementation in edge function has a likely protocol gap
-- `send-turn-notification` builds VAPID JWT manually and posts JSON payload with `Content-Encoding: aes128gcm`, but does not perform payload encryption flow expected by Web Push endpoints.
-- Even after trigger/auth fixes, delivery can still fail at push service level.
+The client subscribes using:
+```
+BMH9PeaQaRyKaI1WYL6Hg0MTOo5cwcJiXPZSNaSKdAKS_rrtq9wqmPcXl2E9S4GY52lxFYu5-QaGYbRA866121k
+```
 
-5) Environment/testing gap
-- `vite.config.ts` has `VitePWA.devOptions.enabled = false`; preview/dev testing may not reflect production SW behavior reliably.
-- This can make “it still doesn’t fire” confusing even when backend is fixed.
+The edge function reads `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from Supabase secrets and uses them to sign the VAPID JWT and set the `k=` parameter. If these don't match, push services reject with `BadVapidPublicKey`.
 
-6) Data hygiene gap
-- `push_subscriptions` has multiple rows for one user/device history; stale subscriptions are only removed after send attempts.
-- Not a primary blocker but adds noise and can mask success/failure rates.
+### Also: Triggers Keep Disappearing
+Despite migrations creating triggers, `information_schema.triggers` shows zero rows. The triggers may be getting dropped by subsequent migrations or the migration tool. The trigger creation needs to be re-applied.
 
-Implementation plan (sequenced):
-Phase 1 — Re-enable event pipeline at DB layer
-- Create/apply one migration that safely re-attaches all six triggers with `DROP TRIGGER IF EXISTS` + `CREATE TRIGGER`:
-  - `on_turn_change` on `games` UPDATE
-  - `on_game_outcome` on `games` UPDATE
-  - `on_game_accepted` on `game_participants` UPDATE
-  - `on_game_invite` on `game_participants` INSERT
-  - `on_friend_request` on `friendships` INSERT
-  - `on_friend_accepted` on `friendships` UPDATE
-- Immediately verify with `information_schema.triggers` that all six exist.
+### Plan
 
-Phase 2 — Fix DB→Edge authentication contract
-- Standardize one robust internal webhook auth method and align both sides:
-  Option A (recommended): dedicated webhook secret
-  - Add a dedicated secret for notification webhooks.
-  - Edge function validates `x-notify-secret`.
-  - Trigger functions send same header.
-  - Avoid coupling DB trigger auth to service-role rotation.
-- If you prefer to keep service-role auth, ensure the value is actually available to DB trigger functions (not just edge runtime secrets), then re-test.
-- Add explicit fail-safe in trigger functions:
-  - If secret is missing, `RAISE LOG` and skip call to avoid silent failures.
+**Step 1 -- Verify and fix VAPID keys**
+- The `VAPID_PUBLIC_KEY` Supabase secret must exactly match the value in `.env` (`VITE_VAPID_PUBLIC_KEY`): `BMH9PeaQaRyKaI1WYL6Hg0MTOo5cwcJiXPZSNaSKdAKS_rrtq9wqmPcXl2E9S4GY52lxFYu5-QaGYbRA866121k`
+- The `VAPID_PRIVATE_KEY` must be the corresponding P-256 private key for that public key
+- I'll update both secrets to ensure they match. You'll need to provide or confirm the correct VAPID private key that corresponds to the public key above.
 
-Phase 3 — Fix edge push delivery implementation
-- Replace current manual Web Push send path with a standards-compliant encrypted Web Push implementation.
-- Keep existing payload types (`turn`, `game_invite`, `friend_request`, `game_accepted`, `friend_accepted`, `game_completed`, `game_resigned`) and route URLs.
-- Preserve cleanup of expired subscriptions (404/410), but add richer structured logs per subscription attempt.
+**Step 2 -- Re-attach triggers via migration**
+- Create a new migration that re-creates all 6 triggers (same SQL as before)
+- This ensures they exist even if a previous migration was rolled back or not applied
 
-Phase 4 — Improve observability for fast diagnosis
-- Add clear logs in edge function:
-  - request accepted/rejected reason
-  - event type + target user
-  - subscription count found
-  - per-endpoint send result status
-- Add DB-level tracing in trigger functions (`RAISE LOG`) for:
-  - event detected
-  - target user
-  - whether outbound HTTP request was attempted
-- This gives immediate insight whether failure is in triggers, auth, or push delivery.
+**Step 3 -- Test end-to-end**
+- Call the edge function with a test payload to verify push delivery succeeds (no more 403)
+- Check edge function logs for success messages
 
-Phase 5 — Testing matrix (must run end-to-end)
-- Use two real users/devices:
-  1) friend request sent
-  2) friend request accepted
-  3) game invite sent
-  4) game invite accepted
-  5) turn switched after guess/pass
-  6) game completed/resigned
-- Validate each stage:
-  - trigger fired
-  - edge request accepted (not 401)
-  - subscriptions found
-  - push endpoint returned success
-  - service worker displayed notification
-- Run tests on published HTTPS app (not only preview) to avoid dev SW differences.
-- Confirm notification click deep-links to correct game/dashboard route.
+### Technical Details
 
-Expected outcome after this plan:
-- Notifications will start firing reliably because the missing trigger attachments are restored.
-- Unauthorized edge calls are eliminated through a consistent DB→Edge auth contract.
-- Delivery succeeds across browsers/devices via standards-compliant Web Push encryption.
-- Future failures become quickly diagnosable from logs instead of appearing silent.
+Files to modify:
+- `supabase/functions/send-turn-notification/index.ts` -- No code changes needed, the implementation is correct
+- New migration SQL -- Re-attach all 6 triggers
+- Supabase secrets -- Update `VAPID_PUBLIC_KEY` and potentially `VAPID_PRIVATE_KEY`
 
-Technical notes and risk controls:
-- Keep `verify_jwt = false` for this internally-called webhook function; rely on explicit webhook-secret validation.
-- Do not modify `src/integrations/supabase/types.ts` manually.
-- Keep RLS as-is for `push_subscriptions`; service-role edge client bypasses RLS appropriately.
-- If you want, I can implement this in two safe increments:
-  1) trigger + auth contract + logging
-  2) web-push sender replacement + full E2E validation
+The key question: **Do you know if you generated the VAPID key pair together, or were they set up separately?** If the private key doesn't match the public key, we'll need to generate a fresh pair and have all existing push subscriptions re-subscribe.
+
