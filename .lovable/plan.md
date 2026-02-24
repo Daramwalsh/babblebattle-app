@@ -1,123 +1,79 @@
 
+Objective: eliminate “users not subscribed” conditions permanently (not just patch one failure), and make notification enrollment/recovery self-healing with clear UX.
 
-# Fix Push Notifications + Real-time Dashboard Updates
+What I verified from current logs + code:
+1) Edge logs now consistently show “No subscriptions found” for both active users.
+2) Database check confirms `push_subscriptions` is currently empty.
+3) Client hook has a key gap:
+   - `validateAndHeal()` returns `null` when no browser subscription exists.
+   - On mount with permission already granted, it only sets `isSubscribed` to false and does not create a new subscription.
+4) Dashboard UI has a second gap:
+   - notification banner only appears when `permission === "default"`.
+   - if permission is already granted but subscription row is missing, user gets no visible “re-subscribe/repair” action.
+5) Enrollment logic only runs in Dashboard; if users never return there after cleanup, they can remain unsubscribed.
+6) 403 cleanup in edge function is working (good), but after cleanup there is no guaranteed client-side re-provisioning path.
 
-## Summary of Issues Found
+Implementation plan (comprehensive hardening):
 
-1. **Push: Stale browser subscriptions survive VAPID key rotation** -- The client hook reuses whatever `pushManager.getSubscription()` returns without checking if it was created with the current VAPID key. After key rotation, old subscriptions cause `403 BadJwtToken`.
+Phase 1 — Subscription lifecycle hardening in client hook (highest impact)
+Files: `src/hooks/usePushNotifications.ts`
+- Replace current mount behavior with a single `ensureSubscription()` flow:
+  - Read live permission (`Notification.permission`) each run.
+  - If granted:
+    - if existing subscription exists: validate VAPID key and sync to DB.
+    - if no subscription exists: attempt to create one and sync to DB.
+  - If denied/default: update state accordingly without false “subscribed”.
+- Keep current VAPID mismatch healing logic, but extend it to no-subscription cases.
+- Add explicit error/status states (e.g. `unsupported`, `needs_install`, `permission_denied`, `subscribed`, `sync_failed`) so UI can respond properly.
+- Add guard timeout around `navigator.serviceWorker.ready` and fallback registration check to avoid silent hangs.
 
-2. **Push: Edge function doesn't clean up 403 errors** -- Only 404/410 responses trigger subscription cleanup. A `403 BadJwtToken` leaves the stale row in the database, so every future notification attempt fails repeatedly.
+Phase 2 — UX recovery path so users can always repair subscription
+Files: `src/pages/Dashboard.tsx` (and optionally `src/pages/Profile.tsx`)
+- Change banner condition from `permission === "default"` to “not subscribed + supported” with contextual copy:
+  - default → “Enable notifications”
+  - granted + not subscribed → “Repair notifications”
+  - denied → show guidance (“Enable notifications in browser/device settings”)
+- Surface action feedback (success/error toast) so failures aren’t silent.
+- Add persistent “Re-sync notifications” action in profile/settings for manual recovery at any time.
 
-3. **Real-time: GamesList misses updates at startup** -- The realtime channel subscribes with a `games UPDATE` filter built from `gameIdsRef.current`, which is empty on first render (the fetch is async). Result: turn changes and game completions don't appear until manual refresh.
+Phase 3 — Ensure re-subscription is not tied to one screen
+Files: `src/App.tsx` (or a top-level authenticated shell/hook)
+- Move/duplicate lightweight subscription sync trigger at authenticated app level, not just Dashboard.
+- This guarantees DB re-population even if users stay in game/friends views and never open Dashboard after a cleanup.
 
-4. **Real-time: GameInvites has no reconnect logic** -- Uses a bare `.subscribe()` with no status callback. If the channel errors or times out, invites go stale.
+Phase 4 — Data integrity + dedupe safeguards (optional but recommended)
+Scope: Supabase migration + hook insert behavior
+- Add unique index on `(user_id, subscription->>'endpoint')` to prevent duplicate endpoint rows.
+- Update client sync to upsert-friendly behavior (or insert-then-ignore unique conflicts) for idempotent re-sync.
+- Keep current server cleanup on 403/404/410.
 
-## VAPID Key Sync Status
+Phase 5 — Observability to avoid future blind spots
+Files: `usePushNotifications.ts`, `send-turn-notification/index.ts`
+- Add structured client logs around each decision path:
+  - permission state, existing subscription found?, healed?, created?, DB sync success?
+- Add edge logs for “subscriptions fetched count per user” (already partly present) and include reason codes for all failures.
+- Add one small diagnostic helper query checklist for fast incident triage.
 
-Both locations are needed and serve different purposes:
-- `.env` / `VITE_VAPID_PUBLIC_KEY` -- client-side, used by `pushManager.subscribe()` in the browser
-- Supabase secret `VAPID_PUBLIC_KEY` -- server-side, used by the edge function to sign VAPID JWTs
+Phase 6 — Realtime follow-through (because this was part of the original incident)
+Files: `src/components/dashboard/GamesList.tsx`, `src/components/dashboard/GameInvites.tsx`
+- Re-verify channel filters/reconnect behavior after latest changes.
+- Specifically validate that no new “invalid column for filter id” errors are emitted and dashboard updates without manual refresh.
 
-They must hold the same value. The `.env` value is confirmed. **Ensure the Supabase secret matches** (check the Edge Functions secrets page).
+Verification plan (must pass before closing):
+1) Two-account E2E on published domain:
+   - both accounts reach “subscribed=true” and DB rows exist.
+2) Simulate stale cleanup path:
+   - force one invalid subscription removal, then confirm client auto-recreates row without manual refresh.
+3) Turn + invite flow:
+   - dashboard updates in real time without refresh.
+   - push arrives on target device.
+4) Permission matrix:
+   - default, granted-with-missing-row, denied, unsupported/non-standalone iOS all show correct UX and next action.
+5) Log validation:
+   - no repeated “No subscriptions found” for active users after enrollment.
+   - no realtime filter errors.
 
----
-
-## Plan
-
-### Phase 1: Fix push subscription lifecycle
-
-**File: `src/hooks/usePushNotifications.ts`**
-
-- On mount (when `isSupported` and `userId` are set and permission is already `granted`):
-  - Get existing browser subscription via `pushManager.getSubscription()`
-  - Extract its `applicationServerKey` and compare against current `VITE_VAPID_PUBLIC_KEY`
-  - If mismatch or key unavailable: unsubscribe the old one, delete matching rows from `push_subscriptions`, create a fresh subscription with the current key, and store it
-  - If match: ensure the subscription exists in the DB (upsert by endpoint)
-- In `subscribe()`: same validation before reusing an existing subscription
-- This ensures VAPID key rotation is self-healing without user action
-
-### Phase 2: Edge function self-healing for 403 errors
-
-**File: `supabase/functions/send-turn-notification/index.ts`**
-
-- In the response handling loop (around line 502-508), add `403` to the list of statuses that trigger subscription cleanup (alongside 404 and 410)
-- Log the reason as `stale_vapid_or_expired` for observability
-- This prevents repeated failures against known-bad subscriptions
-
-### Phase 3: Fix GamesList real-time updates
-
-**File: `src/components/dashboard/GamesList.tsx`**
-
-- Remove the dynamic `id=in.(...)` filter from the `games UPDATE` listener -- RLS already scopes visibility to games the user participates in, so a filterless listener is both simpler and correct at startup
-- Keep the `game_participants INSERT` listener filtered by `user_id=eq.${userId}`
-- Keep the reconnect logic and `fetchGames()` on `SUBSCRIBED` status (already present)
-
-### Phase 4: Fix GameInvites real-time reliability
-
-**File: `src/components/dashboard/GameInvites.tsx`**
-
-- Add a subscription status callback with reconnect on `CHANNEL_ERROR` / `TIMED_OUT` / `CLOSED` (same pattern as GamesList)
-- Call `fetchInvites()` on `SUBSCRIBED` to close the race window
-- Filter the listener to `user_id=eq.${userId}` to reduce noise
-
----
-
-## Technical Details
-
-### Push subscription key comparison logic
-
-```text
-existingSub = pushManager.getSubscription()
-if existingSub:
-  existingKeyBytes = new Uint8Array(existingSub.options.applicationServerKey)
-  currentKeyBytes  = urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-  if !arraysEqual(existingKeyBytes, currentKeyBytes):
-    existingSub.unsubscribe()
-    delete from push_subscriptions where endpoint matches
-    create new subscription with current key
-    store in push_subscriptions
-  else:
-    upsert in push_subscriptions (ensure DB has it)
-```
-
-### Edge function 403 handling
-
-```text
-// Current: only 404/410 trigger cleanup
-// Change: add 403 to cleanup list
-if response.status in (403, 404, 410):
-  expiredIds.push(sub.id)
-  log reason
-```
-
-### GamesList channel fix
-
-```text
-// Before (broken at startup):
-channel.on("postgres_changes", { event: "UPDATE", table: "games", filter: `id=in.(${ids})` }, ...)
-
-// After (RLS handles scoping):
-channel.on("postgres_changes", { event: "UPDATE", table: "games" }, ...)
-```
-
-### GameInvites reconnect pattern
-
-```text
-channel.subscribe((status) => {
-  if status === 'SUBSCRIBED': fetchInvites()
-  if status in ('CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'):
-    setTimeout(recreateChannel, 3000)
-})
-```
-
-## Files Changed
-
-| File | Change |
-|------|--------|
-| `src/hooks/usePushNotifications.ts` | Add VAPID key validation + auto-heal on mount and subscribe |
-| `supabase/functions/send-turn-notification/index.ts` | Treat 403 as stale subscription for cleanup |
-| `src/components/dashboard/GamesList.tsx` | Remove dynamic game ID filter from realtime listener |
-| `src/components/dashboard/GameInvites.tsx` | Add reconnect logic + filtered listener |
-
-No database migrations or new secrets required.
-
+Technical notes and trade-offs:
+- Keeping 403 cleanup is correct; the missing piece is guaranteed client re-provisioning.
+- Public VAPID key remains needed in client (`VITE_VAPID_PUBLIC_KEY`) and in edge secrets (`VAPID_PUBLIC_KEY`) for signing; both must stay aligned.
+- This plan intentionally prioritizes reliability and recovery UX over minimal code diff to prevent recurring incidents.
