@@ -1,47 +1,41 @@
 
+# Fix: Triggers Not Applied + Stale Push Subscriptions
 
-## Fix Push Notification Delivery: BadVapidPublicKey
+## Problem Summary
+Two issues are preventing notifications from working:
 
-### Current Status
-The notification pipeline is actually **mostly working**:
-- Triggers ARE firing (confirmed by `net._http_response` showing the edge function was called and returned 200)
-- The edge function correctly finds subscriptions (6 found for the target user)
-- But **every push delivery fails** with `403 {"reason":"BadVapidPublicKey"}`
+1. **Database triggers were never created** -- the migration file was written but the triggers don't actually exist in the database. The trigger query returns zero results.
+2. **7 old push subscriptions still exist** -- these were created with the old (invalid) VAPID keys, so every push attempt fails with `BadJwtToken`. The DELETE command from earlier didn't take effect.
 
-### Root Cause
-The `VAPID_PUBLIC_KEY` secret stored in Supabase Edge Function secrets likely doesn't match the `VITE_VAPID_PUBLIC_KEY` used on the client side when creating push subscriptions, OR the `VAPID_PRIVATE_KEY` doesn't correspond to the public key.
+## Plan
 
-The client subscribes using:
+### Step 1: Delete all stale push subscriptions
+Run a SQL migration to clear the `push_subscriptions` table. These 7 subscriptions were signed with the old VAPID keys and will never work. Users will be prompted to re-subscribe when they visit the dashboard.
+
+```sql
+DELETE FROM push_subscriptions;
 ```
-BMH9PeaQaRyKaI1WYL6Hg0MTOo5cwcJiXPZSNaSKdAKS_rrtq9wqmPcXl2E9S4GY52lxFYu5-QaGYbRA866121k
-```
 
-The edge function reads `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from Supabase secrets and uses them to sign the VAPID JWT and set the `k=` parameter. If these don't match, push services reject with `BadVapidPublicKey`.
+### Step 2: Create the 6 notification triggers
+In the same migration, create all 6 triggers that connect table events to the notification functions:
 
-### Also: Triggers Keep Disappearing
-Despite migrations creating triggers, `information_schema.triggers` shows zero rows. The triggers may be getting dropped by subsequent migrations or the migration tool. The trigger creation needs to be re-applied.
+- `on_turn_change` (AFTER UPDATE on `games`) -> `notify_turn_change()`
+- `on_game_outcome` (AFTER UPDATE on `games`) -> `notify_game_outcome()`
+- `on_game_invite` (AFTER INSERT on `game_participants`) -> `notify_game_invite()`
+- `on_game_accepted` (AFTER UPDATE on `game_participants`) -> `notify_game_accepted()`
+- `on_friend_request` (AFTER INSERT on `friendships`) -> `notify_friend_request()`
+- `on_friend_accepted` (AFTER UPDATE on `friendships`) -> `notify_friend_accepted()`
 
-### Plan
+### Step 3: Clean up temporary generate-vapid-keys function
+Remove the `supabase/functions/generate-vapid-keys/index.ts` file and its entry in `supabase/config.toml` since the keys have been generated.
 
-**Step 1 -- Verify and fix VAPID keys**
-- The `VAPID_PUBLIC_KEY` Supabase secret must exactly match the value in `.env` (`VITE_VAPID_PUBLIC_KEY`): `BMH9PeaQaRyKaI1WYL6Hg0MTOo5cwcJiXPZSNaSKdAKS_rrtq9wqmPcXl2E9S4GY52lxFYu5-QaGYbRA866121k`
-- The `VAPID_PRIVATE_KEY` must be the corresponding P-256 private key for that public key
-- I'll update both secrets to ensure they match. You'll need to provide or confirm the correct VAPID private key that corresponds to the public key above.
+## Technical Details
 
-**Step 2 -- Re-attach triggers via migration**
-- Create a new migration that re-creates all 6 triggers (same SQL as before)
-- This ensures they exist even if a previous migration was rolled back or not applied
+The migration will use `DROP TRIGGER IF EXISTS ... CASCADE` before each `CREATE TRIGGER` to ensure idempotency. All 6 trigger functions already exist in the database -- only the trigger attachments are missing.
 
-**Step 3 -- Test end-to-end**
-- Call the edge function with a test payload to verify push delivery succeeds (no more 403)
-- Check edge function logs for success messages
-
-### Technical Details
-
-Files to modify:
-- `supabase/functions/send-turn-notification/index.ts` -- No code changes needed, the implementation is correct
-- New migration SQL -- Re-attach all 6 triggers
-- Supabase secrets -- Update `VAPID_PUBLIC_KEY` and potentially `VAPID_PRIVATE_KEY`
-
-The key question: **Do you know if you generated the VAPID key pair together, or were they set up separately?** If the private key doesn't match the public key, we'll need to generate a fresh pair and have all existing push subscriptions re-subscribe.
-
+After this fix, the notification flow will be:
+1. User re-subscribes to push notifications (new VAPID key)
+2. Database event fires trigger
+3. Trigger calls `send-turn-notification` Edge Function via `pg_net`
+4. Edge Function signs push with matching VAPID keys
+5. Push service accepts and delivers notification
