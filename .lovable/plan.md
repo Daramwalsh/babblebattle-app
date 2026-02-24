@@ -1,67 +1,61 @@
 
-## PWA Install Banner Overhaul
 
-### Changes Overview
+## Problem
 
-1. **Show only after login/signup** -- Move the banner from `App.tsx` (where it shows globally) into the `Dashboard` page component, so it only appears for authenticated users.
+All six notification trigger **functions** exist in the database (`notify_turn_change`, `notify_game_outcome`, etc.), but **no triggers are attached** to any tables. The `information_schema.triggers` query returns empty results. This means database changes (turn switches, game invites, friend requests, game outcomes) never invoke the edge function, so no push notifications are sent.
 
-2. **Max 2 dismissals per session** -- Use `sessionStorage` with a counter. After 2 dismissals in one session, stop showing. On next session (new tab/refresh), counter resets.
+The previous migration likely rolled back due to the duplicate `on_turn_change` error, and the retry migration also didn't persist.
 
-3. **Updated copy** -- Main text becomes: **"Install to get notified when it's your turn!"**
+## Fix
 
-4. **iOS-specific button and instructions** -- On iOS, the install button shows a share icon inline: `[Share icon] Tap Share > Add to Home Screen`. No separate two-step expanded guide -- keep it concise on one line within the banner.
+Run a single SQL migration to attach all 6 triggers using the safe `DROP IF EXISTS` + `CREATE TRIGGER` pattern:
 
-5. **Speech-bubble pointer/callout** -- Add a CSS triangle "tail" on the banner that points toward the share/menu button location based on detected browser and OS:
+### Database Migration (SQL)
 
-| Browser | OS | Share/menu button location | Pointer position |
-|---|---|---|---|
-| Safari | iOS | Bottom-center (share icon) | Bottom-center, pointing down |
-| Chrome | iOS | Top-right (three dots) | Top-right, pointing up |
-| Chrome | Android | Top-right (three dots) | Top-right, pointing up |
-| Firefox | Android | Top-right (three dots) | Top-right, pointing up |
-| Brave | Android | Bottom-right (three dots) | Bottom-right, pointing down |
-| Samsung Internet | Android | Bottom-center (hamburger) | Bottom-center, pointing down |
-| Other/fallback | Any | No pointer shown | No callout |
+```sql
+DROP TRIGGER IF EXISTS on_turn_change ON public.games;
+DROP TRIGGER IF EXISTS on_game_outcome ON public.games;
+DROP TRIGGER IF EXISTS on_game_accepted ON public.game_participants;
+DROP TRIGGER IF EXISTS on_game_invite ON public.game_participants;
+DROP TRIGGER IF EXISTS on_friend_request ON public.friendships;
+DROP TRIGGER IF EXISTS on_friend_accepted ON public.friendships;
 
-The banner will reposition itself accordingly -- when the pointer points up, the banner sits near the top of the screen; when it points down, it stays at the bottom.
+CREATE TRIGGER on_turn_change
+  AFTER UPDATE ON public.games
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_turn_change();
 
----
+CREATE TRIGGER on_game_outcome
+  AFTER UPDATE ON public.games
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_game_outcome();
 
-### Technical Details
+CREATE TRIGGER on_game_accepted
+  AFTER UPDATE ON public.game_participants
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_game_accepted();
 
-**File: `src/components/PwaInstallPrompt.tsx`**
+CREATE TRIGGER on_game_invite
+  AFTER INSERT ON public.game_participants
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_game_invite();
 
-- Add browser detection logic using `navigator.userAgent` to identify Safari, Chrome, Firefox, Brave, Samsung Internet, and the OS (iOS vs Android).
-- New state: `pointerPosition` -- one of `"top-right" | "top-left" | "bottom-center" | "bottom-right" | "none"`.
-- Conditional positioning: when pointer is `top-*`, the banner renders at the top of the screen with a CSS triangle pointing upward; when `bottom-*`, it renders at the bottom with a triangle pointing down.
-- The CSS triangle will be created using a pseudo-element-style approach with a small `div` absolutely positioned on the banner container.
-- Dismissal logic: `sessionStorage.getItem("pwa-dismiss-count")` -- parse as number, if >= 2 don't show. On dismiss, increment and store.
-- Remove `localStorage` 24-hour cooldown entirely.
-- Add Supabase auth listener to only set `show(true)` when a user session exists (import `supabase` client, check `getSession()`).
-- On iOS: the install button text changes to include `<Share size={14} />` icon inline with "Tap Share > Add to Home Screen". Remove the separate `showIosGuide` expanded state -- keep it as a single-line instruction within the banner itself.
+CREATE TRIGGER on_friend_request
+  AFTER INSERT ON public.friendships
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_friend_request();
 
-**File: `src/App.tsx`**
-
-- No changes needed -- keep `PwaInstallPrompt` in App.tsx since the component itself will now check for auth state internally.
-
-**Browser detection helper** (inside the component file):
-
-```text
-function detectBrowserEnv() -> { browser, os, pointerPosition }
-  - Check iOS first (Safari vs Chrome on iOS)
-  - Then Android: Chrome, Firefox, Brave (navigator.brave), Samsung Internet
-  - Map to pointer position
+CREATE TRIGGER on_friend_accepted
+  AFTER UPDATE ON public.friendships
+  FOR EACH ROW
+  EXECUTE FUNCTION public.notify_friend_accepted();
 ```
 
-**Banner layout structure:**
+### Verification
 
-```text
-+-- Fixed container (top or bottom based on pointer) --+
-|  [CSS triangle pointing to share button]              |
-|  +-- Rounded card with speech-bubble style ----------+|
-|  | [App icon] "Install to get notified when it's     ||
-|  |             your turn!"                           ||
-|  |        [Install / Tap Share > Add to Home] [X]    ||
-|  +---------------------------------------------------+|
-+-------------------------------------------------------+
-```
+After the migration, query `information_schema.triggers` to confirm all 6 triggers appear attached to `games`, `game_participants`, and `friendships`.
+
+### No Code Changes Needed
+
+The edge function and client-side push subscription code are already correct. The only issue is the missing trigger attachments in the database.
+
