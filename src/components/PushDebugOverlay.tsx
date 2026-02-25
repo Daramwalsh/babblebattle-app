@@ -11,6 +11,7 @@ const PushDebugOverlay = () => {
   const [dbCount, setDbCount] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [logs, setLogs] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
 
   const { status, permission } = usePushNotifications(userId);
 
@@ -103,9 +104,35 @@ const PushDebugOverlay = () => {
         fontFamily: "monospace", maxHeight: "70vh", overflowY: "auto",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, gap: 8 }}>
         <strong>{badge} Push Debug</strong>
-        <button onClick={() => setExpanded(false)} style={{ background: "none", border: "none", color: "#cdd6f4", cursor: "pointer" }}>✕</button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button
+            onClick={() => {
+              const info = [
+                `Status: ${status}`,
+                `Permission: ${permission}`,
+                `User: ${userId ?? "not logged in"}`,
+                `VAPID key: ${VAPID_KEY || "MISSING"}`,
+                `SW: ${swState}`,
+                `Browser sub: ${subEndpoint}`,
+                `DB rows: ${dbCount}`,
+                "",
+                "--- Logs ---",
+                ...logs,
+              ].join("\n");
+              navigator.clipboard.writeText(info).then(
+                () => setCopied(true),
+                () => alert("Copy failed")
+              );
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            style={{ background: "none", border: "1px solid #45475a", color: "#cdd6f4", cursor: "pointer", borderRadius: 4, padding: "2px 8px", fontSize: 11 }}
+          >
+            {copied ? "✓ Copied" : "📋 Copy"}
+          </button>
+          <button onClick={() => setExpanded(false)} style={{ background: "none", border: "none", color: "#cdd6f4", cursor: "pointer" }}>✕</button>
+        </div>
       </div>
       <div style={{ lineHeight: 1.8 }}>
         <div><b>Status:</b> {status}</div>
