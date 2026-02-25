@@ -310,6 +310,8 @@ Deno.serve(async (req) => {
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
     const vapidSubject = Deno.env.get("VAPID_SUBJECT")!;
 
+    console.log(`[notify] VAPID pub=${vapidPublicKey?.slice(0,4)}...${vapidPublicKey?.slice(-4)}, priv=${vapidPrivateKey?.slice(0,4)}...${vapidPrivateKey?.slice(-4)}, sub=${vapidSubject}`);
+
     let targetUserId: string;
     let notificationPayload: string;
 

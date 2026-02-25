@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const VAPID_PUBLIC_KEY = (import.meta as any).env?.VITE_VAPID_PUBLIC_KEY || "";
 
@@ -50,6 +51,7 @@ async function syncSubscriptionToDb(
   subscription: PushSubscription
 ): Promise<boolean> {
   const subJson = subscription.toJSON();
+  console.log("[Push] syncSubscriptionToDb: endpoint=", subJson.endpoint?.slice(0, 60));
 
   const { data: existing } = await (supabase
     .from("push_subscriptions")
@@ -58,10 +60,11 @@ async function syncSubscriptionToDb(
     .eq("subscription->>endpoint", subJson.endpoint);
 
   if (existing && existing.length > 0) {
-    console.log("[Push] Subscription already in DB");
+    console.log("[Push] Subscription already in DB, id=", existing[0].id);
     return true;
   }
 
+  console.log("[Push] Inserting new subscription to DB...");
   const { error } = await (supabase.from("push_subscriptions") as any).insert({
     user_id: userId,
     subscription: subJson,
@@ -74,7 +77,7 @@ async function syncSubscriptionToDb(
       console.log("[Push] Subscription already exists (unique constraint)");
       return true;
     }
-    console.error("[Push] Failed to store subscription:", error);
+    console.error("[Push] Failed to store subscription:", error.message, error.code, error.details);
     return false;
   }
 
@@ -91,6 +94,60 @@ async function removeStaleFromDb(userId: string, endpoint: string) {
 }
 
 /**
+ * Get a ready service worker registration, with explicit fallback registration.
+ * Handles the case where vite-plugin-pwa hasn't finished registering yet.
+ */
+async function getServiceWorkerRegistration(timeoutMs = 20000): Promise<ServiceWorkerRegistration> {
+  // If there's already a controlling SW, just wait for ready
+  if (navigator.serviceWorker.controller) {
+    console.log("[Push] SW controller already active, waiting for ready...");
+    return navigator.serviceWorker.ready;
+  }
+
+  console.log("[Push] No SW controller — attempting explicit registration...");
+
+  // Try explicit registration as fallback
+  try {
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    console.log("[Push] Explicit SW registration succeeded, scope:", reg.scope);
+
+    // Wait for it to become active
+    if (reg.installing || reg.waiting) {
+      await new Promise<void>((resolve, reject) => {
+        const sw = reg.installing || reg.waiting;
+        if (!sw) { resolve(); return; }
+        const timeout = setTimeout(() => reject(new Error("SW activation timeout")), timeoutMs);
+        sw.addEventListener("statechange", () => {
+          console.log("[Push] SW state changed to:", sw.state);
+          if (sw.state === "activated") {
+            clearTimeout(timeout);
+            resolve();
+          }
+        });
+        if (sw.state === "activated") {
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+    }
+  } catch (regErr) {
+    console.warn("[Push] Explicit registration failed:", regErr);
+  }
+
+  // Now wait for ready with timeout
+  console.log("[Push] Waiting for navigator.serviceWorker.ready...");
+  const registration = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`SW ready timeout after ${timeoutMs}ms`)), timeoutMs)
+    ),
+  ]);
+
+  console.log("[Push] SW ready, scope:", registration.scope);
+  return registration;
+}
+
+/**
  * Core logic: ensure a valid push subscription exists in both browser and DB.
  * Handles: no subscription, VAPID mismatch, missing DB row.
  * Returns the valid PushSubscription or null.
@@ -99,12 +156,14 @@ async function ensureSubscription(
   registration: ServiceWorkerRegistration,
   userId: string
 ): Promise<PushSubscription | null> {
+  console.log("[Push] ensureSubscription: checking existing browser subscription...");
   const existingSub = await registration.pushManager.getSubscription();
 
   if (existingSub) {
+    console.log("[Push] Found existing subscription, endpoint:", existingSub.endpoint?.slice(0, 60));
     if (isSubscriptionKeyValid(existingSub)) {
       // Key matches — ensure DB has it
-      console.log("[Push] Existing subscription valid, syncing to DB");
+      console.log("[Push] Existing subscription VAPID key valid, syncing to DB");
       const synced = await syncSubscriptionToDb(userId, existingSub);
       return synced ? existingSub : null;
     }
@@ -119,16 +178,20 @@ async function ensureSubscription(
   }
 
   // Create new subscription
+  console.log("[Push] Creating new push subscription with VAPID key:", VAPID_PUBLIC_KEY?.slice(0, 8) + "...");
   try {
     const newSub = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
     });
-    console.log("[Push] New subscription created");
+    console.log("[Push] New subscription created, endpoint:", newSub.endpoint?.slice(0, 60));
     const synced = await syncSubscriptionToDb(userId, newSub);
+    if (!synced) {
+      console.error("[Push] Failed to sync new subscription to DB");
+    }
     return synced ? newSub : null;
-  } catch (err) {
-    console.error("[Push] Failed to create subscription:", err);
+  } catch (err: any) {
+    console.error("[Push] pushManager.subscribe() failed:", err?.name, err?.message, err);
     return null;
   }
 }
@@ -165,6 +228,7 @@ export function usePushNotifications(userId: string | null) {
       return;
     }
     if (!VAPID_PUBLIC_KEY) {
+      console.warn("[Push] No VAPID_PUBLIC_KEY configured");
       setStatus("no_vapid_key");
       return;
     }
@@ -175,6 +239,7 @@ export function usePushNotifications(userId: string | null) {
 
     const currentPerm = Notification.permission;
     setPermission(currentPerm);
+    console.log("[Push] Auto-ensure: permission=", currentPerm, "userId=", userId?.slice(0, 8));
 
     if (currentPerm === "denied") {
       setStatus("permission_denied");
@@ -192,19 +257,17 @@ export function usePushNotifications(userId: string | null) {
 
     (async () => {
       try {
-        // Add timeout to avoid silent hangs on SW ready
-        const registration = await Promise.race([
-          navigator.serviceWorker.ready,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("SW ready timeout")), 10000)
-          ),
-        ]);
-
+        const registration = await getServiceWorkerRegistration(20000);
         const sub = await ensureSubscription(registration, userId);
         setStatus(sub ? "subscribed" : "not_subscribed");
-      } catch (err) {
-        console.error("[Push] Auto-ensure failed:", err);
+        if (!sub) {
+          console.error("[Push] ensureSubscription returned null — subscription failed");
+          toast.error("Push notification setup failed. Try reloading the page.");
+        }
+      } catch (err: any) {
+        console.error("[Push] Auto-ensure failed:", err?.name, err?.message, err);
         setStatus("not_subscribed");
+        toast.error("Push notification setup failed: " + (err?.message || "Unknown error"));
       } finally {
         isRunning.current = false;
       }
@@ -226,19 +289,17 @@ export function usePushNotifications(userId: string | null) {
         return false;
       }
 
-      const registration = await Promise.race([
-        navigator.serviceWorker.ready,
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("SW ready timeout")), 10000)
-        ),
-      ]);
-
+      const registration = await getServiceWorkerRegistration(20000);
       const sub = await ensureSubscription(registration, userId);
       setStatus(sub ? "subscribed" : "not_subscribed");
+      if (!sub) {
+        toast.error("Push notification setup failed. Try reloading the page.");
+      }
       return !!sub;
-    } catch (err) {
-      console.error("[Push] Subscribe error:", err);
+    } catch (err: any) {
+      console.error("[Push] Subscribe error:", err?.name, err?.message, err);
       setStatus("not_subscribed");
+      toast.error("Push notification setup failed: " + (err?.message || "Unknown error"));
       return false;
     }
   }, [isSupported, userId]);
