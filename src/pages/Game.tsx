@@ -520,10 +520,52 @@ const Game = () => {
               setActiveWordIdSafe(null);
             }
           })
-        .subscribe((status, err) => {
+        .subscribe(async (status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
-            console.log('[RT] Channel subscribed successfully');
+            console.log('[RT] Channel subscribed successfully — syncing state');
+            // Refetch critical state to close the race window between subscribe and first event
+            try {
+              const [gameRes, wordsRes, participantsRes] = await Promise.all([
+                supabase.from("games").select("current_turn_user_id, status").eq("id", gameId).single(),
+                supabase.from("game_words").select("*").eq("game_id", gameId),
+                (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
+              ]);
+              if (gameRes.data && isActive) {
+                const gd = gameRes.data as any;
+                setGame(prev => {
+                  if (!prev) return prev;
+                  if (prev.current_turn_user_id !== gd.current_turn_user_id && gd.current_turn_user_id === userIdRef.current) {
+                    toast({ title: "Your turn!", description: "It's your turn to guess." });
+                  }
+                  return { ...prev, current_turn_user_id: gd.current_turn_user_id, status: gd.status, game_participants: participantsRes.data || prev.game_participants };
+                });
+                if (gd.status === 'resigned' || gd.status === 'completed') {
+                  setWords(prev => {
+                    const revealed = prev.map(w => ({ ...w, is_solved: true }));
+                    wordsRef.current = revealed;
+                    updateSolvedCells(revealed);
+                    return revealed;
+                  });
+                  setActiveWordIdSafe(null);
+                }
+              }
+              if (wordsRes.data && isActive) {
+                setWords(prev => {
+                  const currentGame = gameRef.current;
+                  const isOver = currentGame?.status === 'resigned' || currentGame?.status === 'completed';
+                  const updated = wordsRes.data!.map((w: GameWord) => isOver ? { ...w, is_solved: true } : w);
+                  // Only update if something actually changed
+                  const changed = updated.some((w: GameWord, i: number) => prev[i]?.is_solved !== w.is_solved || prev[i]?.solved_by_user_id !== w.solved_by_user_id);
+                  if (!changed) return prev;
+                  wordsRef.current = updated;
+                  updateSolvedCells(updated);
+                  return updated;
+                });
+              }
+            } catch (e) {
+              console.warn('[RT] Post-subscribe sync failed:', e);
+            }
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             // Only reconnect on actual errors, not intentional removals
             console.warn(`Game channel ${status}, reconnecting in 5s...`);
