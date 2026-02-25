@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
+import PushDebugOverlay from "./components/PushDebugOverlay";
 
 const queryClient = new QueryClient();
 
@@ -24,6 +25,7 @@ const App = () => (
         <Toaster />
         <PwaInstallPrompt />
         <PushNotificationSync />
+        <PushDebugOverlay />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
