@@ -500,9 +500,10 @@ const Game = () => {
           })
         // Listen for game status/turn changes — handled inline from payload, fetch game data for scores
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
-          (payload) => {
+          async (payload) => {
             console.log('[RT] games UPDATE received');
             const newData = payload.new as any;
+            const previousTurnUserId = gameRef.current?.current_turn_user_id;
             setGame(prev => {
               if (prev && newData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
                 toast({ title: "Your turn!", description: "It's your turn to guess." });
@@ -518,6 +519,57 @@ const Game = () => {
                 return revealed;
               });
               setActiveWordIdSafe(null);
+            }
+            // Catch-up: if turn changed to us, fetch latest opponent guess + words in case we missed the INSERT event
+            if (newData.current_turn_user_id === userIdRef.current && previousTurnUserId !== userIdRef.current && newData.status === 'active') {
+              try {
+                const [latestGuessRes, wordsRes, participantsRes] = await Promise.all([
+                  supabase.from("game_guesses").select("*").eq("game_id", gameId).neq("user_id", userIdRef.current!).order("created_at", { ascending: false }).limit(1),
+                  supabase.from("game_words").select("*").eq("game_id", gameId),
+                  (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
+                ]);
+                // Sync words & scores
+                if (wordsRes.data && isActive) {
+                  setWords(prev => {
+                    const updated = wordsRes.data!.map((w: GameWord) => w);
+                    const changed = updated.some((w: GameWord, i: number) => prev[i]?.is_solved !== w.is_solved || prev[i]?.solved_by_user_id !== w.solved_by_user_id);
+                    if (!changed) return prev;
+                    wordsRef.current = updated;
+                    updateSolvedCells(updated);
+                    return updated;
+                  });
+                }
+                if (participantsRes.data && isActive) {
+                  setGame(prev => prev ? { ...prev, game_participants: participantsRes.data } : prev);
+                }
+                // Replay the latest opponent guess if we haven't seen it
+                if (latestGuessRes.data?.[0] && isActive) {
+                  const g = latestGuessRes.data[0];
+                  setAllGuessHistory(prev => {
+                    const existing = prev.get(g.word_id) || [];
+                    // Check if we already have this guess
+                    if (existing.some(h => h.guess === g.guess && h.userId === g.user_id)) return prev;
+                    const next = new Map(prev);
+                    next.set(g.word_id, [...existing, { guess: g.guess, feedback: g.feedback as string[], userId: g.user_id }]);
+                    return next;
+                  });
+                  // Update visual feedback
+                  const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+                  const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+                  fbArray.forEach((fb: 'correct' | 'present' | 'absent', idx: number) => fbMap.set(idx, fb));
+                  const opponentName = gameRef.current?.game_participants.find(p => p.user_id === g.user_id)?.profiles.display_name || 'Opponent';
+                  if (g.is_correct) {
+                    const wordObj = wordsRef.current.find(w => w.id === g.word_id);
+                    setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+                  } else {
+                    setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
+                    setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
+                    setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
+                  }
+                }
+              } catch (e) {
+                console.warn('[RT] Turn-change catch-up fetch failed:', e);
+              }
             }
           })
         .subscribe(async (status, err) => {
