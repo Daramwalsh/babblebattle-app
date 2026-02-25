@@ -262,12 +262,10 @@ export function usePushNotifications(userId: string | null) {
         setStatus(sub ? "subscribed" : "not_subscribed");
         if (!sub) {
           console.error("[Push] ensureSubscription returned null — subscription failed");
-          toast.error("Push notification setup failed. Try reloading the page.");
         }
       } catch (err: any) {
         console.error("[Push] Auto-ensure failed:", err?.name, err?.message, err);
         setStatus("not_subscribed");
-        toast.error("Push notification setup failed: " + (err?.message || "Unknown error"));
       } finally {
         isRunning.current = false;
       }
