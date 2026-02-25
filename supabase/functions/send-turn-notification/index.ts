@@ -431,9 +431,24 @@ Deno.serve(async (req) => {
       }
 
       targetUserId = next_player_id;
+      const actorName = body.actor_name || "Someone";
+      const lastGuess = body.last_guess ? body.last_guess.toUpperCase() : null;
+      const lastGuessCorrect = body.last_guess_correct || false;
+      const lastWord = body.last_word ? body.last_word.toUpperCase() : null;
+      const lastPoints = body.last_points || 0;
+
+      let turnBody: string;
+      if (lastGuessCorrect && lastWord && lastPoints) {
+        turnBody = `${actorName} correctly guessed ${lastWord} for ${lastPoints}pts`;
+      } else if (lastGuess) {
+        turnBody = `${actorName} guessed ${lastGuess}. Your turn now`;
+      } else {
+        turnBody = `${actorName} passed. Your turn now`;
+      }
+
       notificationPayload = JSON.stringify({
         title: "Your turn!",
-        body: "It's your move in BabbleBattle",
+        body: turnBody,
         icon: "/pwa-192x192.png",
         url: `/game/${game_id}`,
         tag: `turn-${game_id}`,
