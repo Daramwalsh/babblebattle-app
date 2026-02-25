@@ -1,79 +1,48 @@
 
-Objective: eliminate “users not subscribed” conditions permanently (not just patch one failure), and make notification enrollment/recovery self-healing with clear UX.
 
-What I verified from current logs + code:
-1) Edge logs now consistently show “No subscriptions found” for both active users.
-2) Database check confirms `push_subscriptions` is currently empty.
-3) Client hook has a key gap:
-   - `validateAndHeal()` returns `null` when no browser subscription exists.
-   - On mount with permission already granted, it only sets `isSubscribed` to false and does not create a new subscription.
-4) Dashboard UI has a second gap:
-   - notification banner only appears when `permission === "default"`.
-   - if permission is already granted but subscription row is missing, user gets no visible “re-subscribe/repair” action.
-5) Enrollment logic only runs in Dashboard; if users never return there after cleanup, they can remain unsubscribed.
-6) 403 cleanup in edge function is working (good), but after cleanup there is no guaranteed client-side re-provisioning path.
+## Fix: Push Subscription Enrollment Failing Silently
 
-Implementation plan (comprehensive hardening):
+### Problem
+The VAPID keys match between client (.env) and server (Supabase secrets), so the 403 errors were caused by **old subscriptions created before a key change**. Those old records were correctly cleaned up by the Edge Function. However, **new subscriptions are never being re-created** -- the `push_subscriptions` table is completely empty.
 
-Phase 1 — Subscription lifecycle hardening in client hook (highest impact)
-Files: `src/hooks/usePushNotifications.ts`
-- Replace current mount behavior with a single `ensureSubscription()` flow:
-  - Read live permission (`Notification.permission`) each run.
-  - If granted:
-    - if existing subscription exists: validate VAPID key and sync to DB.
-    - if no subscription exists: attempt to create one and sync to DB.
-  - If denied/default: update state accordingly without false “subscribed”.
-- Keep current VAPID mismatch healing logic, but extend it to no-subscription cases.
-- Add explicit error/status states (e.g. `unsupported`, `needs_install`, `permission_denied`, `subscribed`, `sync_failed`) so UI can respond properly.
-- Add guard timeout around `navigator.serviceWorker.ready` and fallback registration check to avoid silent hangs.
+The client-side `ensureSubscription` flow is failing silently somewhere in the browser, most likely at:
+1. `navigator.serviceWorker.ready` timing out (10s may not be enough on slow connections)
+2. `pushManager.subscribe()` failing silently
+3. The Supabase INSERT succeeding but being rolled back by some constraint
 
-Phase 2 — UX recovery path so users can always repair subscription
-Files: `src/pages/Dashboard.tsx` (and optionally `src/pages/Profile.tsx`)
-- Change banner condition from `permission === "default"` to “not subscribed + supported” with contextual copy:
-  - default → “Enable notifications”
-  - granted + not subscribed → “Repair notifications”
-  - denied → show guidance (“Enable notifications in browser/device settings”)
-- Surface action feedback (success/error toast) so failures aren’t silent.
-- Add persistent “Re-sync notifications” action in profile/settings for manual recovery at any time.
+### Plan
 
-Phase 3 — Ensure re-subscription is not tied to one screen
-Files: `src/App.tsx` (or a top-level authenticated shell/hook)
-- Move/duplicate lightweight subscription sync trigger at authenticated app level, not just Dashboard.
-- This guarantees DB re-population even if users stay in game/friends views and never open Dashboard after a cleanup.
+#### 1. Add diagnostic logging to the Edge Function
+Add a log line at the top of the function that prints the first and last 4 characters of `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` so we can confirm they're loaded correctly without exposing the full values.
 
-Phase 4 — Data integrity + dedupe safeguards (optional but recommended)
-Scope: Supabase migration + hook insert behavior
-- Add unique index on `(user_id, subscription->>'endpoint')` to prevent duplicate endpoint rows.
-- Update client sync to upsert-friendly behavior (or insert-then-ignore unique conflicts) for idempotent re-sync.
-- Keep current server cleanup on 403/404/410.
+**File**: `supabase/functions/send-turn-notification/index.ts`
+- After reading the env vars (around line 309-311), add:
+```
+console.log(`[notify] VAPID pub=${vapidPublicKey.slice(0,4)}...${vapidPublicKey.slice(-4)}, priv=${vapidPrivateKey.slice(0,4)}...${vapidPrivateKey.slice(-4)}, sub=${vapidSubject}`);
+```
 
-Phase 5 — Observability to avoid future blind spots
-Files: `usePushNotifications.ts`, `send-turn-notification/index.ts`
-- Add structured client logs around each decision path:
-  - permission state, existing subscription found?, healed?, created?, DB sync success?
-- Add edge logs for “subscriptions fetched count per user” (already partly present) and include reason codes for all failures.
-- Add one small diagnostic helper query checklist for fast incident triage.
+#### 2. Make `usePushNotifications` more robust with visible diagnostics
+**File**: `src/hooks/usePushNotifications.ts`
+- Add detailed `console.log` at every step of `ensureSubscription` so failures are visible in browser DevTools
+- Increase the SW ready timeout from 10s to 20s
+- Add a fallback: if `navigator.serviceWorker.ready` times out, attempt explicit registration of the SW file
+- Log the exact error when `pushManager.subscribe()` fails
 
-Phase 6 — Realtime follow-through (because this was part of the original incident)
-Files: `src/components/dashboard/GamesList.tsx`, `src/components/dashboard/GameInvites.tsx`
-- Re-verify channel filters/reconnect behavior after latest changes.
-- Specifically validate that no new “invalid column for filter id” errors are emitted and dashboard updates without manual refresh.
+#### 3. Add explicit SW registration fallback in `PushNotificationSync`
+**File**: `src/components/PushNotificationSync.tsx`
+- Before relying on `navigator.serviceWorker.ready`, check if a controller exists; if not, explicitly call `navigator.serviceWorker.register('/sw.js')` first
+- This handles the case where the PWA's auto-registration hasn't completed yet
 
-Verification plan (must pass before closing):
-1) Two-account E2E on published domain:
-   - both accounts reach “subscribed=true” and DB rows exist.
-2) Simulate stale cleanup path:
-   - force one invalid subscription removal, then confirm client auto-recreates row without manual refresh.
-3) Turn + invite flow:
-   - dashboard updates in real time without refresh.
-   - push arrives on target device.
-4) Permission matrix:
-   - default, granted-with-missing-row, denied, unsupported/non-standalone iOS all show correct UX and next action.
-5) Log validation:
-   - no repeated “No subscriptions found” for active users after enrollment.
-   - no realtime filter errors.
+#### 4. Add a visible toast on subscription failure
+**File**: `src/hooks/usePushNotifications.ts`
+- When `ensureSubscription` fails (returns null after permission is granted), surface the error so users know something went wrong instead of silently failing
 
-Technical notes and trade-offs:
-- Keeping 403 cleanup is correct; the missing piece is guaranteed client re-provisioning.
-- Public VAPID key remains needed in client (`VITE_VAPID_PUBLIC_KEY`) and in edge secrets (`VAPID_PUBLIC_KEY`) for signing; both must stay aligned.
-- This plan intentionally prioritizes reliability and recovery UX over minimal code diff to prevent recurring incidents.
+### Technical Details
+
+The root cause is likely that `vite-plugin-pwa` with `injectManifest` strategy builds the service worker as a hashed file (e.g., `sw.js`), and `navigator.serviceWorker.ready` waits for a **controlling** service worker. On first visit or after a cache clear, the SW may not yet be controlling the page, causing the 10-second timeout to fire before the SW activates.
+
+The fix ensures:
+- The SW is explicitly registered if not already controlling
+- Timeouts are more generous  
+- Failures produce visible feedback
+- Edge Function logs confirm key alignment on every invocation
