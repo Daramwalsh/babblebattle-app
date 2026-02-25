@@ -28,9 +28,8 @@ const Dashboard = () => {
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
 
-  // Show banner when: supported + not subscribed + not dismissed + not denied
-  const showNotifBanner = isSupported && !isSubscribed && !notifDismissed && !loading && status !== "permission_denied" && status !== "loading" && status !== "unsupported";
-  const bannerIsRepair = permission === "granted" && !isSubscribed;
+  // Show banner only for first-time enable (permission === "default"), never for repair
+  const showNotifBanner = isSupported && !isSubscribed && !notifDismissed && !loading && status === "permission_default";
 
   useEffect(() => {
     const checkUser = async () => {
@@ -126,12 +125,10 @@ const Dashboard = () => {
           <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3">
             <Bell className="h-5 w-5 shrink-0 text-primary" />
             <p className="flex-1 text-sm text-foreground">
-              {bannerIsRepair
-                ? "Notifications need repair — tap to fix!"
-                : "Enable notifications to know when it's your turn!"}
+              Enable notifications to know when it's your turn!
             </p>
             <Button size="sm" onClick={() => subscribe()}>
-              {bannerIsRepair ? "Repair" : "Enable"}
+              Enable
             </Button>
             <button
               onClick={() => setNotifDismissed(true)}
