@@ -72,7 +72,6 @@ const Game = () => {
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
   const gameRef = useRef<GameData | null>(game);
   useEffect(() => { gameRef.current = game; }, [game]);
-  const lastRealtimeEventRef = useRef<number>(Date.now());
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -356,7 +355,6 @@ const Game = () => {
           (payload) => {
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
-            lastRealtimeEventRef.current = Date.now();
             // Append to allGuessHistory only for opponent guesses (local guesses are added in handleSubmitGuess)
             if (g.user_id !== userIdRef.current) {
               setAllGuessHistory(prev => {
@@ -477,7 +475,6 @@ const Game = () => {
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] game_words UPDATE received');
-            lastRealtimeEventRef.current = Date.now();
             const updatedWord = payload.new as GameWord;
             // Apply directly to local state instead of re-fetching
             setWords(prev => {
@@ -505,7 +502,6 @@ const Game = () => {
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] games UPDATE received');
-            lastRealtimeEventRef.current = Date.now();
             const newData = payload.new as any;
             setGame(prev => {
               if (prev && newData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
@@ -558,127 +554,10 @@ const Game = () => {
         supabase.removeChannel(currentChannel);
       }
     };
-  }, [gameId, userId]);
+  }, [gameId]);
 
-  // Polling fallback: catch missed realtime events with exponential backoff
-  useEffect(() => {
-    if (!gameId || !userId) return;
-    let isActive = true;
-    let pollInterval = 5000; // Start at 5s
-    let timeoutId: ReturnType<typeof setTimeout>;
 
-    const poll = async () => {
-      if (!isActive) return;
 
-      // Only poll if no realtime event received in the last 10s
-      const timeSinceLastEvent = Date.now() - lastRealtimeEventRef.current;
-      if (timeSinceLastEvent < 10000) {
-        pollInterval = 5000; // Reset backoff when RT is working
-        timeoutId = setTimeout(poll, pollInterval);
-        return;
-      }
-
-      try {
-        // Check game state
-        const { data: gameData } = await supabase
-          .from("games")
-          .select("current_turn_user_id, status, updated_at")
-          .eq("id", gameId)
-          .single();
-
-        if (!isActive || !gameData) {
-          timeoutId = setTimeout(poll, pollInterval);
-          return;
-        }
-
-        const currentGame = gameRef.current;
-        const gameChanged = currentGame && (
-          currentGame.current_turn_user_id !== gameData.current_turn_user_id ||
-          currentGame.status !== gameData.status
-        );
-
-        if (gameChanged) {
-          console.log('[Poll] Detected missed game update, applying...');
-          lastRealtimeEventRef.current = Date.now();
-          setGame(prev => {
-            if (!prev) return prev;
-            if (gameData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
-              toast({ title: "Your turn!", description: "It's your turn to guess." });
-            }
-            return { ...prev, current_turn_user_id: gameData.current_turn_user_id, status: gameData.status };
-          });
-
-          if (gameData.status === 'resigned' || gameData.status === 'completed') {
-            setWords(prev => {
-              const revealed = prev.map(w => ({ ...w, is_solved: true }));
-              wordsRef.current = revealed;
-              updateSolvedCells(revealed);
-              return revealed;
-            });
-            setActiveWordIdSafe(null);
-          }
-        }
-
-        // Check for missed word solves and score changes
-        const { data: freshWords } = await supabase
-          .from("game_words")
-          .select("id, is_solved, solved_by_user_id, points")
-          .eq("game_id", gameId);
-
-        if (isActive && freshWords) {
-          const currentWords = wordsRef.current;
-          let wordsChanged = false;
-          for (const fw of freshWords) {
-            const cw = currentWords.find(w => w.id === fw.id);
-            if (cw && !cw.is_solved && fw.is_solved) {
-              wordsChanged = true;
-              break;
-            }
-          }
-          if (wordsChanged) {
-            console.log('[Poll] Detected missed word updates, refreshing...');
-            lastRealtimeEventRef.current = Date.now();
-            // Full refresh of words and scores
-            const { data: fullWords } = await supabase
-              .from("game_words").select("*").eq("game_id", gameId);
-            if (fullWords && isActive) {
-              setWords(fullWords);
-              wordsRef.current = fullWords;
-              updateSolvedCells(fullWords);
-            }
-            // Refresh participant scores
-            const { data: participants } = await (supabase.from("games").select(`
-              game_participants(user_id, score, status, profiles(display_name, avatar_url))
-            `) as any).eq("id", gameId).single();
-            if (participants?.game_participants && isActive) {
-              setGame(prev => prev ? { ...prev, game_participants: participants.game_participants } : prev);
-            }
-          }
-        }
-
-        // Backoff: increase interval when polling finds nothing
-        if (!gameChanged) {
-          pollInterval = Math.min(pollInterval * 1.5, 30000);
-        } else {
-          pollInterval = 5000;
-        }
-      } catch (err) {
-        console.warn('[Poll] Error during fallback poll:', err);
-        pollInterval = Math.min(pollInterval * 2, 30000);
-      }
-
-      if (isActive) {
-        timeoutId = setTimeout(poll, pollInterval);
-      }
-    };
-
-    timeoutId = setTimeout(poll, pollInterval);
-
-    return () => {
-      isActive = false;
-      clearTimeout(timeoutId);
-    };
-  }, [gameId, userId]);
 
   useEffect(() => {
     if (words.length === 0 || board.length === 0) return;
