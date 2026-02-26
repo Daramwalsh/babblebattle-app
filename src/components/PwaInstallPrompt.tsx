@@ -19,7 +19,8 @@ type PointerPosition =
 interface BrowserEnv {
   browser: string;
   os: "ios" | "android" | "other";
-  iosVersion: number | null; // major iOS version, e.g. 18
+  isIpad: boolean;
+  iosVersion: number | null;
   pointerPosition: PointerPosition;
 }
 
@@ -30,40 +31,73 @@ function getIosVersion(): number | null {
 
 function detectBrowserEnv(): BrowserEnv {
   const ua = navigator.userAgent;
+
+  // iPadOS 13+ masquerades as desktop Safari
+  const isIpad =
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+    /iPad/.test(ua);
+
   const isIos =
-    /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+    isIpad || ((/iPhone|iPod/.test(ua)) && !(window as any).MSStream);
   const isAndroid = /Android/i.test(ua);
 
   if (isIos) {
     const iosVersion = getIosVersion();
+    const base = { os: "ios" as const, isIpad, iosVersion };
 
-    // Chrome on iOS — ••• menu is top-right
+    // --- Specific browsers first (their UAs contain "Safari" / "Chrome") ---
+
+    // DuckDuckGo iOS — fire menu at bottom-right
+    if (/DuckDuckGo/i.test(ua))
+      return { ...base, browser: "duckduckgo", pointerPosition: "bottom-right" };
+
+    // Edge iOS
+    if (/EdgiOS/i.test(ua))
+      return { ...base, browser: "edge", pointerPosition: "top-right" };
+
+    // Opera iOS
+    if (/OPT\//i.test(ua))
+      return { ...base, browser: "opera", pointerPosition: "top-right" };
+
+    // Chrome on iOS
     if (/CriOS/i.test(ua))
-      return { browser: "chrome", os: "ios", iosVersion, pointerPosition: "top-right" };
-    // Firefox on iOS — ≡ menu is top-right
+      return { ...base, browser: "chrome", pointerPosition: "top-right" };
+
+    // Firefox on iOS
     if (/FxiOS/i.test(ua))
-      return { browser: "firefox", os: "ios", iosVersion, pointerPosition: "top-right" };
-    // Safari: iOS 18+ moved share behind ••• at bottom-right
-    // iOS 15-17: share button is bottom-center
-    if (iosVersion && iosVersion >= 18) {
-      return { browser: "safari", os: "ios", iosVersion, pointerPosition: "bottom-right" };
+      return { ...base, browser: "firefox", pointerPosition: "top-right" };
+
+    // Safari — iPad always top-right, iPhone depends on version
+    if (isIpad) {
+      return { ...base, browser: "safari", pointerPosition: "top-right" };
     }
-    return { browser: "safari", os: "ios", iosVersion, pointerPosition: "bottom-center" };
+    if (iosVersion && iosVersion >= 18) {
+      return { ...base, browser: "safari", pointerPosition: "bottom-right" };
+    }
+    return { ...base, browser: "safari", pointerPosition: "bottom-center" };
   }
 
   if (isAndroid) {
-    const base = { iosVersion: null } as const;
-    if ((navigator as any).brave) 
-      return { browser: "brave", os: "android", ...base, pointerPosition: "bottom-right" };
+    const base = { iosVersion: null, isIpad: false, os: "android" as const };
+
+    // --- Specific browsers first ---
+    if (/DuckDuckGo/i.test(ua))
+      return { ...base, browser: "duckduckgo", pointerPosition: "top-right" };
+    if (/EdgA/i.test(ua))
+      return { ...base, browser: "edge", pointerPosition: "top-right" };
+    if (/OPR\//i.test(ua))
+      return { ...base, browser: "opera", pointerPosition: "top-right" };
+    if ((navigator as any).brave)
+      return { ...base, browser: "brave", pointerPosition: "bottom-right" };
     if (/SamsungBrowser/i.test(ua))
-      return { browser: "samsung", os: "android", ...base, pointerPosition: "bottom-center" };
+      return { ...base, browser: "samsung", pointerPosition: "bottom-center" };
     if (/Firefox/i.test(ua))
-      return { browser: "firefox", os: "android", ...base, pointerPosition: "top-right" };
+      return { ...base, browser: "firefox", pointerPosition: "top-right" };
     if (/Chrome/i.test(ua))
-      return { browser: "chrome", os: "android", ...base, pointerPosition: "top-right" };
+      return { ...base, browser: "chrome", pointerPosition: "top-right" };
   }
 
-  return { browser: "other", os: "other", iosVersion: null, pointerPosition: "none" };
+  return { browser: "other", os: "other", isIpad: false, iosVersion: null, pointerPosition: "none" };
 }
 
 /** Small triangular arrow separator in accent color */
@@ -96,46 +130,125 @@ const PlusBoxIcon = () => (
   </svg>
 );
 
-function getIosInstallSteps(browser: string, iosVersion: number | null): React.ReactNode {
-  if (browser === "safari") {
-    if (iosVersion && iosVersion >= 18) {
-      // iOS 18+: ••• → Share → More → Add to Home Screen
+function getInstallSteps(env: BrowserEnv): React.ReactNode {
+  const { browser, os, iosVersion, isIpad } = env;
+
+  // ── iOS browsers ──
+  if (os === "ios") {
+    if (browser === "safari") {
+      if (iosVersion && iosVersion >= 18) {
+        return (
+          <span className="whitespace-nowrap">
+            <strong className="text-background">⋯</strong> Tap <StepArrow /> <ShareIcon />{" "}
+            <strong className="text-background">Share</strong> <StepArrow /> <ChevronDownIcon />{" "}
+            <strong className="text-background">More</strong> <StepArrow /> <PlusBoxIcon />{" "}
+            <strong className="text-background">Add to Home Screen</strong>
+          </span>
+        );
+      }
       return (
         <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow /> <ShareIcon />{" "}
-          <strong className="text-background">Share</strong> <StepArrow /> <ChevronDownIcon />{" "}
-          <strong className="text-background">More</strong> <StepArrow /> <PlusBoxIcon />{" "}
-          <strong className="text-background">Add to Home Screen</strong>
+          Tap <ShareIcon /> <strong className="text-background">Share</strong> <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
         </span>
       );
     }
-    // iOS 15–17: Share button visible directly → Add to Home Screen
+
+    if (browser === "chrome") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    if (browser === "edge") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow /> <ShareIcon />{" "}
+          <strong className="text-background">Share</strong> <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    if (browser === "opera") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    if (browser === "duckduckgo") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">☰</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    // Firefox iOS / other
     return (
       <span className="whitespace-nowrap">
-        Tap <ShareIcon /> <strong className="text-background">Share</strong> <StepArrow />{" "}
+        <strong className="text-background">≡</strong> Tap <StepArrow /> <ShareIcon />{" "}
+        <strong className="text-background">Share</strong> <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
   }
 
-  if (browser === "chrome") {
-    // Chrome iOS: ••• → Add to Home Screen
+  // ── Android browsers (fallback when beforeinstallprompt not available) ──
+  if (os === "android") {
+    if (browser === "edge") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to phone</strong>
+        </span>
+      );
+    }
+
+    if (browser === "opera") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    if (browser === "duckduckgo") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    if (browser === "firefox") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    // Chrome / Samsung / Brave — typically use beforeinstallprompt
     return (
       <span className="whitespace-nowrap">
-        <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+        <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
   }
 
-  // Firefox iOS / other: ≡ → Share → Add to Home Screen
-  return (
-    <span className="whitespace-nowrap">
-      <strong className="text-background">≡</strong> Tap <StepArrow /> <ShareIcon />{" "}
-      <strong className="text-background">Share</strong> <StepArrow />{" "}
-      <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
-    </span>
-  );
+  return null;
 }
 
 const PwaInstallPrompt = () => {
@@ -145,18 +258,17 @@ const PwaInstallPrompt = () => {
   const [env, setEnv] = useState<BrowserEnv>({
     browser: "other",
     os: "other",
+    isIpad: false,
     iosVersion: null,
     pointerPosition: "none",
   });
 
   useEffect(() => {
-    // Standalone — never show
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as any).standalone === true;
     if (isStandalone) return;
 
-    // Max 2 dismissals per session
     const count = parseInt(sessionStorage.getItem("pwa-dismiss-count") || "0", 10);
     if (count >= 2) return;
 
@@ -164,7 +276,6 @@ const PwaInstallPrompt = () => {
     setEnv(detected);
 
     const showBanner = () => {
-      // Only show if user is logged in
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session) setShow(true);
       });
@@ -183,7 +294,29 @@ const PwaInstallPrompt = () => {
     };
     window.addEventListener("beforeinstallprompt", handler);
 
-    // Also listen for auth changes — show after login
+    // For Android browsers that don't fire beforeinstallprompt, show fallback after delay
+    if (detected.os === "android") {
+      const timer = setTimeout(() => {
+        // Only show if beforeinstallprompt hasn't fired yet
+        setDeferredPrompt((current) => {
+          if (!current) showBanner();
+          return current;
+        });
+      }, 3000);
+      
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        (_event, session) => {
+          if (!session) setShow(false);
+        }
+      );
+
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener("beforeinstallprompt", handler);
+        subscription.unsubscribe();
+      };
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         if (!session) setShow(false);
@@ -197,10 +330,7 @@ const PwaInstallPrompt = () => {
   }, []);
 
   const handleInstall = useCallback(async () => {
-    if (env.os === "ios") {
-      // On iOS there's no programmatic install — the button text IS the instruction
-      return;
-    }
+    if (env.os === "ios") return;
     if (deferredPrompt) {
       await deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
@@ -221,17 +351,16 @@ const PwaInstallPrompt = () => {
   const isBottom =
     env.pointerPosition === "bottom-center" || env.pointerPosition === "bottom-right";
   const hasPointer = env.pointerPosition !== "none";
+  const isIos = env.os === "ios";
+  const showInstallButton = !isIos && !!deferredPrompt;
+  const showManualSteps = isIos || (!deferredPrompt && env.os === "android");
 
-  // Pointer horizontal offset
   const pointerHorizontalClass =
     env.pointerPosition === "top-right" || env.pointerPosition === "bottom-right"
       ? "right-6"
       : env.pointerPosition === "bottom-center" || env.pointerPosition === "top-left"
         ? "left-1/2 -translate-x-1/2"
         : "";
-
-  // The iOS share icon: Safari uses the "upload" style, Chrome uses three dots
-  const isIos = env.os === "ios";
 
   return (
     <div
@@ -242,7 +371,6 @@ const PwaInstallPrompt = () => {
       }`}
     >
       <div className="relative mx-auto max-w-md">
-        {/* Pointer triangle pointing UP (banner at top, share button is above) */}
         {hasPointer && isTop && (
           <div
             className={`absolute -top-2 ${pointerHorizontalClass} w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-b-[10px] border-b-foreground/95`}
@@ -261,7 +389,7 @@ const PwaInstallPrompt = () => {
             <X size={14} />
           </button>
           <button
-            onClick={isIos ? undefined : handleInstall}
+            onClick={showInstallButton ? handleInstall : undefined}
             className="flex items-center gap-3 w-full p-3 pr-7 text-left"
           >
             <img
@@ -273,9 +401,9 @@ const PwaInstallPrompt = () => {
               <p className="text-sm font-semibold text-accent leading-tight">
                 Get notified when it's your turn
               </p>
-              {isIos ? (
+              {showManualSteps ? (
                 <p className="text-background/70 mt-1 flex items-center gap-1 whitespace-nowrap text-[clamp(0.55rem,2.8vw,0.75rem)]">
-                  {getIosInstallSteps(env.browser, env.iosVersion)}
+                  {getInstallSteps(env)}
                 </p>
               ) : (
                 <p className="text-xs text-background/60 mt-0.5">
@@ -283,7 +411,7 @@ const PwaInstallPrompt = () => {
                 </p>
               )}
             </div>
-            {!isIos && (
+            {showInstallButton && (
               <span className="flex-shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
                 Install
               </span>
@@ -291,7 +419,6 @@ const PwaInstallPrompt = () => {
           </button>
         </div>
 
-        {/* Pointer triangle pointing DOWN (banner at bottom, share button is below) */}
         {hasPointer && isBottom && (
           <div
             className={`absolute -bottom-2 ${pointerHorizontalClass} w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[10px] border-t-foreground/95`}
