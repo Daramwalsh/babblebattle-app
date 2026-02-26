@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect } from "react";
+import { useRef, useState, useLayoutEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
@@ -27,6 +27,57 @@ interface WordSearchGridProps {
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
 }
 
+// ─── Module-level premium square sets for O(1) lookup ───
+const TRIPLE_WORD = new Set([
+  "0-0", "0-7", "0-14", "7-0", "7-14", "14-0", "14-7", "14-14"
+]);
+const DOUBLE_WORD = new Set([
+  "1-1", "2-2", "3-3", "4-4",
+  "1-13", "2-12", "3-11", "4-10",
+  "13-1", "12-2", "11-3", "10-4",
+  "13-13", "12-12", "11-11", "10-10"
+]);
+const TRIPLE_LETTER = new Set([
+  "1-5", "1-9", "5-1", "5-5", "5-9", "5-13",
+  "9-1", "9-5", "9-9", "9-13", "13-5", "13-9"
+]);
+const DOUBLE_LETTER = new Set([
+  "0-3", "0-11", "2-6", "2-8", "3-0", "3-7", "3-14",
+  "6-2", "6-6", "6-8", "6-12", "7-3", "7-11",
+  "8-2", "8-6", "8-8", "8-12", "11-0", "11-7", "11-14",
+  "12-6", "12-8", "14-3", "14-11"
+]);
+
+// ─── Shared crossover feedback evaluator ───
+// Evaluates crossover color for a letter at a cell that intersects multiple words.
+// Returns 'correct' | 'present' | 'both-present' | 'absent'.
+function evaluateCrossoverFeedback(
+  letter: string,
+  intersecting: Array<{ word: GameWord; cellIndex: number }>,
+  previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>
+): 'correct' | 'present' | 'both-present' | 'absent' {
+  let correctForAny = false;
+  let presentInCount = 0;
+
+  for (const { word, cellIndex } of intersecting) {
+    // Check position-correct in any crossing word
+    if (letter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
+      correctForAny = true;
+      break;
+    }
+    // Check if letter exists anywhere in this word's target OR has stored 'present' feedback
+    const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
+    if (storedFb === 'present' || word.word.toUpperCase().includes(letter.toUpperCase())) {
+      presentInCount++;
+    }
+  }
+
+  if (correctForAny) return 'correct';
+  if (presentInCount >= 2) return 'present';       // Orange: present in both directions
+  if (presentInCount === 1) return 'both-present';  // Purple: present in only one direction
+  return 'absent';
+}
+
 export const WordSearchGrid = ({
   board,
   solvedCells,
@@ -42,17 +93,34 @@ export const WordSearchGrid = ({
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
 
-  // Find active word cells
-  const getActiveWordCells = () => {
+  // ─── Pre-computed cell-to-word map for O(1) lookups ───
+  const cellToWordMap = useMemo(() => {
+    const map = new Map<string, Array<{ word: GameWord; cellIndex: number }>>();
+    for (const word of words) {
+      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+      cells.forEach((cell, idx) => {
+        const key = `${cell.row}-${cell.col}`;
+        const arr = map.get(key) || [];
+        arr.push({ word, cellIndex: idx });
+        map.set(key, arr);
+      });
+    }
+    return map;
+  }, [words]);
+
+  // Find active word cells using the pre-computed map
+  const activeWordCells = useMemo(() => {
     if (!activeWordId) return new Set<string>();
-    const activeWord = words.find(w => w.id === activeWordId);
-    if (!activeWord) return new Set<string>();
+    const result = new Set<string>();
+    for (const [key, entries] of cellToWordMap) {
+      if (entries.some(e => e.word.id === activeWordId)) {
+        result.add(key);
+      }
+    }
+    return result;
+  }, [activeWordId, cellToWordMap]);
 
-    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
-    return new Set(cells.map(c => `${c.row}-${c.col}`));
-  };
-
-  const getActiveWordBounds = () => {
+  const activeWordBounds = useMemo(() => {
     if (!activeWordId) return null;
     const activeWord = words.find(w => w.id === activeWordId);
     if (!activeWord) return null;
@@ -70,10 +138,7 @@ export const WordSearchGrid = ({
       maxCol: Math.max(...cols),
       cells
     };
-  };
-
-  const activeWordCells = getActiveWordCells();
-  const activeWordBounds = getActiveWordBounds();
+  }, [activeWordId, words]);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
@@ -85,7 +150,6 @@ export const WordSearchGrid = ({
     const grid = gridRef.current;
     const gridRect = grid.getBoundingClientRect();
 
-    // Find the first and last cells of the bounding box
     const topLeftCell = grid.querySelector(`[data-cell="${activeWordBounds.minRow}-${activeWordBounds.minCol}"]`);
     const bottomRightCell = grid.querySelector(`[data-cell="${activeWordBounds.maxRow}-${activeWordBounds.maxCol}"]`);
 
@@ -110,189 +174,113 @@ export const WordSearchGrid = ({
     });
   }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
 
-  // Determine premium square type based on position
+  // Determine premium square type based on position — O(1) Set lookups
   const getPremiumSquare = (row: number, col: number) => {
-    // Center star
     if (row === 7 && col === 7) return 'center';
-
-    // Triple word scores (corners and specific positions)
-    const tripleWord = [
-      [0, 0], [0, 7], [0, 14],
-      [7, 0], [7, 14],
-      [14, 0], [14, 7], [14, 14]
-    ];
-    if (tripleWord.some(([r, c]) => r === row && c === col)) return 'triple-word';
-
-    // Double word scores (diagonal pattern)
-    const doubleWord = [
-      [1, 1], [2, 2], [3, 3], [4, 4],
-      [1, 13], [2, 12], [3, 11], [4, 10],
-      [13, 1], [12, 2], [11, 3], [10, 4],
-      [13, 13], [12, 12], [11, 11], [10, 10]
-    ];
-    if (doubleWord.some(([r, c]) => r === row && c === col)) return 'double-word';
-
-    // Triple letter scores
-    const tripleLetter = [
-      [1, 5], [1, 9], [5, 1], [5, 5], [5, 9], [5, 13],
-      [9, 1], [9, 5], [9, 9], [9, 13], [13, 5], [13, 9]
-    ];
-    if (tripleLetter.some(([r, c]) => r === row && c === col)) return 'triple-letter';
-
-    // Double letter scores
-    const doubleLetter = [
-      [0, 3], [0, 11], [2, 6], [2, 8], [3, 0], [3, 7], [3, 14],
-      [6, 2], [6, 6], [6, 8], [6, 12], [7, 3], [7, 11],
-      [8, 2], [8, 6], [8, 8], [8, 12], [11, 0], [11, 7], [11, 14],
-      [12, 6], [12, 8], [14, 3], [14, 11]
-    ];
-    if (doubleLetter.some(([r, c]) => r === row && c === col)) return 'double-letter';
-
+    const key = `${row}-${col}`;
+    if (TRIPLE_WORD.has(key)) return 'triple-word';
+    if (DOUBLE_WORD.has(key)) return 'double-word';
+    if (TRIPLE_LETTER.has(key)) return 'triple-letter';
+    if (DOUBLE_LETTER.has(key)) return 'double-letter';
     return 'normal';
   };
 
   // Get letter and feedback for a cell
   const getCellContent = (rowIdx: number, colIdx: number) => {
     const cellKey = `${rowIdx}-${colIdx}`;
+    const cellEntries = cellToWordMap.get(cellKey) || [];
 
     // First priority: Check if this cell belongs to the ACTIVE word
     if (activeWordId) {
-      const activeWord = words.find(w => w.id === activeWordId);
-      if (activeWord && !activeWord.is_solved) {
-        const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
-        const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+      const activeEntry = cellEntries.find(e => e.word.id === activeWordId);
+      if (activeEntry && !activeEntry.word.is_solved) {
+        const { word: activeWord, cellIndex } = activeEntry;
 
-        if (cellIndex !== -1) {
-          // Check if this cell is a crossover with a SOLVED word — always show as green/locked
-          for (const otherWord of words) {
-            if (!otherWord.is_solved || otherWord.id === activeWordId) continue;
-            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
-            const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-            if (otherIndex !== -1) {
-              return { letter: otherWord.word[otherIndex], feedback: 'correct' as const, isPrevious: false };
-            }
-          }
-
-          // Check if this position had 'correct' feedback from a previous guess on THIS word
-          const prevFb = previousFeedback.get(activeWord.id);
-          const prevGuessOwn = previousGuesses.get(activeWord.id) || '';
-          if (prevFb?.get(cellIndex) === 'correct' && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== ' ') {
-            return { letter: prevGuessOwn[cellIndex], feedback: 'correct' as const, isPrevious: false };
-          }
-
-          // Check if an INTERSECTING unsolved word has green feedback at this crossover position
-          for (const otherWord of words) {
-            if (otherWord.is_solved || otherWord.id === activeWordId) continue;
-            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
-            const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-            if (otherIdx !== -1) {
-              const otherPrevFb = previousFeedback.get(otherWord.id);
-              const otherPrevGuess = previousGuesses.get(otherWord.id) || '';
-              if (otherPrevFb?.get(otherIdx) === 'correct' && otherPrevGuess[otherIdx] && otherPrevGuess[otherIdx] !== ' ') {
-                return { letter: otherPrevGuess[otherIdx], feedback: 'correct' as const, isPrevious: false };
-              }
-            }
-          }
-
-          const guess = guesses.get(activeWord.id) || '';
-          const feedback = letterFeedback.get(activeWord.id);
-
-          // Show current guess if available (no feedback while typing)
-          if (guess[cellIndex] && guess[cellIndex] !== ' ') {
-            return {
-              letter: guess[cellIndex],
-              feedback: undefined, // No color coding for new guesses being typed
-              isPrevious: false
-            };
-          }
-
-          // Show previous guess at 30% opacity if no current guess
-          const prevGuessStr = previousGuesses.get(activeWord.id) || '';
-          const prevFeedbackMap = previousFeedback.get(activeWord.id);
-          if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
-            let activeFb = prevFeedbackMap?.get(cellIndex);
-            // Defensive: if the letter matches the target at this position, it's correct
-            if (!activeFb || activeFb !== 'correct') {
-              if (prevGuessStr[cellIndex].toUpperCase() === activeWord.word[cellIndex]?.toUpperCase()) {
-                activeFb = 'correct';
-              }
-            }
-            // If active word has 'present' at a crossover, check crossing word:
-            // - If crossing word also has 'present' → stay orange (both directions)
-            // - If crossing word does NOT have 'present' → purple (only one direction)
-            if (activeFb === 'present') {
-              for (const otherWord of words) {
-                if (otherWord.is_solved || otherWord.id === activeWordId) continue;
-                const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
-                const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-                if (otherIdx !== -1) {
-                  // This is a crossover cell - check the other word's feedback
-                  const otherPrevFb = previousFeedback.get(otherWord.id);
-                  const otherFb = otherPrevFb?.get(otherIdx);
-                  if (otherFb !== 'present') {
-                    // Present in only one direction → purple
-                    activeFb = 'both-present' as any;
-                  }
-                  // If otherFb === 'present', both directions have present → stay orange
-                  break;
-                }
-              }
-            }
-            return {
-              letter: prevGuessStr[cellIndex],
-              feedback: activeFb,
-              isPrevious: true
-            };
-          }
-
-          // Don't return empty yet - fall through to check other words for guesses
+        // Check if this cell is a crossover with a SOLVED word — always show as green/locked
+        const solvedCross = cellEntries.find(e => e.word.is_solved && e.word.id !== activeWordId);
+        if (solvedCross) {
+          return { letter: solvedCross.word.word[solvedCross.cellIndex], feedback: 'correct' as const, isPrevious: false };
         }
+
+        // Check if this position had 'correct' feedback from a previous guess on THIS word
+        const prevFb = previousFeedback.get(activeWord.id);
+        const prevGuessOwn = previousGuesses.get(activeWord.id) || '';
+        if (prevFb?.get(cellIndex) === 'correct' && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== ' ') {
+          return { letter: prevGuessOwn[cellIndex], feedback: 'correct' as const, isPrevious: false };
+        }
+
+        // Check if an INTERSECTING unsolved word has green feedback at this crossover position
+        for (const entry of cellEntries) {
+          if (entry.word.is_solved || entry.word.id === activeWordId) continue;
+          const otherPrevFb = previousFeedback.get(entry.word.id);
+          const otherPrevGuess = previousGuesses.get(entry.word.id) || '';
+          if (otherPrevFb?.get(entry.cellIndex) === 'correct' && otherPrevGuess[entry.cellIndex] && otherPrevGuess[entry.cellIndex] !== ' ') {
+            return { letter: otherPrevGuess[entry.cellIndex], feedback: 'correct' as const, isPrevious: false };
+          }
+        }
+
+        const guess = guesses.get(activeWord.id) || '';
+
+        // Show current guess if available (no feedback while typing)
+        if (guess[cellIndex] && guess[cellIndex] !== ' ') {
+          return {
+            letter: guess[cellIndex],
+            feedback: undefined,
+            isPrevious: false
+          };
+        }
+
+        // Show previous guess at 30% opacity if no current guess
+        const prevGuessStr = previousGuesses.get(activeWord.id) || '';
+        const prevFeedbackMap = previousFeedback.get(activeWord.id);
+        if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
+          let activeFb = prevFeedbackMap?.get(cellIndex);
+          // Defensive: if the letter matches the target at this position, it's correct
+          if (!activeFb || activeFb !== 'correct') {
+            if (prevGuessStr[cellIndex].toUpperCase() === activeWord.word[cellIndex]?.toUpperCase()) {
+              activeFb = 'correct';
+            }
+          }
+          // Use shared crossover feedback evaluator for present → purple/orange logic
+          if (activeFb === 'present') {
+            const crossingEntries = cellEntries.filter(e => !e.word.is_solved && e.word.id !== activeWordId);
+            if (crossingEntries.length > 0) {
+              const crossResult = evaluateCrossoverFeedback(
+                prevGuessStr[cellIndex],
+                crossingEntries,
+                previousFeedback
+              );
+              // If crossing word doesn't have present → purple; otherwise stay orange
+              if (crossResult === 'absent' || crossResult === 'both-present') {
+                activeFb = 'both-present' as any;
+              }
+              // If crossResult === 'present' or 'correct', keep activeFb as-is
+            }
+          }
+          return {
+            letter: prevGuessStr[cellIndex],
+            feedback: activeFb,
+            isPrevious: true
+          };
+        }
+
+        // Don't return empty yet - fall through to check other words for guesses
       }
     }
 
     // Second priority: Check if any SOLVED word contains this cell
-    for (const word of words) {
-      if (!word.is_solved) continue;
-      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
-      const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-
-      if (cellIndex !== -1) {
-        return { letter: word.word[cellIndex], feedback: 'correct' as const, isPrevious: false };
-      }
-    }
-
-    // 2.5 priority: If an active word has a current guess at this crossover, show it
-    if (activeWordId) {
-      const activeWord = words.find(w => w.id === activeWordId);
-      if (activeWord && !activeWord.is_solved) {
-        const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
-        const activeIdx = activeCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-        if (activeIdx !== -1) {
-          const activeGuess = guesses.get(activeWordId) || '';
-          if (activeGuess[activeIdx] && activeGuess[activeIdx] !== ' ') {
-            return { letter: activeGuess[activeIdx], feedback: undefined, isPrevious: false };
-          }
-        }
-      }
+    const solvedEntry = cellEntries.find(e => e.word.is_solved);
+    if (solvedEntry) {
+      return { letter: solvedEntry.word.word[solvedEntry.cellIndex], feedback: 'correct' as const, isPrevious: false };
     }
 
     // Third priority: Check unsolved words for previous guesses
     // Two-pass: first collect guessed letters, then validate against ALL crossing words
     {
+      const intersecting = cellEntries.filter(e => !e.word.is_solved);
+
       let bestLetter = '';
       let bestFeedback: string | null = null;
-      let presentCount = 0;
-
-      // Collect all unsolved words intersecting this cell with their cell indices
-      const intersecting: Array<{ word: typeof words[0]; cellIndex: number }> = [];
-      for (const word of words) {
-        if (word.is_solved) continue;
-        const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
-        const cellIndex = cells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-        if (cellIndex !== -1) {
-          intersecting.push({ word, cellIndex });
-        }
-      }
 
       // Pass 1: find the best guessed letter and its feedback
       for (const { word, cellIndex } of intersecting) {
@@ -311,36 +299,13 @@ export const WordSearchGrid = ({
           if (fb === 'correct') {
             bestFeedback = 'correct';
           }
-          if (fb === 'present') {
-            presentCount++;
-          }
         }
       }
 
-      // Pass 2: evaluate letter against ALL crossing words for crossover color logic
+      // Pass 2: use shared crossover evaluator for consistent color logic
       if (bestLetter && intersecting.length >= 2) {
-        let correctForAny = false;
-        let presentInCount = 0;
-
-        for (const { word, cellIndex } of intersecting) {
-          if (bestLetter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-            correctForAny = true;
-            break;
-          }
-          if (word.word.toUpperCase().includes(bestLetter.toUpperCase())) {
-            presentInCount++;
-          }
-        }
-
-        if (correctForAny) {
-          bestFeedback = 'correct';         // Green: right letter, right position in at least one word
-        } else if (presentInCount >= 2) {
-          bestFeedback = 'present';         // Orange: letter exists in both words, wrong position in both
-        } else if (presentInCount === 1) {
-          bestFeedback = 'both-present';    // Purple: letter exists in only one word
-        } else {
-          bestFeedback = 'absent';          // Grey: letter not in either word
-        }
+        const result = evaluateCrossoverFeedback(bestLetter, intersecting, previousFeedback);
+        bestFeedback = result;
       }
 
       if (bestLetter) {
@@ -410,7 +375,7 @@ export const WordSearchGrid = ({
             // Determine tile styling
             let tileBgColor = "bg-white";
             let tileTextColor = "text-gray-900";
-            let showTile = isWordCell; // Show tile for all word positions
+            let showTile = isWordCell;
             const isOnPremium = premiumSquare !== 'normal';
 
             // Premium border and label colors for tiles on bonus squares

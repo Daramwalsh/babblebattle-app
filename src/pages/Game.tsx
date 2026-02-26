@@ -606,6 +606,19 @@ const Game = () => {
                     previousFeedbackRef.current = next;
                     return next;
                   });
+                  // Clear confirmedCorrect at overlap indices to prevent stale pre-fills
+                  setConfirmedCorrect(prev => {
+                    const existing = prev.get(otherWord.id);
+                    if (!existing) return prev;
+                    const copy = new Map(existing);
+                    let changed = false;
+                    overlapIndices.forEach(idx => { if (copy.has(idx)) { copy.delete(idx); changed = true; } });
+                    if (!changed) return prev;
+                    const next = new Map(prev);
+                    next.set(otherWord.id, copy);
+                    confirmedCorrectRef.current = next;
+                    return next;
+                  });
                 }
               }
             }
@@ -741,15 +754,6 @@ const Game = () => {
     return () => { window.removeEventListener('keydown', handleKeyDown); };
   }, []);
 
-  const updateSolvedCellsFn = (wordsList: GameWord[]) => {
-    const solved = new Set<string>();
-    wordsList.forEach(word => {
-      if (!word.is_solved) return;
-      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
-      cells.forEach(c => solved.add(`${c.row}-${c.col}`));
-    });
-    setSolvedCells(solved);
-  };
 
   const handleCellClick = (row: number, col: number) => {
     const currentGame = gameRef.current;
