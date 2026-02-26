@@ -1180,7 +1180,7 @@ const Game = () => {
                 >
                   {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
                   <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                    <div className="flex-shrink-0 aspect-square h-full min-h-[2rem] max-h-[4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
+                    <div className="flex-shrink-0 aspect-square h-full min-h-[2rem] max-h-[4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
                       {participant.profiles.avatar_url ? (
                         <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
