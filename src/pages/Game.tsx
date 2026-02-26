@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,90 @@ interface GameWord {
   points: number;
 }
 
+// ─── Pure transformer: derives all guess-related state from raw DB rows ───
+// This is the SINGLE SOURCE OF TRUTH for board guess state.
+// Used by: initial load, turn-handoff sync, channel (re)subscribe sync.
+interface DerivedGuessState {
+  allGuessHistory: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  previousGuesses: Map<string, string>;
+  previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
+  perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
+  confirmedCorrect: Map<string, Map<number, string>>;
+  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string } | null;
+}
+
+function deriveGuessState(
+  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string }>,
+  words: GameWord[],
+  localUserId: string
+): DerivedGuessState {
+  const prevGuessMap = new Map<string, string>();
+  const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
+  const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
+  const confirmedMap = new Map<string, Map<number, string>>();
+  const historyMap = new Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>();
+
+  // savedGuesses arrive in desc created_at order; build history chronologically
+  for (const g of [...savedGuesses].reverse()) {
+    const arr = historyMap.get(g.word_id) || [];
+    arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+    historyMap.set(g.word_id, arr);
+  }
+
+  // Find latest opponent guess (first in desc order where user != local)
+  let lastOpponentGuess: DerivedGuessState['lastOpponentGuess'] = null;
+  for (const g of savedGuesses) {
+    if (g.user_id !== localUserId) { lastOpponentGuess = g; break; }
+  }
+
+  // Derive per-word display + keyboard state from ALL guesses (desc order)
+  for (const g of savedGuesses) {
+    const wordObj = words.find(w => w.id === g.word_id);
+    if (!wordObj || wordObj.is_solved || g.is_correct) continue;
+
+    const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+
+    // Most recent guess per word for display (first seen in desc = most recent)
+    if (!prevGuessMap.has(g.word_id)) {
+      prevGuessMap.set(g.word_id, g.guess);
+      const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+      fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+      prevFbMap.set(g.word_id, fbMap);
+    }
+
+    // Accumulate confirmed correct positions from ALL guesses
+    const guessUpper = g.guess.toUpperCase();
+    fbArray.forEach((fb, idx) => {
+      if (fb === 'correct') {
+        const wc = confirmedMap.get(g.word_id) || new Map<number, string>();
+        wc.set(idx, guessUpper[idx]);
+        confirmedMap.set(g.word_id, wc);
+      }
+    });
+
+    // Accumulate keyboard state from ALL guesses (correct > present > absent)
+    const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+    fbArray.forEach((fb, idx) => {
+      const letter = guessUpper[idx];
+      if (!letter) return;
+      const existing = usedKeysForWord.get(letter);
+      if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
+      else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
+      else if (!existing) usedKeysForWord.set(letter, 'absent');
+    });
+    keyboardMap.set(g.word_id, usedKeysForWord);
+  }
+
+  return {
+    allGuessHistory: historyMap,
+    previousGuesses: prevGuessMap,
+    previousFeedback: prevFbMap,
+    perWordUsedKeys: keyboardMap,
+    confirmedCorrect: confirmedMap,
+    lastOpponentGuess,
+  };
+}
+
 const Game = () => {
   const { gameId } = useParams();
   const navigate = useNavigate();
@@ -72,6 +156,9 @@ const Game = () => {
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
   const gameRef = useRef<GameData | null>(game);
   useEffect(() => { gameRef.current = game; }, [game]);
+
+  // ─── Sync guard: prevents overlapping syncBoardFromServer calls ───
+  const isSyncingRef = useRef(false);
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -162,7 +249,6 @@ const Game = () => {
           const cellKey = `${cell.row}-${cell.col}`;
           const letter = (activePrevGuess[idx] || '').toUpperCase();
           if (!letter) return;
-          // Check if crossing word also has 'present' at this cell
           let crossHasPresent = false;
           let hasUnsolvedCross = false;
           for (const otherWord of words) {
@@ -186,6 +272,119 @@ const Game = () => {
     return base;
   })();
 
+  const updateSolvedCells = useCallback((wordsList: GameWord[]) => {
+    const solved = new Set<string>();
+    wordsList.forEach(word => {
+      if (!word.is_solved) return;
+      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+      cells.forEach(c => solved.add(`${c.row}-${c.col}`));
+    });
+    setSolvedCells(solved);
+  }, []);
+
+  // ─── Authoritative board sync ───
+  // Fetches ALL game state from DB in parallel and applies via deriveGuessState.
+  // Called on: (1) channel subscribe/reconnect, (2) turn handoff to local user.
+  // Guarded by isSyncingRef to prevent overlapping concurrent fetches.
+  const syncBoardFromServer = useCallback(async (reason: string) => {
+    if (!gameId || !userIdRef.current) return;
+    if (isSyncingRef.current) {
+      console.log(`[sync] Skipping "${reason}" — already syncing`);
+      return;
+    }
+    isSyncingRef.current = true;
+    console.log(`[sync] syncBoardFromServer("${reason}") started`);
+
+    try {
+      const [gameRes, wordsRes, participantsRes, guessesRes] = await Promise.all([
+        supabase.from("games").select("current_turn_user_id, status").eq("id", gameId).single(),
+        supabase.from("game_words").select("*").eq("game_id", gameId),
+        (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
+        supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
+          .eq("game_id", gameId).order("created_at", { ascending: false }),
+      ]);
+
+      if (!gameRes.data || !wordsRes.data) {
+        console.warn(`[sync] Missing data for "${reason}"`, gameRes.error, wordsRes.error);
+        return;
+      }
+
+      const gd = gameRes.data as any;
+      const fetchedWords: GameWord[] = wordsRes.data;
+      const isOver = gd.status === 'resigned' || gd.status === 'completed';
+      const finalWords = isOver ? fetchedWords.map(w => ({ ...w, is_solved: true })) : fetchedWords;
+
+      // Update game status + participants
+      setGame(prev => {
+        if (!prev) return prev;
+        const turnChanged = prev.current_turn_user_id !== gd.current_turn_user_id;
+        const nowMyTurn = gd.current_turn_user_id === userIdRef.current;
+        if (turnChanged && nowMyTurn && gd.status === 'active') {
+          toast({ title: "Your turn!", description: "It's your turn to guess." });
+        }
+        return {
+          ...prev,
+          current_turn_user_id: gd.current_turn_user_id,
+          status: gd.status,
+          game_participants: participantsRes.data || prev.game_participants,
+        };
+      });
+
+      // Update words + solved cells
+      wordsRef.current = finalWords;
+      setWords(finalWords);
+      updateSolvedCells(finalWords);
+
+      if (isOver) {
+        setActiveWordIdSafe(null);
+      }
+
+      // Derive all guess state from the full snapshot
+      const savedGuesses = guessesRes.data || [];
+      const derived = deriveGuessState(savedGuesses, finalWords, userIdRef.current);
+
+      setAllGuessHistory(derived.allGuessHistory);
+      setPreviousGuesses(derived.previousGuesses);
+      previousGuessesRef.current = derived.previousGuesses;
+      setPreviousFeedback(derived.previousFeedback);
+      previousFeedbackRef.current = derived.previousFeedback;
+      setPerWordUsedKeys(derived.perWordUsedKeys);
+      setConfirmedCorrect(derived.confirmedCorrect);
+      confirmedCorrectRef.current = derived.confirmedCorrect;
+
+      // Show last opponent guess banner if one exists
+      if (derived.lastOpponentGuess) {
+        const g = derived.lastOpponentGuess;
+        const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+        const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+        fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+        const participants = participantsRes.data || gameRef.current?.game_participants || [];
+        const opponentName = participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent';
+        if (g.is_correct) {
+          const wordObj = finalWords.find(w => w.id === g.word_id);
+          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+        } else {
+          setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
+        }
+      }
+
+      // Clear stale local typing buffer on turn handoff — server state is authoritative
+      if (reason === 'turn_to_me' || reason === 'subscribed') {
+        setGuesses(new Map());
+        guessesRef.current = new Map();
+        setLetterFeedback(new Map());
+        setActiveWordIdSafe(null);
+      }
+
+      console.log(`[sync] syncBoardFromServer("${reason}") complete`);
+    } catch (e) {
+      console.warn(`[sync] syncBoardFromServer("${reason}") failed:`, e);
+    } finally {
+      isSyncingRef.current = false;
+    }
+  }, [gameId, toast, updateSolvedCells]);
+
+  // ─── Initial game load ───
   useEffect(() => {
     const fetchGame = async () => {
       if (!gameId) { navigate("/dashboard"); return; }
@@ -257,87 +456,35 @@ const Game = () => {
       });
       setWordCells(wordCellsSet);
 
+      // ─── Hydrate guess state using the shared pure transformer ───
       const { data: savedGuesses } = await supabase
         .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
         .eq("game_id", gameId).order("created_at", { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {
-        const prevGuessMap = new Map<string, string>();
-        const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
-        const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
-        const confirmedMap = new Map<string, Map<number, string>>();
-        const historyMap = new Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>();
-
-        // savedGuesses is desc order; build history in chronological order
-        for (const g of [...savedGuesses].reverse()) {
-          const arr = historyMap.get(g.word_id) || [];
-          arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-          historyMap.set(g.word_id, arr);
-        }
-        setAllGuessHistory(historyMap);
-
-        for (const g of savedGuesses) {
-          const wordObj = finalWords.find(w => w.id === g.word_id);
-          if (!wordObj || wordObj.is_solved || g.is_correct) continue;
-
-          const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-
-          // Only store the most recent guess/feedback for display
-          if (!prevGuessMap.has(g.word_id)) {
-            prevGuessMap.set(g.word_id, g.guess);
-            const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-            fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-            prevFbMap.set(g.word_id, fbMap);
-          }
-
-          // Accumulate confirmed correct positions from ALL guesses
-          const guessUpper = g.guess.toUpperCase();
-          fbArray.forEach((fb, idx) => {
-            if (fb === 'correct') {
-              const wordConfirmed = confirmedMap.get(g.word_id) || new Map<number, string>();
-              wordConfirmed.set(idx, guessUpper[idx]);
-              confirmedMap.set(g.word_id, wordConfirmed);
-            }
-          });
-
-          // Accumulate keyboard state from ALL guesses
-          const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-          fbArray.forEach((fb, idx) => {
-            const letter = guessUpper[idx];
-            if (!letter) return;
-            const existing = usedKeysForWord.get(letter);
-            if (fb === 'correct') {
-              usedKeysForWord.set(letter, 'correct');
-            } else if (fb === 'present' && existing !== 'correct') {
-              usedKeysForWord.set(letter, 'present');
-            } else if (!existing) {
-              usedKeysForWord.set(letter, 'absent');
-            }
-          });
-          keyboardMap.set(g.word_id, usedKeysForWord);
-        }
-        setPreviousGuesses(prevGuessMap);
-        previousGuessesRef.current = prevGuessMap;
-        setPreviousFeedback(prevFbMap);
-        previousFeedbackRef.current = prevFbMap;
-        setPerWordUsedKeys(keyboardMap);
-        setConfirmedCorrect(confirmedMap);
-        confirmedCorrectRef.current = confirmedMap;
+        const derived = deriveGuessState(savedGuesses, finalWords, user.id);
+        setAllGuessHistory(derived.allGuessHistory);
+        setPreviousGuesses(derived.previousGuesses);
+        previousGuessesRef.current = derived.previousGuesses;
+        setPreviousFeedback(derived.previousFeedback);
+        previousFeedbackRef.current = derived.previousFeedback;
+        setPerWordUsedKeys(derived.perWordUsedKeys);
+        setConfirmedCorrect(derived.confirmedCorrect);
+        confirmedCorrectRef.current = derived.confirmedCorrect;
       }
       setLoading(false);
     };
     fetchGame();
-  }, [gameId, navigate, toast]);
+  }, [gameId, navigate, toast, updateSolvedCells]);
 
-  // Realtime subscription for game updates with auto-reconnect and debouncing
+  // ─── Realtime subscription with auto-reconnect ───
+  // Keeps live INSERT/UPDATE responsiveness, delegates authoritative sync to syncBoardFromServer.
   useEffect(() => {
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
-
-
 
     const createChannel = () => {
       if (!isActive) return;
@@ -350,12 +497,13 @@ const Game = () => {
       const channelName = `game-${gameId}-${Date.now()}`;
       const channel = supabase
         .channel(channelName)
-        // Signal-based: listen for new guesses (1 event per turn)
+        // ─── Live guess INSERT: immediate UI responsiveness for opponent guesses ───
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
-            // Append to allGuessHistory only for opponent guesses (local guesses are added in handleSubmitGuess)
+
+            // Append to history (only for opponent; local guesses added in handleEnter)
             if (g.user_id !== userIdRef.current) {
               setAllGuessHistory(prev => {
                 const next = new Map(prev);
@@ -365,7 +513,8 @@ const Game = () => {
                 return next;
               });
             }
-            // Update lastGuess banner for opponent guesses
+
+            // Update lastGuess banner for opponent
             if (g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
@@ -378,6 +527,8 @@ const Game = () => {
                 setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
               }
             }
+
+            // Apply opponent's incorrect guess to board overlays
             if (!g.is_correct && g.user_id !== userIdRef.current) {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
@@ -392,13 +543,9 @@ const Game = () => {
                   const letter = guessUpper[idx];
                   if (!letter) return;
                   const existing = usedKeysForWord.get(letter);
-                  if (fb === 'correct') {
-                    usedKeysForWord.set(letter, 'correct');
-                  } else if (fb === 'present' && existing !== 'correct') {
-                    usedKeysForWord.set(letter, 'present');
-                  } else if (!existing) {
-                    usedKeysForWord.set(letter, 'absent');
-                  }
+                  if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
+                  else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
+                  else if (!existing) usedKeysForWord.set(letter, 'absent');
                 });
                 next.set(g.word_id, usedKeysForWord);
                 return next;
@@ -414,14 +561,13 @@ const Game = () => {
                 return next;
               });
             }
+
             // Clear crossover cells in OTHER words when opponent guesses
             if (g.user_id !== userIdRef.current) {
               const guessedWord = wordsRef.current.find(w => w.id === g.word_id);
               if (guessedWord) {
                 const guessedCells = getCellsForWord(guessedWord.start_row, guessedWord.start_col, guessedWord.word, guessedWord.direction);
                 const guessedCellKeys = new Set(guessedCells.map(c => `${c.row}-${c.col}`));
-
-                // For every other unsolved word, clear positions that overlap with the guessed word
                 for (const otherWord of wordsRef.current) {
                   if (otherWord.id === g.word_id || otherWord.is_solved) continue;
                   const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
@@ -430,8 +576,6 @@ const Game = () => {
                     if (guessedCellKeys.has(`${cell.row}-${cell.col}`)) overlapIndices.push(idx);
                   });
                   if (overlapIndices.length === 0) continue;
-
-                  // Clear the typing buffer at crossover positions
                   setGuesses(prev => {
                     const currentGuess = prev.get(otherWord.id);
                     if (!currentGuess) return prev;
@@ -442,8 +586,6 @@ const Game = () => {
                     guessesRef.current = next;
                     return next;
                   });
-
-                  // Clear previousGuesses at crossover positions
                   setPreviousGuesses(prev => {
                     const prevGuess = prev.get(otherWord.id);
                     if (!prevGuess) return prev;
@@ -454,8 +596,6 @@ const Game = () => {
                     previousGuessesRef.current = next;
                     return next;
                   });
-
-                  // Clear previousFeedback at crossover positions
                   setPreviousFeedback(prev => {
                     const prevFb = prev.get(otherWord.id);
                     if (!prevFb) return prev;
@@ -469,14 +609,12 @@ const Game = () => {
                 }
               }
             }
-            // No DB fetch needed — local state already updated from payload above
           })
-        // Listen for word solved events — only need words data
+        // ─── Word solved events ───
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] game_words UPDATE received');
             const updatedWord = payload.new as GameWord;
-            // Apply directly to local state instead of re-fetching
             setWords(prev => {
               const updated = prev.map(w => w.id === updatedWord.id ? updatedWord : w);
               wordsRef.current = updated;
@@ -498,19 +636,21 @@ const Game = () => {
               });
             }
           })
-        // Listen for game status/turn changes — handled inline from payload, fetch game data for scores
+        // ─── Game status/turn changes ───
+        // When turn flips to local user, do a FULL authoritative sync to guarantee
+        // the board reflects every opponent guess, even if INSERT events were missed.
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
-          async (payload) => {
+          (payload) => {
             console.log('[RT] games UPDATE received');
             const newData = payload.new as any;
-            const previousTurnUserId = gameRef.current?.current_turn_user_id;
+
+            // Optimistically update turn + status from payload for instant UI feedback
             setGame(prev => {
-              if (prev && newData.current_turn_user_id === userIdRef.current && prev.current_turn_user_id !== userIdRef.current) {
-                toast({ title: "Your turn!", description: "It's your turn to guess." });
-              }
-              return prev ? { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status } : prev;
+              if (!prev) return prev;
+              return { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status };
             });
-            // If game ended (resigned/completed), reveal all words
+
+            // If game ended, reveal all words immediately
             if (newData.status === 'resigned' || newData.status === 'completed') {
               setWords(prev => {
                 const revealed = prev.map(w => ({ ...w, is_solved: true }));
@@ -520,112 +660,29 @@ const Game = () => {
               });
               setActiveWordIdSafe(null);
             }
-            // Catch-up: if turn changed to us, fetch latest opponent guess + words in case we missed the INSERT event
-            if (newData.current_turn_user_id === userIdRef.current && previousTurnUserId !== userIdRef.current && newData.status === 'active') {
-              try {
-                const [latestGuessRes, wordsRes, participantsRes] = await Promise.all([
-                  supabase.from("game_guesses").select("*").eq("game_id", gameId).neq("user_id", userIdRef.current!).order("created_at", { ascending: false }).limit(1),
-                  supabase.from("game_words").select("*").eq("game_id", gameId),
-                  (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
-                ]);
-                // Sync words & scores
-                if (wordsRes.data && isActive) {
-                  setWords(prev => {
-                    const updated = wordsRes.data!.map((w: GameWord) => w);
-                    const changed = updated.some((w: GameWord, i: number) => prev[i]?.is_solved !== w.is_solved || prev[i]?.solved_by_user_id !== w.solved_by_user_id);
-                    if (!changed) return prev;
-                    wordsRef.current = updated;
-                    updateSolvedCells(updated);
-                    return updated;
-                  });
-                }
-                if (participantsRes.data && isActive) {
-                  setGame(prev => prev ? { ...prev, game_participants: participantsRes.data } : prev);
-                }
-                // Replay the latest opponent guess if we haven't seen it
-                if (latestGuessRes.data?.[0] && isActive) {
-                  const g = latestGuessRes.data[0];
-                  setAllGuessHistory(prev => {
-                    const existing = prev.get(g.word_id) || [];
-                    // Check if we already have this guess
-                    if (existing.some(h => h.guess === g.guess && h.userId === g.user_id)) return prev;
-                    const next = new Map(prev);
-                    next.set(g.word_id, [...existing, { guess: g.guess, feedback: g.feedback as string[], userId: g.user_id }]);
-                    return next;
-                  });
-                  // Update visual feedback
-                  const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-                  const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-                  fbArray.forEach((fb: 'correct' | 'present' | 'absent', idx: number) => fbMap.set(idx, fb));
-                  const opponentName = gameRef.current?.game_participants.find(p => p.user_id === g.user_id)?.profiles.display_name || 'Opponent';
-                  if (g.is_correct) {
-                    const wordObj = wordsRef.current.find(w => w.id === g.word_id);
-                    setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
-                  } else {
-                    setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
-                    setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); previousGuessesRef.current = next; return next; });
-                    setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); previousFeedbackRef.current = next; return next; });
-                  }
-                }
-              } catch (e) {
-                console.warn('[RT] Turn-change catch-up fetch failed:', e);
-              }
+
+            // Authoritative sync when turn flips to local user — closes all race windows
+            const prevTurn = gameRef.current?.current_turn_user_id;
+            if (
+              newData.current_turn_user_id === userIdRef.current &&
+              prevTurn !== userIdRef.current &&
+              newData.status === 'active'
+            ) {
+              syncBoardFromServer('turn_to_me');
             }
           })
+        // ─── Channel lifecycle: sync on (re)subscribe, reconnect on errors ───
         .subscribe(async (status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
-            console.log('[RT] Channel subscribed successfully — syncing state');
-            // Refetch critical state to close the race window between subscribe and first event
-            try {
-              const [gameRes, wordsRes, participantsRes] = await Promise.all([
-                supabase.from("games").select("current_turn_user_id, status").eq("id", gameId).single(),
-                supabase.from("game_words").select("*").eq("game_id", gameId),
-                (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
-              ]);
-              if (gameRes.data && isActive) {
-                const gd = gameRes.data as any;
-                setGame(prev => {
-                  if (!prev) return prev;
-                  if (prev.current_turn_user_id !== gd.current_turn_user_id && gd.current_turn_user_id === userIdRef.current) {
-                    toast({ title: "Your turn!", description: "It's your turn to guess." });
-                  }
-                  return { ...prev, current_turn_user_id: gd.current_turn_user_id, status: gd.status, game_participants: participantsRes.data || prev.game_participants };
-                });
-                if (gd.status === 'resigned' || gd.status === 'completed') {
-                  setWords(prev => {
-                    const revealed = prev.map(w => ({ ...w, is_solved: true }));
-                    wordsRef.current = revealed;
-                    updateSolvedCells(revealed);
-                    return revealed;
-                  });
-                  setActiveWordIdSafe(null);
-                }
-              }
-              if (wordsRes.data && isActive) {
-                setWords(prev => {
-                  const currentGame = gameRef.current;
-                  const isOver = currentGame?.status === 'resigned' || currentGame?.status === 'completed';
-                  const updated = wordsRes.data!.map((w: GameWord) => isOver ? { ...w, is_solved: true } : w);
-                  // Only update if something actually changed
-                  const changed = updated.some((w: GameWord, i: number) => prev[i]?.is_solved !== w.is_solved || prev[i]?.solved_by_user_id !== w.solved_by_user_id);
-                  if (!changed) return prev;
-                  wordsRef.current = updated;
-                  updateSolvedCells(updated);
-                  return updated;
-                });
-              }
-            } catch (e) {
-              console.warn('[RT] Post-subscribe sync failed:', e);
-            }
+            // Authoritative sync on every subscribe/reconnect — same code path as turn handoff
+            syncBoardFromServer('subscribed');
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            // Only reconnect on actual errors, not intentional removals
             console.warn(`Game channel ${status}, reconnecting in 5s...`);
             if (isActive) {
               reconnectTimeout = setTimeout(createChannel, 5000);
             }
           } else if (status === 'CLOSED') {
-            // Only reconnect if this wasn't an intentional removal
             if (!intentionalRemoval && isActive) {
               console.warn(`Game channel unexpectedly CLOSED, reconnecting in 5s...`);
               reconnectTimeout = setTimeout(createChannel, 5000);
@@ -642,17 +699,14 @@ const Game = () => {
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
-      
       if (currentChannel) {
         intentionalRemoval = true;
         supabase.removeChannel(currentChannel);
       }
     };
-  }, [gameId]);
+  }, [gameId, syncBoardFromServer, updateSolvedCells]);
 
-
-
-
+  // Merge prefilled letters into guesses when words change (e.g. after a solve)
   useEffect(() => {
     if (words.length === 0 || board.length === 0) return;
     setGuesses(prev => {
@@ -674,6 +728,7 @@ const Game = () => {
     });
   }, [words]);
 
+  // Global keyboard handler
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
@@ -686,108 +741,24 @@ const Game = () => {
     return () => { window.removeEventListener('keydown', handleKeyDown); };
   }, []);
 
-  const fetchGameData = async () => {
-    if (!gameId) return;
-    const { data } = await (supabase.from("games").select(`
-      id, status, created_at, board_seed, current_turn_user_id,
-      game_participants(user_id, score, status, profiles(display_name, avatar_url))
-    `) as any).eq("id", gameId).single();
-    if (data) setGame(data);
-  };
-
-  const fetchWordsData = async () => {
-    if (!gameId) return;
-    const { data: latestWords } = await supabase
-      .from("game_words").select("*").eq("game_id", gameId);
-    if (latestWords && latestWords.length > 0) {
-      wordsRef.current = latestWords;
-      updateSolvedCells(latestWords);
-      setWords(latestWords);
-    }
-  };
-
-  const fetchGuessesData = async () => {
-    if (!gameId) return;
-    const { data: savedGuesses } = await supabase
-      .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
-      .eq("game_id", gameId).order("created_at", { ascending: false });
-
-    if (!savedGuesses || savedGuesses.length === 0) return;
-
-    const latestWords = wordsRef.current;
-    const prevGuessMap = new Map<string, string>();
-    const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
-    const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
-
-    // Process ALL guesses to accumulate keyboard state and confirmed correct positions
-    const confirmedMap = new Map<string, Map<number, string>>();
-    for (const g of savedGuesses) {
-      const wordObj = latestWords.find(w => w.id === g.word_id);
-      if (!wordObj || wordObj.is_solved || g.is_correct) continue;
-
-      const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-
-      // Only store the most recent guess/feedback for display (first seen = most recent due to desc order)
-      if (!prevGuessMap.has(g.word_id)) {
-        prevGuessMap.set(g.word_id, g.guess);
-        const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-        fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-        prevFbMap.set(g.word_id, fbMap);
-      }
-
-      // Accumulate confirmed correct positions from ALL guesses
-      const guessUpper = g.guess.toUpperCase();
-      fbArray.forEach((fb, idx) => {
-        if (fb === 'correct') {
-          const wordConfirmed = confirmedMap.get(g.word_id) || new Map<number, string>();
-          wordConfirmed.set(idx, guessUpper[idx]);
-          confirmedMap.set(g.word_id, wordConfirmed);
-        }
-      });
-
-      // Accumulate keyboard state from ALL guesses for this word
-      const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-      fbArray.forEach((fb, idx) => {
-        const letter = guessUpper[idx];
-        if (!letter) return;
-        const existing = usedKeysForWord.get(letter);
-        // Priority: correct > present > absent
-        if (fb === 'correct') {
-          usedKeysForWord.set(letter, 'correct');
-        } else if (fb === 'present' && existing !== 'correct') {
-          usedKeysForWord.set(letter, 'present');
-        } else if (!existing) {
-          usedKeysForWord.set(letter, 'absent');
-        }
-      });
-      keyboardMap.set(g.word_id, usedKeysForWord);
-    }
-    setPreviousGuesses(prevGuessMap);
-    previousGuessesRef.current = prevGuessMap;
-    setPreviousFeedback(prevFbMap);
-    previousFeedbackRef.current = prevFbMap;
-    setPerWordUsedKeys(keyboardMap);
-    setConfirmedCorrect(confirmedMap);
-    confirmedCorrectRef.current = confirmedMap;
-  };
-
-  const updateSolvedCells = (currentWords: GameWord[]) => {
+  const updateSolvedCellsFn = (wordsList: GameWord[]) => {
     const solved = new Set<string>();
-    currentWords.forEach(word => {
-      if (word.is_solved) {
-        const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
-        cells.forEach(cell => solved.add(`${cell.row}-${cell.col}`));
-      }
+    wordsList.forEach(word => {
+      if (!word.is_solved) return;
+      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+      cells.forEach(c => solved.add(`${c.row}-${c.col}`));
     });
     setSolvedCells(solved);
   };
 
   const handleCellClick = (row: number, col: number) => {
+    const currentGame = gameRef.current;
+    if (currentGame?.status === 'resigned' || currentGame?.status === 'completed') return;
     const latestWords = wordsRef.current;
     const cellKey = `${row}-${col}`;
-    const matchingWords = latestWords.filter(w => {
-      if (w.is_solved) return false;
-      const cells = getCellsForWord(w.start_row, w.start_col, w.word, w.direction);
+    const matchingWords = latestWords.filter(word => {
+      if (word.is_solved) return false;
+      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
       return cells.some(c => `${c.row}-${c.col}` === cellKey);
     });
     if (matchingWords.length === 0) return;
@@ -869,7 +840,6 @@ const Game = () => {
   const handleEnter = async () => {
     const currentActiveId = activeWordIdRef.current;
     if (!currentActiveId) return;
-    // Use refs to avoid stale closures from keydown handler
     const currentGame = gameRef.current;
     const currentUserId = userIdRef.current;
     const currentDict = dictionaryRef.current;
@@ -928,7 +898,7 @@ const Game = () => {
     const targetLetterCounts = new Map<string, number>();
     for (const letter of targetWord) targetLetterCounts.set(letter, (targetLetterCounts.get(letter) || 0) + 1);
     
-    // First pass: mark correct positions in current guess
+    // First pass: mark correct positions
     for (let i = 0; i < guessWord.length; i++) {
       const letter = guessWord[i];
       if (targetWord[i] === letter) {
@@ -938,7 +908,7 @@ const Game = () => {
       }
     }
     
-    // After first pass, merge new greens into confirmedCorrect
+    // Merge new greens into confirmedCorrect
     const wordConfirmed = new Map(confirmedCorrectRef.current.get(currentActiveId) || new Map<number, string>());
     for (let i = 0; i < guessWord.length; i++) {
       if (feedback.get(i) === 'correct') {
@@ -946,11 +916,9 @@ const Game = () => {
       }
     }
     
-    // Pre-decrement counts for ALL confirmed correct positions (accumulated across all guesses)
-    // where the current guess does NOT have the correct letter (already handled in first pass above)
+    // Pre-decrement counts for ALL confirmed correct positions
     for (const [pos, letter] of wordConfirmed.entries()) {
       if (!feedback.has(pos)) {
-        // This position was confirmed green in a previous guess but current guess has a different letter
         const remaining = targetLetterCounts.get(letter) || 0;
         if (remaining > 0) {
           targetLetterCounts.set(letter, remaining - 1);
@@ -975,7 +943,6 @@ const Game = () => {
     setPreviousFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); previousFeedbackRef.current = next; return next; });
     setLetterFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); return next; });
     setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(currentActiveId, newUsedKeys); return next; });
-    // Persist accumulated confirmed correct positions
     setConfirmedCorrect(prev => { const next = new Map(prev); next.set(currentActiveId, wordConfirmed); confirmedCorrectRef.current = next; return next; });
 
     // Propagate green letters to overlapping words
@@ -983,21 +950,16 @@ const Game = () => {
     const allLatestWords = wordsRef.current;
     const correctUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
     const letterUpdates: Array<{ wordId: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }> = [];
-    // Track ALL crossing letters for display propagation (even without feedback)
     const displayUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
     for (let i = 0; i < activeCells.length; i++) {
       const cellKey = `${activeCells[i].row}-${activeCells[i].col}`;
       const letter = guessWord[i];
-      const fb = feedback.get(i) || 'absent';
       for (const otherWord of allLatestWords) {
         if (otherWord.id === currentActiveId || otherWord.is_solved) continue;
         const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, otherWord.word, otherWord.direction);
         const otherIndex = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
         if (otherIndex !== -1) {
-          // Always propagate letter for display
           displayUpdates.push({ wordId: otherWord.id, index: otherIndex, letter });
-          // Only propagate 'correct' feedback to crossing words.
-          // 'present'/'absent' are contextual to the active word only.
           const crossingTargetLetter = otherWord.word[otherIndex]?.toUpperCase();
           if (letter.toUpperCase() === crossingTargetLetter) {
             letterUpdates.push({ wordId: otherWord.id, index: otherIndex, letter, feedback: 'correct' });
@@ -1007,7 +969,6 @@ const Game = () => {
       }
     }
     if (displayUpdates.length > 0) {
-      // Propagate ALL guessed letters to crossing words' previousGuesses
       setPreviousGuesses(prev => {
         const next = new Map(prev);
         for (const upd of displayUpdates) {
@@ -1019,17 +980,13 @@ const Game = () => {
         }
         previousGuessesRef.current = next; return next;
       });
-      // Propagate feedback for ALL letters to crossing words
       setPreviousFeedback(prev => {
         const next = new Map(prev);
         for (const upd of letterUpdates) {
           const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
           const fbCopy = new Map(existing);
-          // Only upgrade: don't downgrade correct to present/absent
           const currentFb = fbCopy.get(upd.index);
-          if (currentFb !== 'correct') {
-            fbCopy.set(upd.index, upd.feedback);
-          }
+          if (currentFb !== 'correct') fbCopy.set(upd.index, upd.feedback);
           next.set(upd.wordId, fbCopy);
         }
         previousFeedbackRef.current = next; return next;
@@ -1040,14 +997,11 @@ const Game = () => {
           const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
           const fbCopy = new Map(existing);
           const currentFb = fbCopy.get(upd.index);
-          if (currentFb !== 'correct') {
-            fbCopy.set(upd.index, upd.feedback);
-          }
+          if (currentFb !== 'correct') fbCopy.set(upd.index, upd.feedback);
           next.set(upd.wordId, fbCopy);
         }
         return next;
       });
-      // Propagate confirmed correct positions to crossing words
       if (correctUpdates.length > 0) {
         setConfirmedCorrect(prev => {
           const next = new Map(prev);
@@ -1075,9 +1029,6 @@ const Game = () => {
 
     setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
     setActiveWordIdSafe(null);
-    // No toast for incorrect guesses — color hints speak for themselves
-
-    // Server-side RPC handles turn switching; fetchGameData() below will refresh state
 
     if (gameId && userId) {
       try {
@@ -1103,7 +1054,6 @@ const Game = () => {
       if (error) throw error;
       const result = data as { is_correct?: boolean; error?: string; points?: number } | null;
       if (result?.error) throw new Error(result.error);
-      // Only update local state after RPC succeeds
       setWords(prev => {
         const updated = prev.map(w => w.id === word.id ? { ...w, is_solved: true, solved_by_user_id: userId } : w);
         wordsRef.current = updated;
@@ -1138,7 +1088,6 @@ const Game = () => {
 
   if (!game) return null;
 
-  // Show waiting state for multiplayer games not yet accepted
   if (game.status === 'waiting') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4">
@@ -1152,7 +1101,6 @@ const Game = () => {
   const isGameOver = game.status === 'resigned' || game.status === 'completed';
 
   const handleResigned = () => {
-    // Reveal all words on the board
     setWords(prev => {
       const revealed = prev.map(w => ({ ...w, is_solved: true }));
       wordsRef.current = revealed;
