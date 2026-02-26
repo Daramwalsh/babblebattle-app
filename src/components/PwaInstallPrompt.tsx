@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { X, Share, Upload } from "lucide-react";
+import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 const appIcon = "/pwa-192x192.png";
@@ -19,7 +19,13 @@ type PointerPosition =
 interface BrowserEnv {
   browser: string;
   os: "ios" | "android" | "other";
+  iosVersion: number | null; // major iOS version, e.g. 18
   pointerPosition: PointerPosition;
+}
+
+function getIosVersion(): number | null {
+  const match = navigator.userAgent.match(/OS (\d+)[_\.]/);
+  return match ? parseInt(match[1], 10) : null;
 }
 
 function detectBrowserEnv(): BrowserEnv {
@@ -29,29 +35,100 @@ function detectBrowserEnv(): BrowserEnv {
   const isAndroid = /Android/i.test(ua);
 
   if (isIos) {
-    // Chrome on iOS
+    const iosVersion = getIosVersion();
+
+    // Chrome on iOS — ••• menu is top-right
     if (/CriOS/i.test(ua))
-      return { browser: "chrome", os: "ios", pointerPosition: "top-right" };
-    // Firefox on iOS
+      return { browser: "chrome", os: "ios", iosVersion, pointerPosition: "top-right" };
+    // Firefox on iOS — ≡ menu is top-right
     if (/FxiOS/i.test(ua))
-      return { browser: "firefox", os: "ios", pointerPosition: "top-right" };
-    // Default Safari
-    return { browser: "safari", os: "ios", pointerPosition: "bottom-right" };
+      return { browser: "firefox", os: "ios", iosVersion, pointerPosition: "top-right" };
+    // Safari: iOS 18+ moved share behind ••• at bottom-right
+    // iOS 15-17: share button is bottom-center
+    if (iosVersion && iosVersion >= 18) {
+      return { browser: "safari", os: "ios", iosVersion, pointerPosition: "bottom-right" };
+    }
+    return { browser: "safari", os: "ios", iosVersion, pointerPosition: "bottom-center" };
   }
 
   if (isAndroid) {
-    // Order matters — Brave includes "Chrome" in UA
+    const base = { iosVersion: null } as const;
     if ((navigator as any).brave) 
-      return { browser: "brave", os: "android", pointerPosition: "bottom-right" };
+      return { browser: "brave", os: "android", ...base, pointerPosition: "bottom-right" };
     if (/SamsungBrowser/i.test(ua))
-      return { browser: "samsung", os: "android", pointerPosition: "bottom-center" };
+      return { browser: "samsung", os: "android", ...base, pointerPosition: "bottom-center" };
     if (/Firefox/i.test(ua))
-      return { browser: "firefox", os: "android", pointerPosition: "top-right" };
+      return { browser: "firefox", os: "android", ...base, pointerPosition: "top-right" };
     if (/Chrome/i.test(ua))
-      return { browser: "chrome", os: "android", pointerPosition: "top-right" };
+      return { browser: "chrome", os: "android", ...base, pointerPosition: "top-right" };
   }
 
-  return { browser: "other", os: "other", pointerPosition: "none" };
+  return { browser: "other", os: "other", iosVersion: null, pointerPosition: "none" };
+}
+
+/** Inline SVG icons matching native iOS UI */
+const ShareIcon = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline -mt-0.5">
+    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+    <polyline points="16 6 12 2 8 6" />
+    <line x1="12" y1="2" x2="12" y2="15" />
+  </svg>
+);
+
+const ChevronDownIcon = () => (
+  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline -mt-0.5">
+    <polyline points="6 9 12 15 18 9" />
+  </svg>
+);
+
+const PlusBoxIcon = () => (
+  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline -mt-0.5">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <line x1="12" y1="8" x2="12" y2="16" />
+    <line x1="8" y1="12" x2="16" y2="12" />
+  </svg>
+);
+
+function getIosInstallSteps(browser: string, iosVersion: number | null): React.ReactNode {
+  if (browser === "safari") {
+    if (iosVersion && iosVersion >= 18) {
+      // iOS 18+: ••• → Share → More → Add to Home Screen
+      return (
+        <span>
+          Tap <strong className="text-background">⋯</strong> → <ShareIcon />{" "}
+          <strong className="text-background">Share</strong> → <ChevronDownIcon />{" "}
+          <strong className="text-background">More</strong> → <PlusBoxIcon />{" "}
+          <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+    // iOS 15–17: Share button visible directly → Add to Home Screen
+    return (
+      <span>
+        Tap <ShareIcon /> <strong className="text-background">Share</strong> →{" "}
+        <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+      </span>
+    );
+  }
+
+  if (browser === "chrome") {
+    // Chrome iOS: ••• → Add to Home Screen
+    return (
+      <span>
+        Tap <strong className="text-background">⋯</strong> →{" "}
+        <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+      </span>
+    );
+  }
+
+  // Firefox iOS / other: ≡ → Share → Add to Home Screen
+  return (
+    <span>
+      Tap <strong className="text-background">≡</strong> → <ShareIcon />{" "}
+      <strong className="text-background">Share</strong> →{" "}
+      <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+    </span>
+  );
 }
 
 const PwaInstallPrompt = () => {
@@ -61,6 +138,7 @@ const PwaInstallPrompt = () => {
   const [env, setEnv] = useState<BrowserEnv>({
     browser: "other",
     os: "other",
+    iosVersion: null,
     pointerPosition: "none",
   });
 
@@ -180,32 +258,7 @@ const PwaInstallPrompt = () => {
               </p>
               {isIos ? (
                 <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
-                  {env.browser === "safari" ? (
-                    <>
-                      <span className="text-primary font-bold flex-shrink-0">•••</span>
-                      <span>
-                        Tap <strong className="text-background">•••</strong> →{" "}
-                        <strong className="text-background">Share</strong> →{" "}
-                        <strong className="text-background">Add to Home Screen</strong>
-                      </span>
-                    </>
-                  ) : env.browser === "chrome" ? (
-                    <>
-                      <span className="text-primary font-bold flex-shrink-0">•••</span>
-                      <span>
-                        Tap <strong className="text-background">•••</strong> →{" "}
-                        <strong className="text-background">Add to Home Screen</strong>
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-primary font-bold flex-shrink-0">•••</span>
-                      <span>
-                        Tap <strong className="text-background">•••</strong> → <strong className="text-background">Share</strong> →{" "}
-                        <strong className="text-background">Add to Home Screen</strong>
-                      </span>
-                    </>
-                  )}
+                  {getIosInstallSteps(env.browser, env.iosVersion)}
                 </p>
               ) : (
                 <p className="text-xs text-background/60 mt-0.5">
