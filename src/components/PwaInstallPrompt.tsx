@@ -249,10 +249,20 @@ const PwaInstallPrompt = () => {
           />
         )}
 
-        <div className="rounded-2xl border border-primary/30 bg-foreground/95 backdrop-blur-lg shadow-2xl shadow-primary/20">
+        <div className="relative rounded-2xl border border-primary/30 bg-foreground/95 backdrop-blur-lg shadow-2xl shadow-primary/20">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDismiss();
+            }}
+            className="absolute top-1.5 right-1.5 p-1 text-background/40 z-10"
+            aria-label="Dismiss"
+          >
+            <X size={14} />
+          </button>
           <button
             onClick={isIos ? undefined : handleInstall}
-            className="flex items-center gap-3 w-full p-3 text-left"
+            className="flex items-center gap-3 w-full p-3 pr-7 text-left"
           >
             <img
               src={appIcon}
@@ -278,16 +288,6 @@ const PwaInstallPrompt = () => {
                 Install
               </span>
             )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleDismiss();
-              }}
-              className="flex-shrink-0 p-1 text-background/40"
-              aria-label="Dismiss"
-            >
-              <X size={16} />
-            </button>
           </button>
         </div>
 
