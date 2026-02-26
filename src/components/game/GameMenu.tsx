@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Menu, X, SkipForward, CircleMinus, User, LogOut } from "lucide-react";
+import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,8 +99,9 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
         <>
           <div className="fixed inset-0 z-[99] bg-black/50" onClick={() => setOpen(false)} />
           <div className="fixed inset-y-0 right-0 w-3/4 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
-            {/* Close button */}
-            <div className="flex justify-end p-4">
+            {/* Logo + Close */}
+            <div className="flex items-center justify-between p-4">
+              <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10" />
               <button onClick={() => setOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
                 <X className="h-6 w-6" />
               </button>
