@@ -1199,7 +1199,7 @@ const Game = () => {
         </div>
 
         {/* Game Board */}
-        <div className="flex justify-center mb-1.5 sm:mb-4 w-full px-px sm:px-0">
+        <div className="flex justify-center w-full px-px sm:px-0">
           <div className="w-full max-w-2xl">
             <WordSearchGrid
               board={board}
@@ -1230,8 +1230,11 @@ const Game = () => {
           <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
         )}
 
+        {/* Flexible spacer pushes keyboard to bottom on tall screens */}
+        {!isGameOver && <div className="flex-1 min-h-1.5 sm:min-h-4" />}
+
         {!isGameOver && (
-          <div className="flex justify-center flex-1 min-h-[4rem] pb-1 sm:pb-2 items-end">
+          <div className="flex justify-center min-h-[4rem] pb-[max(env(safe-area-inset-bottom),0.25rem)] sm:pb-2">
             <Keyboard
               onKeyPress={handleKeyPress}
               onBackspace={handleBackspace}
