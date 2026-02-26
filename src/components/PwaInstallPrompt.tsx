@@ -66,6 +66,13 @@ function detectBrowserEnv(): BrowserEnv {
   return { browser: "other", os: "other", iosVersion: null, pointerPosition: "none" };
 }
 
+/** Small triangular arrow separator in accent color */
+const StepArrow = () => (
+  <svg width="8" height="8" viewBox="0 0 8 8" className="inline -mt-px mx-0.5 text-accent" fill="currentColor">
+    <polygon points="0,0 8,4 0,8" />
+  </svg>
+);
+
 /** Inline SVG icons matching native iOS UI */
 const ShareIcon = () => (
   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="inline -mt-0.5">
@@ -95,9 +102,9 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
       // iOS 18+: ••• → Share → More → Add to Home Screen
       return (
         <span>
-          Tap <strong className="text-background">⋯</strong> → <ShareIcon />{" "}
-          <strong className="text-background">Share</strong> → <ChevronDownIcon />{" "}
-          <strong className="text-background">More</strong> → <PlusBoxIcon />{" "}
+          Tap <strong className="text-background">⋯</strong> <StepArrow /> <ShareIcon />{" "}
+          <strong className="text-background">Share</strong> <StepArrow /> <ChevronDownIcon />{" "}
+          <strong className="text-background">More</strong> <StepArrow /> <PlusBoxIcon />{" "}
           <strong className="text-background">Add to Home Screen</strong>
         </span>
       );
@@ -105,7 +112,7 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
     // iOS 15–17: Share button visible directly → Add to Home Screen
     return (
       <span>
-        Tap <ShareIcon /> <strong className="text-background">Share</strong> →{" "}
+        Tap <ShareIcon /> <strong className="text-background">Share</strong> <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
@@ -115,7 +122,7 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
     // Chrome iOS: ••• → Add to Home Screen
     return (
       <span>
-        Tap <strong className="text-background">⋯</strong> →{" "}
+        Tap <strong className="text-background">⋯</strong> <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
@@ -124,8 +131,8 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
   // Firefox iOS / other: ≡ → Share → Add to Home Screen
   return (
     <span>
-      Tap <strong className="text-background">≡</strong> → <ShareIcon />{" "}
-      <strong className="text-background">Share</strong> →{" "}
+      Tap <strong className="text-background">≡</strong> <StepArrow /> <ShareIcon />{" "}
+      <strong className="text-background">Share</strong> <StepArrow />{" "}
       <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
     </span>
   );
@@ -254,7 +261,7 @@ const PwaInstallPrompt = () => {
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-background leading-tight">
-                Install to get notified when it's your turn!
+                Get notified when it's your turn
               </p>
               {isIos ? (
                 <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
