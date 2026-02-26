@@ -1175,10 +1175,9 @@ const Game = () => {
               return (
                 <div
                   key={participant.user_id}
-                  className={`bg-card rounded-lg p-1.5 sm:p-2 border-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-primary" : participant.user_id === userId ? "border-primary/30" : "border-border"}`}
+                  className={`rounded-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-primary bg-muted/50" : "border-0 bg-card"}`}
                   onClick={() => navigate(`/profile/${participant.user_id}`)}
                 >
-                  {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
                   <div className="flex items-center gap-1.5 sm:gap-3 h-full">
                     <div className="flex-shrink-0 aspect-square h-full min-h-[2rem] max-h-[4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
                       {participant.profiles.avatar_url ? (
@@ -1188,7 +1187,7 @@ const Game = () => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs font-medium truncate">{participant.profiles.display_name}{participant.user_id === userId && " (You)"}</p>
+                      <p className="text-[10px] sm:text-xs font-medium truncate">{participant.profiles.display_name}</p>
                       <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
                     </div>
                   </div>
