@@ -157,7 +157,7 @@ function getInstallSteps(env: BrowserEnv): React.ReactNode {
     if (browser === "chrome") {
       return (
         <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
+          <ShareIcon /> <strong className="text-background">Share</strong> Tap <StepArrow />{" "}
           <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
         </span>
       );
