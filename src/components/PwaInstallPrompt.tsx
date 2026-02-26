@@ -36,7 +36,7 @@ function detectBrowserEnv(): BrowserEnv {
     if (/FxiOS/i.test(ua))
       return { browser: "firefox", os: "ios", pointerPosition: "top-right" };
     // Default Safari
-    return { browser: "safari", os: "ios", pointerPosition: "bottom-center" };
+    return { browser: "safari", os: "ios", pointerPosition: "bottom-right" };
   }
 
   if (isAndroid) {
@@ -182,9 +182,10 @@ const PwaInstallPrompt = () => {
                 <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
                   {env.browser === "safari" ? (
                     <>
-                      <Upload size={13} className="inline text-primary flex-shrink-0" />
+                      <span className="text-primary font-bold flex-shrink-0">•••</span>
                       <span>
-                        Tap <strong className="text-background">Share</strong> → scroll down →{" "}
+                        Tap <strong className="text-background">•••</strong> →{" "}
+                        <strong className="text-background">Share</strong> →{" "}
                         <strong className="text-background">Add to Home Screen</strong>
                       </span>
                     </>
