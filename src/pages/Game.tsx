@@ -1168,8 +1168,8 @@ const Game = () => {
             />
           </div>
 
-          {/* Player Cards */}
-          <div className="grid grid-cols-2 gap-1 sm:gap-2 flex-1 min-h-[3rem]" style={{ maxHeight: '5rem' }}>
+          {/* Player Cards — participate in flex stretch via the spacers */}
+          <div className="grid grid-cols-2 gap-1 sm:gap-2">
             {sortedParticipants.map((participant) => {
               const isTurn = isMultiplayer && game?.current_turn_user_id === participant.user_id;
               return (
@@ -1179,8 +1179,8 @@ const Game = () => {
                   onClick={() => navigate(`/profile/${participant.user_id}`)}
                 >
                   {isTurn && <div className="absolute bottom-0 left-0 right-0 h-1 bg-primary" />}
-                  <div className="flex items-center gap-1.5 sm:gap-3">
-                    <div className="flex-shrink-0 w-8 h-8 sm:w-12 sm:h-12 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
+                  <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+                    <div className="flex-shrink-0 aspect-square h-full min-h-[2rem] max-h-[4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
                       {participant.profiles.avatar_url ? (
                         <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
