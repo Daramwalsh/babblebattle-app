@@ -1179,7 +1179,7 @@ const Game = () => {
                   onClick={() => navigate(`/profile/${participant.user_id}`)}
                 >
                   <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                    <div className="flex-shrink-0 aspect-square h-full min-h-[2rem] max-h-[4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
+                    <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
                       {participant.profiles.avatar_url ? (
                         <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
