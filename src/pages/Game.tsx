@@ -1187,7 +1187,7 @@ const Game = () => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs font-medium truncate">{participant.profiles.display_name}</p>
+                      <p className="text-[10px] sm:text-xs font-bold truncate">{participant.profiles.display_name}</p>
                       <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
                     </div>
                   </div>
