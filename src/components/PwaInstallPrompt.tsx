@@ -101,8 +101,8 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
     if (iosVersion && iosVersion >= 18) {
       // iOS 18+: ••• → Share → More → Add to Home Screen
       return (
-        <span>
-          Tap <strong className="text-background">⋯</strong> <StepArrow /> <ShareIcon />{" "}
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋯</strong> Tap <StepArrow /> <ShareIcon />{" "}
           <strong className="text-background">Share</strong> <StepArrow /> <ChevronDownIcon />{" "}
           <strong className="text-background">More</strong> <StepArrow /> <PlusBoxIcon />{" "}
           <strong className="text-background">Add to Home Screen</strong>
@@ -111,7 +111,7 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
     }
     // iOS 15–17: Share button visible directly → Add to Home Screen
     return (
-      <span>
+      <span className="whitespace-nowrap">
         Tap <ShareIcon /> <strong className="text-background">Share</strong> <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
@@ -121,8 +121,8 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
   if (browser === "chrome") {
     // Chrome iOS: ••• → Add to Home Screen
     return (
-      <span>
-        Tap <strong className="text-background">⋯</strong> <StepArrow />{" "}
+      <span className="whitespace-nowrap">
+        <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
@@ -130,8 +130,8 @@ function getIosInstallSteps(browser: string, iosVersion: number | null): React.R
 
   // Firefox iOS / other: ≡ → Share → Add to Home Screen
   return (
-    <span>
-      Tap <strong className="text-background">≡</strong> <StepArrow /> <ShareIcon />{" "}
+    <span className="whitespace-nowrap">
+      <strong className="text-background">≡</strong> Tap <StepArrow /> <ShareIcon />{" "}
       <strong className="text-background">Share</strong> <StepArrow />{" "}
       <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
     </span>
@@ -260,11 +260,11 @@ const PwaInstallPrompt = () => {
               className="h-12 w-12 rounded-xl flex-shrink-0 border border-background/20"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-background leading-tight">
+              <p className="text-sm font-semibold text-accent leading-tight">
                 Get notified when it's your turn
               </p>
               {isIos ? (
-                <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
+                <p className="text-background/70 mt-1 flex items-center gap-1 whitespace-nowrap text-[clamp(0.55rem,2.8vw,0.75rem)]">
                   {getIosInstallSteps(env.browser, env.iosVersion)}
                 </p>
               ) : (
