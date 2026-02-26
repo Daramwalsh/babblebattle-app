@@ -1,69 +1,76 @@
 
 
-# Crossover Reliability Fixes, Performance Optimizations, and Code Cleanup
+## Expand PWA Install Prompt: Full Browser/OS Coverage
 
-## Overview
-This refactor addresses 5 issues in `WordSearchGrid.tsx` and `Game.tsx`: divergent crossover color logic, redundant code blocks, missing state clearing, expensive per-render lookups, and dead code.
+### Goal
+Add accurate, version-aware install instructions and pointer positions for iPadOS Safari, Edge, Opera, and DuckDuckGo browsers across iOS and Android.
 
----
+### Detection Changes (`detectBrowserEnv`)
 
-## Changes
+**iPadOS Detection:**
+- iPadOS 13+ reports as desktop Safari (no "iPad" in UA). Detect via `navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1`.
+- Treat iPadOS identically to iOS Safari for install steps, but use `pointerPosition: "top-right"` since iPad Safari shows the share/menu in the toolbar (top), not bottom.
 
-### 1. Shared crossover feedback evaluator (WordSearchGrid.tsx)
+**New browser detections (added to the UA-sniffing chain):**
 
-**Problem**: Purple/orange crossover color is computed with different algorithms in the active-word block (lines 223-239, checks stored feedback) vs the third-priority block (lines 321-344, checks target word membership). These can produce different results for the same cell depending on whether the word is active.
+| Browser | UA string match | OS | Pointer Position |
+|---|---|---|---|
+| Edge iOS | `EdgiOS` | ios | `top-right` (menu button) |
+| Edge Android | `EdgA` | android | `top-right` |
+| Opera iOS | `OPT/` | ios | `top-right` (menu) |
+| Opera Android | `OPR/` | android | `top-right` |
+| DuckDuckGo iOS | `DuckDuckGo/` | ios | `bottom-right` (fire menu) |
+| DuckDuckGo Android | `DuckDuckGo/` | android | `top-right` |
 
-**Fix**: Extract a single helper function `evaluateCrossoverFeedback(letter, cellKey, currentWordId, words, previousFeedback)` that returns `'correct' | 'present' | 'both-present' | 'absent'`. It will:
-- Check if the letter matches the target character at the overlap position in any crossing word (green)
-- Check if the letter exists anywhere in crossing words' targets (orange if both, purple if one)
-- Both the active-word block and third-priority block will call this same function
+**Detection order matters** -- more specific UA strings (Edge, Opera, DuckDuckGo) must be checked before generic Chrome/Firefox/Safari fallbacks since these browsers often include "Chrome" or "Safari" in their UA strings.
 
-### 2. Remove redundant "2.5 priority" block (WordSearchGrid.tsx)
+### New Install Step Instructions
 
-**Problem**: Lines 264-277 re-check the active word for a current guess at a crossover cell. This is only reachable if the active-word block (lines 159-249) fell through without finding content -- meaning no guess exists at that index. The 2.5 block checks the same data and will also find nothing.
+**iPadOS Safari (18+):**
+- Same steps as iOS Safari 18+ but pointer at `top-right`
+- `⋯ Tap > Share > More > Add to Home Screen`
 
-**Fix**: Delete the entire block (lines 264-277).
+**iPadOS Safari (older):**
+- `Tap Share > Add to Home Screen` with pointer at `top-right`
 
-### 3. Clear confirmedCorrect on opponent crossover guess (Game.tsx)
+**Edge (iOS):**
+- `⋯ Tap > Share > Add to Home Screen`
 
-**Problem**: Lines 566-611 clear `guesses`, `previousGuesses`, and `previousFeedback` at crossover overlap positions when an opponent guesses, but do NOT clear `confirmedCorrect`. A stale confirmed-correct letter from an earlier guess on the crossing word could persist and pre-fill incorrectly.
+**Edge (Android):**
+- `⋯ Tap > Add to phone` (Edge Android uses "Add to phone" label)
 
-**Fix**: Add a `setConfirmedCorrect` updater inside the same crossover-clearing block that deletes overlap indices from the crossing word's confirmed map, mirroring the pattern already used for `previousFeedback`.
+**Opera (iOS):**
+- `⋯ Tap > Add to Home Screen`
 
-### 4. Pre-computed cell-to-word map (WordSearchGrid.tsx)
+**Opera (Android):**
+- `⋯ Tap > Add to Home Screen`
 
-**Problem**: `getCellContent` is called 225 times per render (15x15 grid). Each call iterates all words calling `getCellsForWord` multiple times with `findIndex` lookups -- O(cells x words x wordLength) per render.
+**DuckDuckGo (iOS):**
+- Fire icon `Tap > Add to Home Screen` (DuckDuckGo uses a fire icon menu at bottom-right)
+- Will use `☰ Tap` as label since we can't render the fire icon exactly
 
-**Fix**:
-- Add a `useMemo` that builds a `Map<string, Array<{word, cellIndex}>>` keyed by `"row-col"`, computed once when `words` changes
-- Replace all `getCellsForWord` + `findIndex` patterns inside `getCellContent` with direct O(1) map lookups
-- Also replace the `getActiveWordCells` and `getActiveWordBounds` helpers to use the same map
-- This reduces rendering complexity from O(n^2) to O(n)
+**DuckDuckGo (Android):**
+- `⋮ Tap > Add to Home Screen`
 
-### 5. Optimize getPremiumSquare (WordSearchGrid.tsx)
+### Technical Changes
 
-**Problem**: Lines 114-152 use `.some()` on hardcoded arrays for every cell on every render.
+1. **Update `detectBrowserEnv()`:**
+   - Add iPadOS detection at the top (before iOS check) using `maxTouchPoints`
+   - Add Edge, Opera, DuckDuckGo UA checks before Chrome/Firefox/Safari for both iOS and Android
+   - Add a new `os` value consideration: treat iPadOS as `"ios"` but store a flag for pointer positioning
 
-**Fix**: Move the coordinate arrays outside the component as module-level `Set<string>` constants keyed by `"row-col"`. Replace `.some()` with `.has()` for O(1) lookup.
+2. **Rename/expand `getIosInstallSteps()` to `getInstallSteps()`:**
+   - Accept the full `BrowserEnv` object
+   - Add cases for `edge`, `opera`, `duckduckgo` on iOS
+   - Add Android-specific step text for Edge, Opera, DuckDuckGo (shown when `beforeinstallprompt` is not available as fallback)
 
-### 6. Remove dead updateSolvedCellsFn (Game.tsx)
+3. **Add `isIpad` to `BrowserEnv` interface:**
+   - New boolean field to differentiate pointer position (top vs bottom on iPad vs iPhone)
 
-**Problem**: Line 744 defines `updateSolvedCellsFn` which duplicates the `useCallback`-wrapped `updateSolvedCells` already defined elsewhere. It appears unused.
+4. **Update the render logic:**
+   - Use the install steps function for Android browsers too as a fallback when `beforeinstallprompt` doesn't fire (e.g., Firefox Android, DuckDuckGo Android)
+   - Keep the "Install" button for browsers that support `beforeinstallprompt`
 
-**Fix**: Delete lines 744-752.
-
----
-
-## Files Modified
-
-- **`src/components/game/WordSearchGrid.tsx`** -- items 1, 2, 4, 5
-- **`src/pages/Game.tsx`** -- items 3, 6
-
-## What Does NOT Change
-
-- Gameplay validation (dictionary, Wordle feedback, RPC submission)
-- Intentional crossover display propagation (issue 4 from prior review -- confirmed as intentional)
-- Realtime subscription architecture
-- Scoring, turn management, game lifecycle
-- Keyboard feedback aggregation
+### Files Modified
+- `src/components/PwaInstallPrompt.tsx` (single file, all changes)
 
