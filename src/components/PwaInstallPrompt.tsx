@@ -181,14 +181,30 @@ const PwaInstallPrompt = () => {
               {isIos ? (
                 <p className="text-xs text-background/70 mt-1 flex items-center gap-1 flex-wrap">
                   {env.browser === "safari" ? (
-                    <Upload size={13} className="inline text-primary flex-shrink-0" />
+                    <>
+                      <Upload size={13} className="inline text-primary flex-shrink-0" />
+                      <span>
+                        Tap <strong className="text-background">Share</strong> → scroll down →{" "}
+                        <strong className="text-background">Add to Home Screen</strong>
+                      </span>
+                    </>
+                  ) : env.browser === "chrome" ? (
+                    <>
+                      <span className="text-primary font-bold flex-shrink-0">•••</span>
+                      <span>
+                        Tap <strong className="text-background">•••</strong> →{" "}
+                        <strong className="text-background">Add to Home Screen</strong>
+                      </span>
+                    </>
                   ) : (
-                    <Share size={13} className="inline text-primary flex-shrink-0" />
+                    <>
+                      <span className="text-primary font-bold flex-shrink-0">•••</span>
+                      <span>
+                        Tap <strong className="text-background">•••</strong> → <strong className="text-background">Share</strong> →{" "}
+                        <strong className="text-background">Add to Home Screen</strong>
+                      </span>
+                    </>
                   )}
-                  <span>
-                    Tap <strong className="text-background">Share</strong> →{" "}
-                    <strong className="text-background">Add to Home Screen</strong>
-                  </span>
                 </p>
               ) : (
                 <p className="text-xs text-background/60 mt-0.5">
