@@ -14,6 +14,7 @@ type PointerPosition =
   | "top-left"
   | "bottom-center"
   | "bottom-right"
+  | "bottom-left"
   | "none";
 
 interface BrowserEnv {
@@ -63,9 +64,9 @@ function detectBrowserEnv(): BrowserEnv {
     if (/CriOS/i.test(ua))
       return { ...base, browser: "chrome", pointerPosition: "top-right" };
 
-    // Firefox on iOS
+    // Firefox on iOS — share button is bottom-left
     if (/FxiOS/i.test(ua))
-      return { ...base, browser: "firefox", pointerPosition: "top-right" };
+      return { ...base, browser: "firefox", pointerPosition: "bottom-left" };
 
     // Safari — iPad always top-right, iPhone depends on version
     if (isIpad) {
@@ -192,11 +193,10 @@ function getInstallSteps(env: BrowserEnv): React.ReactNode {
       );
     }
 
-    // Firefox iOS / other
+    // Firefox iOS — share button in bottom-left
     return (
       <span className="whitespace-nowrap">
-        <strong className="text-background">≡</strong> Tap <StepArrow /> <ShareIcon />{" "}
-        <strong className="text-background">Share</strong> <StepArrow />{" "}
+        <ShareIcon /> <strong className="text-background">Share</strong> Tap <StepArrow />{" "}
         <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
       </span>
     );
@@ -350,7 +350,7 @@ const PwaInstallPrompt = () => {
 
   const isTop = env.pointerPosition === "top-right" || env.pointerPosition === "top-left";
   const isBottom =
-    env.pointerPosition === "bottom-center" || env.pointerPosition === "bottom-right";
+    env.pointerPosition === "bottom-center" || env.pointerPosition === "bottom-right" || env.pointerPosition === "bottom-left";
   const hasPointer = env.pointerPosition !== "none";
   const isIos = env.os === "ios";
   const showInstallButton = !isIos && !!deferredPrompt;
@@ -359,9 +359,11 @@ const PwaInstallPrompt = () => {
   const pointerHorizontalClass =
     env.pointerPosition === "top-right" || env.pointerPosition === "bottom-right"
       ? "right-6"
-      : env.pointerPosition === "bottom-center" || env.pointerPosition === "top-left"
-        ? "left-1/2 -translate-x-1/2"
-        : "";
+      : env.pointerPosition === "bottom-left" || env.pointerPosition === "top-left"
+        ? "left-6"
+        : env.pointerPosition === "bottom-center"
+          ? "left-1/2 -translate-x-1/2"
+          : "";
 
   return (
     <div
