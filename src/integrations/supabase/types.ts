@@ -14,6 +14,21 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_config: {
+        Row: {
+          key: string
+          value: string
+        }
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       blocked_users: {
         Row: {
           blocked_user_id: string
@@ -458,6 +473,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _get_notify_secret: { Args: never; Returns: string }
       accept_game_invite: {
         Args: { p_participant_id: string }
         Returns: undefined
