@@ -48,18 +48,6 @@ function detectBrowserEnv(): BrowserEnv {
 
     // --- Specific browsers first (their UAs contain "Safari" / "Chrome") ---
 
-    // DuckDuckGo iOS — fire menu at bottom-right
-    if (/DuckDuckGo/i.test(ua))
-      return { ...base, browser: "duckduckgo", pointerPosition: "bottom-right" };
-
-    // Edge iOS
-    if (/EdgiOS/i.test(ua))
-      return { ...base, browser: "edge", pointerPosition: "top-right" };
-
-    // Opera iOS
-    if (/OPT\//i.test(ua))
-      return { ...base, browser: "opera", pointerPosition: "top-right" };
-
     // Chrome on iOS
     if (/CriOS/i.test(ua))
       return { ...base, browser: "chrome", pointerPosition: "top-right" };
@@ -67,6 +55,10 @@ function detectBrowserEnv(): BrowserEnv {
     // Firefox on iOS — share button is bottom-left
     if (/FxiOS/i.test(ua))
       return { ...base, browser: "firefox", pointerPosition: "bottom-left" };
+
+    // Edge, Opera, DuckDuckGo, etc. on iOS — generic, no pointer
+    if (/EdgiOS|OPT\/|DuckDuckGo/i.test(ua))
+      return { ...base, browser: "other", pointerPosition: "none" };
 
     // Safari — iPad always top-right, iPhone depends on version
     if (isIpad) {
@@ -82,20 +74,13 @@ function detectBrowserEnv(): BrowserEnv {
     const base = { iosVersion: null, isIpad: false, os: "android" as const };
 
     // --- Specific browsers first ---
-    if (/DuckDuckGo/i.test(ua))
-      return { ...base, browser: "duckduckgo", pointerPosition: "top-right" };
-    if (/EdgA/i.test(ua))
-      return { ...base, browser: "edge", pointerPosition: "top-right" };
-    if (/OPR\//i.test(ua))
-      return { ...base, browser: "opera", pointerPosition: "top-right" };
-    if ((navigator as any).brave)
-      return { ...base, browser: "brave", pointerPosition: "bottom-right" };
-    if (/SamsungBrowser/i.test(ua))
-      return { ...base, browser: "samsung", pointerPosition: "bottom-center" };
     if (/Firefox/i.test(ua))
       return { ...base, browser: "firefox", pointerPosition: "top-right" };
     if (/Chrome/i.test(ua))
       return { ...base, browser: "chrome", pointerPosition: "top-right" };
+
+    // Edge, Opera, DuckDuckGo, Samsung, Brave, etc. — generic, no pointer
+    return { ...base, browser: "other", pointerPosition: "none" };
   }
 
   return { browser: "other", os: "other", isIpad: false, iosVersion: null, pointerPosition: "none" };
@@ -165,72 +150,25 @@ function getInstallSteps(env: BrowserEnv): React.ReactNode {
       );
     }
 
-    if (browser === "edge") {
+    if (browser === "firefox") {
       return (
         <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow /> <ShareIcon />{" "}
-          <strong className="text-background">Share</strong> <StepArrow />{" "}
+          <ShareIcon /> <strong className="text-background">Share</strong> Tap <StepArrow />{" "}
           <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
         </span>
       );
     }
 
-    if (browser === "opera") {
-      return (
-        <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
-          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
-        </span>
-      );
-    }
-
-    if (browser === "duckduckgo") {
-      return (
-        <span className="whitespace-nowrap">
-          <strong className="text-background">☰</strong> Tap <StepArrow />{" "}
-          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
-        </span>
-      );
-    }
-
-    // Firefox iOS — share button in bottom-left
+    // Other iOS browsers — generic message
     return (
       <span className="whitespace-nowrap">
-        <ShareIcon /> <strong className="text-background">Share</strong> Tap <StepArrow />{" "}
-        <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        Add to Home Screen from your browser menu
       </span>
     );
   }
 
   // ── Android browsers (fallback when beforeinstallprompt not available) ──
   if (os === "android") {
-    if (browser === "edge") {
-      return (
-        <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
-          <PlusBoxIcon /> <strong className="text-background">Add to phone</strong>
-        </span>
-      );
-    }
-
-    if (browser === "opera") {
-      return (
-        <span className="whitespace-nowrap">
-          <strong className="text-background">⋯</strong> Tap <StepArrow />{" "}
-          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
-        </span>
-      );
-    }
-
-    if (browser === "duckduckgo") {
-      return (
-        <span className="whitespace-nowrap">
-          <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
-          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
-        </span>
-      );
-    }
-
     if (browser === "firefox") {
       return (
         <span className="whitespace-nowrap">
@@ -240,11 +178,19 @@ function getInstallSteps(env: BrowserEnv): React.ReactNode {
       );
     }
 
-    // Chrome / Samsung / Brave — typically use beforeinstallprompt
+    if (browser === "chrome") {
+      return (
+        <span className="whitespace-nowrap">
+          <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
+          <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        </span>
+      );
+    }
+
+    // Other Android browsers — generic message
     return (
       <span className="whitespace-nowrap">
-        <strong className="text-background">⋮</strong> Tap <StepArrow />{" "}
-        <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
+        Add to Home Screen from your browser menu
       </span>
     );
   }
