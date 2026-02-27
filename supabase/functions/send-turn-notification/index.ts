@@ -295,7 +295,19 @@ Deno.serve(async (req) => {
 
   try {
     // Internal-only function called by pg_net from DB triggers
-    // verify_jwt is false in config.toml; this function is not client-facing
+    // Authenticate via shared secret stored in Supabase Vault + edge function env
+    const notifySecret = Deno.env.get("NOTIFY_SECRET");
+    if (notifySecret) {
+      const requestSecret = req.headers.get("x-notify-secret");
+      if (!requestSecret || requestSecret !== notifySecret) {
+        console.error("[notify] Unauthorized: invalid or missing x-notify-secret header");
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
     const body = await req.json();
