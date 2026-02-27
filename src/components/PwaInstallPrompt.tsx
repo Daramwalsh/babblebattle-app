@@ -228,7 +228,12 @@ const PwaInstallPrompt = () => {
       });
     };
 
-    if (detected.os === "ios") {
+    // Don't show for unsupported browsers
+    if (detected.browser === "other" && detected.os !== "other") return;
+    // "other" os (desktop) — only show if beforeinstallprompt fires
+    if (detected.os === "other" && detected.browser === "other") {
+      // fall through to beforeinstallprompt listener below
+    } else if (detected.os === "ios") {
       const timer = setTimeout(showBanner, 2000);
       return () => clearTimeout(timer);
     }
