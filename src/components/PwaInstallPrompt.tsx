@@ -158,6 +158,7 @@ function getInstallSteps(env: BrowserEnv): React.ReactNode {
       return (
         <span className="whitespace-nowrap">
           <ShareIcon /> <strong className="text-background">Share</strong> Tap <StepArrow />{" "}
+          <strong className="text-background">More</strong> <StepArrow />{" "}
           <PlusBoxIcon /> <strong className="text-background">Add to Home Screen</strong>
         </span>
       );
