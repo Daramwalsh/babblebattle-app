@@ -303,7 +303,8 @@ export const WordSearchGrid = ({
       }
 
       // Pass 2: use shared crossover evaluator for consistent color logic
-      if (bestLetter && intersecting.length >= 2) {
+      // but preserve 'correct' — green always wins at crossover cells
+      if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
         const result = evaluateCrossoverFeedback(bestLetter, intersecting, previousFeedback);
         bestFeedback = result;
       }
