@@ -65,10 +65,28 @@ function evaluateCrossoverFeedback(
       correctForAny = true;
       break;
     }
-    // Check if letter exists anywhere in this word's target OR has stored 'present' feedback
+    // Check if letter is still available in this crossing word after accounting for solved positions
     const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
-    if (storedFb === 'present' || word.word.toUpperCase().includes(letter.toUpperCase())) {
+    if (storedFb === 'present') {
       presentInCount++;
+    } else {
+      const upperLetter = letter.toUpperCase();
+      const targetLetters = word.word.toUpperCase().split('');
+      let totalCount = targetLetters.filter(l => l === upperLetter).length;
+
+      // Subtract positions already confirmed correct for this letter
+      const wordFeedback = previousFeedback.get(word.id);
+      if (wordFeedback) {
+        for (let i = 0; i < targetLetters.length; i++) {
+          if (targetLetters[i] === upperLetter && wordFeedback.get(i) === 'correct') {
+            totalCount--;
+          }
+        }
+      }
+
+      if (totalCount > 0) {
+        presentInCount++;
+      }
     }
   }
 
