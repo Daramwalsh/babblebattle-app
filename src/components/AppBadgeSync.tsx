@@ -59,7 +59,7 @@ const AppBadgeSync = () => {
     }
   };
 
-  // Main effect: initial fetch + realtime subscriptions
+  // Main effect: initial fetch + realtime subscriptions + fallbacks
   useEffect(() => {
     if (!userId) {
       setBadge(0);
@@ -85,8 +85,19 @@ const AppBadgeSync = () => {
       })
       .subscribe();
 
+    // Refresh when app comes back to foreground (catches missed events)
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshBadge(userId);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // Periodic fallback poll every 30s
+    const interval = setInterval(() => refreshBadge(userId), 30_000);
+
     return () => {
       supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(interval);
       setBadge(0);
     };
   }, [userId]);
