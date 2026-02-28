@@ -1,76 +1,37 @@
 
 
-## Expand PWA Install Prompt: Full Browser/OS Coverage
+## Fix: Crossover cells not showing green until clicked
 
-### Goal
-Add accurate, version-aware install instructions and pointer positions for iPadOS Safari, Edge, Opera, and DuckDuckGo browsers across iOS and Android.
+### Problem
+When you guess a correct letter at a crossover square, it doesn't show green when viewed from outside the active word. You have to click into the word to see it turn green.
 
-### Detection Changes (`detectBrowserEnv`)
+### Root Cause
+In `WordSearchGrid.tsx`, the cell rendering logic for non-active words (the "third priority" block, lines 278-318) has two passes:
 
-**iPadOS Detection:**
-- iPadOS 13+ reports as desktop Safari (no "iPad" in UA). Detect via `navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1`.
-- Treat iPadOS identically to iOS Safari for install steps, but use `pointerPosition: "top-right"` since iPad Safari shows the share/menu in the toolbar (top), not bottom.
+- **Pass 1** correctly detects `bestFeedback = 'correct'` when the letter matches any crossing word's target at that position
+- **Pass 2** (lines 305-308) then **unconditionally overwrites** `bestFeedback` with the result of `evaluateCrossoverFeedback()`, which may downgrade it from `'correct'` to `'present'` or `'both-present'`
 
-**New browser detections (added to the UA-sniffing chain):**
+This means a green cell loses its green status when viewed from the board overview (no word selected), but shows green when you click into either word because the active-word code path (lines 205-219) handles it correctly.
 
-| Browser | UA string match | OS | Pointer Position |
-|---|---|---|---|
-| Edge iOS | `EdgiOS` | ios | `top-right` (menu button) |
-| Edge Android | `EdgA` | android | `top-right` |
-| Opera iOS | `OPT/` | ios | `top-right` (menu) |
-| Opera Android | `OPR/` | android | `top-right` |
-| DuckDuckGo iOS | `DuckDuckGo/` | ios | `bottom-right` (fire menu) |
-| DuckDuckGo Android | `DuckDuckGo/` | android | `top-right` |
+### Fix
+In `src/components/game/WordSearchGrid.tsx`, change Pass 2 (lines 305-309) to skip the crossover evaluator when the feedback is already `'correct'`:
 
-**Detection order matters** -- more specific UA strings (Edge, Opera, DuckDuckGo) must be checked before generic Chrome/Firefox/Safari fallbacks since these browsers often include "Chrome" or "Safari" in their UA strings.
+```text
+Before:
+  // Pass 2: use shared crossover evaluator for consistent color logic
+  if (bestLetter && intersecting.length >= 2) {
+    const result = evaluateCrossoverFeedback(bestLetter, intersecting, previousFeedback);
+    bestFeedback = result;
+  }
 
-### New Install Step Instructions
+After:
+  // Pass 2: use shared crossover evaluator for consistent color logic
+  // but preserve 'correct' — green always wins at crossover cells
+  if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
+    const result = evaluateCrossoverFeedback(bestLetter, intersecting, previousFeedback);
+    bestFeedback = result;
+  }
+```
 
-**iPadOS Safari (18+):**
-- Same steps as iOS Safari 18+ but pointer at `top-right`
-- `⋯ Tap > Share > More > Add to Home Screen`
-
-**iPadOS Safari (older):**
-- `Tap Share > Add to Home Screen` with pointer at `top-right`
-
-**Edge (iOS):**
-- `⋯ Tap > Share > Add to Home Screen`
-
-**Edge (Android):**
-- `⋯ Tap > Add to phone` (Edge Android uses "Add to phone" label)
-
-**Opera (iOS):**
-- `⋯ Tap > Add to Home Screen`
-
-**Opera (Android):**
-- `⋯ Tap > Add to Home Screen`
-
-**DuckDuckGo (iOS):**
-- Fire icon `Tap > Add to Home Screen` (DuckDuckGo uses a fire icon menu at bottom-right)
-- Will use `☰ Tap` as label since we can't render the fire icon exactly
-
-**DuckDuckGo (Android):**
-- `⋮ Tap > Add to Home Screen`
-
-### Technical Changes
-
-1. **Update `detectBrowserEnv()`:**
-   - Add iPadOS detection at the top (before iOS check) using `maxTouchPoints`
-   - Add Edge, Opera, DuckDuckGo UA checks before Chrome/Firefox/Safari for both iOS and Android
-   - Add a new `os` value consideration: treat iPadOS as `"ios"` but store a flag for pointer positioning
-
-2. **Rename/expand `getIosInstallSteps()` to `getInstallSteps()`:**
-   - Accept the full `BrowserEnv` object
-   - Add cases for `edge`, `opera`, `duckduckgo` on iOS
-   - Add Android-specific step text for Edge, Opera, DuckDuckGo (shown when `beforeinstallprompt` is not available as fallback)
-
-3. **Add `isIpad` to `BrowserEnv` interface:**
-   - New boolean field to differentiate pointer position (top vs bottom on iPad vs iPhone)
-
-4. **Update the render logic:**
-   - Use the install steps function for Android browsers too as a fallback when `beforeinstallprompt` doesn't fire (e.g., Firefox Android, DuckDuckGo Android)
-   - Keep the "Install" button for browsers that support `beforeinstallprompt`
-
-### Files Modified
-- `src/components/PwaInstallPrompt.tsx` (single file, all changes)
+This is a one-line change (adding `&& bestFeedback !== 'correct'` to the condition). Green feedback from either direction will be preserved, while present/absent cells still go through the crossover evaluator for proper purple/orange coloring.
 
