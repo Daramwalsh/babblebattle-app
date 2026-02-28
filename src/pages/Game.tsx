@@ -1285,15 +1285,14 @@ const Game = () => {
           </div>
         )}
 
-        {!isGameOver && isMultiplayer && !isMyTurn && (
-          <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
-        )}
-
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {!isGameOver && (
-          <div className="flex justify-center min-h-[4rem]">
+          <div className="relative flex justify-center min-h-[4rem]">
+            {isMultiplayer && !isMyTurn && (
+              <div className="absolute -top-6 left-0 right-0 text-center text-primary text-sm font-medium pointer-events-none">Waiting for opponent's turn...</div>
+            )}
             <Keyboard
               onKeyPress={handleKeyPress}
               onBackspace={handleBackspace}
