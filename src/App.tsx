@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
+import AppBadgeSync from "./components/AppBadgeSync";
 
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
         <Toaster />
         <PwaInstallPrompt />
         <PushNotificationSync />
+        <AppBadgeSync />
         
         <BrowserRouter>
           <Routes>
