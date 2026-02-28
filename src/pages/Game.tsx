@@ -882,13 +882,70 @@ const Game = () => {
     if (finalGuess.toUpperCase() === activeWord.word.toUpperCase()) {
       const correctFeedback = new Map<number, 'correct' | 'present' | 'absent'>();
       for (let i = 0; i < activeWord.word.length; i++) correctFeedback.set(i, 'correct');
-      setLastGuess({ word: activeWord.word.toUpperCase(), points: activeWord.points, feedback: correctFeedback });
+
+      // Submit the active word
       await submitGuess(activeWord);
-      setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
-      setPreviousGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); previousGuessesRef.current = next; return next; });
-      setPreviousFeedback(prev => { const next = new Map(prev); next.delete(currentActiveId); previousFeedbackRef.current = next; return next; });
-      setPerWordUsedKeys(prev => { const next = new Map(prev); next.delete(currentActiveId); return next; });
-      setConfirmedCorrect(prev => { const next = new Map(prev); next.delete(currentActiveId); confirmedCorrectRef.current = next; return next; });
+
+      // Check if solving this word also completes any crossing words
+      const justSolvedWords = [activeWord];
+      const solvedIds = new Set<string>([currentActiveId]);
+      let totalBonusPoints = 0;
+
+      // Iteratively check for chain completions (solving word A may complete B, which may complete C)
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const currentWords = wordsRef.current;
+        for (const word of currentWords) {
+          if (word.is_solved || solvedIds.has(word.id)) continue;
+          const wordCells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+          let allLettersKnown = true;
+          for (let i = 0; i < word.word.length; i++) {
+            const cellKey = `${wordCells[i].row}-${wordCells[i].col}`;
+            let letterKnown = false;
+            // Check if this position is covered by an already-solved word or one we're about to solve
+            for (const solvedWord of currentWords) {
+              if (!solvedWord.is_solved && !solvedIds.has(solvedWord.id)) continue;
+              const solvedCellsList = getCellsForWord(solvedWord.start_row, solvedWord.start_col, solvedWord.word, solvedWord.direction);
+              if (solvedCellsList.some(c => `${c.row}-${c.col}` === cellKey)) {
+                letterKnown = true;
+                break;
+              }
+            }
+            // Also check confirmedCorrect positions
+            if (!letterKnown) {
+              const confirmed = confirmedCorrectRef.current.get(word.id);
+              if (confirmed?.has(i)) letterKnown = true;
+            }
+            if (!letterKnown) { allLettersKnown = false; break; }
+          }
+          if (allLettersKnown) {
+            solvedIds.add(word.id);
+            justSolvedWords.push(word);
+            totalBonusPoints += word.points;
+            changed = true;
+            // Submit the crossing word as solved
+            await submitGuess(word);
+          }
+        }
+      }
+
+      const totalPoints = activeWord.points + totalBonusPoints;
+      if (totalBonusPoints > 0) {
+        const bonusWordNames = justSolvedWords.slice(1).map(w => w.word.toUpperCase()).join(', ');
+        setLastGuess({ word: activeWord.word.toUpperCase(), points: totalPoints, feedback: correctFeedback });
+        toast({ title: `Bonus! Also solved ${bonusWordNames}`, description: `+${totalBonusPoints} bonus points!` });
+      } else {
+        setLastGuess({ word: activeWord.word.toUpperCase(), points: activeWord.points, feedback: correctFeedback });
+      }
+
+      // Clean up state for all solved words
+      const allSolvedIds = Array.from(solvedIds);
+      setGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); guessesRef.current = next; return next; });
+      setPreviousGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousGuessesRef.current = next; return next; });
+      setPreviousFeedback(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousFeedbackRef.current = next; return next; });
+      setPerWordUsedKeys(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); return next; });
+      setConfirmedCorrect(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); confirmedCorrectRef.current = next; return next; });
       setActiveWordIdSafe(null);
       return;
     }
