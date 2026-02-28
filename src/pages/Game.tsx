@@ -1232,8 +1232,8 @@ const Game = () => {
           <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
         )}
 
-        {/* Bottom spacer — centers keyboard between board and bottom of screen */}
-        {!isGameOver && <div className="flex-[2] min-h-1.5 sm:min-h-4" />}
+        {/* Spacer above keyboard */}
+        {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {!isGameOver && (
           <div className="flex justify-center min-h-[4rem]">
@@ -1246,6 +1246,9 @@ const Game = () => {
             />
           </div>
         )}
+
+        {/* Spacer below keyboard — centers it between board and bottom of screen */}
+        {!isGameOver && <div className="flex-[1] min-h-1.5 pb-[max(env(safe-area-inset-bottom),0.25rem)]" />}
       </div>
     </div>
   );
