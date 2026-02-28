@@ -1198,7 +1198,7 @@ const Game = () => {
         </div>
 
         {/* Top spacer — centers board vertically between header and keyboard */}
-        {!isGameOver && <div className="flex-1 min-h-1.5 sm:min-h-4" />}
+        {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {/* Game Board */}
         <div className="flex justify-center w-full px-px sm:px-0">
@@ -1232,11 +1232,11 @@ const Game = () => {
           <div className="text-center text-primary text-sm font-medium mb-2">Waiting for opponent's turn...</div>
         )}
 
-        {/* Bottom spacer — matches top spacer to center the board */}
-        {!isGameOver && <div className="flex-1 min-h-1.5 sm:min-h-4" />}
+        {/* Bottom spacer — centers keyboard between board and bottom of screen */}
+        {!isGameOver && <div className="flex-[2] min-h-1.5 sm:min-h-4" />}
 
         {!isGameOver && (
-          <div className="flex justify-center min-h-[4rem] pb-[max(env(safe-area-inset-bottom),0.25rem)] sm:pb-2">
+          <div className="flex justify-center min-h-[4rem]">
             <Keyboard
               onKeyPress={handleKeyPress}
               onBackspace={handleBackspace}
