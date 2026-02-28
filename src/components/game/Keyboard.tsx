@@ -83,7 +83,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
   };
 
   return (
-    <div ref={containerRef} className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full select-none pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+    <div ref={containerRef} className={`w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full select-none ${window.matchMedia('(display-mode: standalone)').matches ? 'pb-[max(calc(env(safe-area-inset-bottom)*2),1rem)]' : 'pb-[max(env(safe-area-inset-bottom),0.5rem)]'}`}>
       {KEYBOARD_ROWS.map((row, rowIdx) => (
         <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
           {row.map((key) => (
