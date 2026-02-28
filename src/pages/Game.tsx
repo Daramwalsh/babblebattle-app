@@ -1291,7 +1291,7 @@ const Game = () => {
         {!isGameOver && (
           <div className="relative flex justify-center min-h-[4rem]">
             {isMultiplayer && !isMyTurn && (
-              <div className="absolute -top-6 left-0 right-0 text-center text-primary text-sm font-medium pointer-events-none">Waiting for opponent's turn...</div>
+              <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">Waiting for opponent's turn...</span></div>
             )}
             <Keyboard
               onKeyPress={handleKeyPress}
