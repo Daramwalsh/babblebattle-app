@@ -947,7 +947,7 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 // ============= Board Reconstruction =============
 
 export function reconstructBoardFromWords(
-  words: Array<{ word: string; start_row: number; start_col: number; direction: string }>,
+  words: Array<{ word: string | null; word_length?: number; start_row: number; start_col: number; direction: string }>,
   seed: string,
   size: number = 15
 ): BoardCell[][] {
@@ -962,12 +962,13 @@ export function reconstructBoardFromWords(
 
   words.forEach(word => {
     const direction = word.direction as 'horizontal' | 'vertical';
-    for (let i = 0; i < word.word.length; i++) {
+    const len = word.word ? word.word.length : (word.word_length ?? 0);
+    for (let i = 0; i < len; i++) {
       const row = direction === 'horizontal' ? word.start_row : word.start_row + i;
       const col = direction === 'horizontal' ? word.start_col + i : word.start_col;
 
       if (row >= 0 && row < size && col >= 0 && col < size) {
-        board[row][col].letter = word.word[i];
+        board[row][col].letter = word.word ? word.word[i] : '';
         board[row][col].isWordCell = true;
       }
     }
@@ -981,19 +982,19 @@ export function reconstructBoardFromWords(
 export function getCellsForWord(
   startRow: number,
   startCol: number,
-  word: string,
+  wordOrLength: string | number,
   direction: string
 ): { row: number; col: number }[] {
   const cells: { row: number; col: number }[] = [];
   const rowDelta = direction === 'vertical' ? 1 : 0;
   const colDelta = direction === 'horizontal' ? 1 : 0;
+  const len = typeof wordOrLength === 'string' ? wordOrLength.length : wordOrLength;
 
-  for (let i = 0; i < word.length; i++) {
+  for (let i = 0; i < len; i++) {
     cells.push({
       row: startRow + rowDelta * i,
       col: startCol + colDelta * i
     });
   }
-
   return cells;
 }
