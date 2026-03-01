@@ -1,60 +1,68 @@
 
 
-## Fix: Purple feedback at crossover tiles ignoring already-solved letter positions
+## Fix: Remove duplicate/subset words in the same direction
 
 ### Problem
-At a crossover tile, when you guess a letter that is "present" in the active word, the system checks if the letter also exists in the crossing word to decide between orange (present in both) and purple (present in one direction only). However, it does a naive `includes()` check -- it does not account for letter occurrences that are already solved (green) in the crossing word.
-
-**Example:** Word "ENG" crosses another word at the "N" position. You guess "EGG". The middle G lands on the crossover tile. G exists in "ENG" (3rd letter), so the system counts it as "present in the crossing word" and shows purple. But if G is already solved at its correct position in the crossing word (or the only occurrence of G in ENG is at a position already confirmed correct), the letter should be treated as a duplicate with no remaining availability -- meaning it should be grey/absent, not purple.
+During board generation, when words are placed in parallel, the system can end up with two words occupying the same direction on the same line -- one being a substring of the other. For example, "ONE" might be placed vertically, and then parallel placement extends the contiguous letters so that a longer word like "BONE" or "ONES" exists in the same column. The discovery pass (lines 880-903) correctly finds the longer word, but the shorter "ONE" remains in the word list too. Players should only need to solve the word that spans the full contiguous space.
 
 ### Root Cause
-In `evaluateCrossoverFeedback()` (line 70), the check `word.word.toUpperCase().includes(letter.toUpperCase())` counts ALL occurrences of a letter in the crossing word, even those already locked in as correct (green). It should subtract already-confirmed-correct positions before deciding if the letter is still "present."
+The final discovery pass uses `extractAllSequences()` which finds maximal contiguous letter runs. It then adds any new valid sequences. However, it never checks whether an *existing* (explicitly placed) word is now fully contained within a longer word in the same direction on the same line. Both the short and long word end up in the final `words` array.
 
 ### Fix
-Update `evaluateCrossoverFeedback()` to use proper Wordle-style duplicate letter logic for the crossing word:
+Add a post-processing deduplication step after the discovery pass (after line 903) that removes any word that is a proper subset of another word in the same direction along the same row/column.
 
-1. Count how many times the letter appears in the crossing word's target
-2. Subtract positions where that letter is already confirmed correct (from `previousFeedback`)
-3. Only count the letter as "present" in that word if remaining availability is greater than zero
+**Logic:**
+1. For each pair of words sharing the same direction:
+   - If both are horizontal, check if they're on the same row and one's column span is entirely within the other's
+   - If both are vertical, check if they're on the same column and one's row span is entirely within the other's
+2. If word A is fully contained within word B (same direction, same line, A's start >= B's start, A's end <= B's end), remove word A
+3. Keep only the longest word spanning each contiguous run
+
+**Implementation in `src/lib/wordSearchGenerator.ts`:**
+
+After the discovery pass (line 903), add:
 
 ```text
-Before (line 68-72):
-  // Check if letter exists anywhere in this word's target OR has stored 'present' feedback
-  const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
-  if (storedFb === 'present' || word.word.toUpperCase().includes(letter.toUpperCase())) {
-    presentInCount++;
-  }
+// Deduplicate: remove words that are subsets of longer words in the same direction
+const toRemove = new Set<number>();
+for (let i = 0; i < words.length; i++) {
+  for (let j = 0; j < words.length; j++) {
+    if (i === j) continue;
+    const a = words[i];
+    const b = words[j];
+    if (a.direction !== b.direction) continue;
 
-After:
-  // Check if letter is still available in this crossing word after accounting for solved positions
-  const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
-  if (storedFb === 'present') {
-    presentInCount++;
-  } else {
-    // Count total occurrences of this letter in the crossing word
-    const upperLetter = letter.toUpperCase();
-    const targetLetters = word.word.toUpperCase().split('');
-    let totalCount = targetLetters.filter(l => l === upperLetter).length;
-
-    // Subtract positions already confirmed correct for this letter
-    const wordFeedback = previousFeedback.get(word.id);
-    if (wordFeedback) {
-      for (let i = 0; i < targetLetters.length; i++) {
-        if (targetLetters[i] === upperLetter && wordFeedback.get(i) === 'correct') {
-          totalCount--;
-        }
+    if (a.direction === 'horizontal') {
+      if (a.startRow !== b.startRow) continue;
+      const aEnd = a.startCol + a.word.length - 1;
+      const bEnd = b.startCol + b.word.length - 1;
+      // a is contained within b
+      if (a.startCol >= b.startCol && aEnd <= bEnd && a.word.length < b.word.length) {
+        toRemove.add(i);
+      }
+    } else {
+      if (a.startCol !== b.startCol) continue;
+      const aEnd = a.startRow + a.word.length - 1;
+      const bEnd = b.startRow + b.word.length - 1;
+      // a is contained within b
+      if (a.startRow >= b.startRow && aEnd <= bEnd && a.word.length < b.word.length) {
+        toRemove.add(i);
       }
     }
-
-    // Only count as present if there are remaining unsolved occurrences
-    if (totalCount > 0) {
-      presentInCount++;
-    }
   }
+}
+
+if (toRemove.size > 0) {
+  const removed = [...toRemove].map(i => words[i].word);
+  // Remove in reverse index order to preserve indices
+  const sortedIndices = [...toRemove].sort((a, b) => b - a);
+  for (const idx of sortedIndices) {
+    words.splice(idx, 1);
+  }
+  console.log(`Removed ${removed.length} subset words: ${removed.join(', ')}`);
+}
 ```
 
-This ensures that when all occurrences of a letter in the crossing word are already solved at their correct positions, the letter is treated as "absent" from the crossing word's perspective. The result: the crossover tile shows grey (or stays orange from the active word) instead of incorrectly showing purple.
-
 ### Files Changed
-- `src/components/game/WordSearchGrid.tsx` -- Update `evaluateCrossoverFeedback()` function (lines 68-72)
+- `src/lib/wordSearchGenerator.ts` -- Add subset word deduplication after the discovery pass (after line 903)
 
