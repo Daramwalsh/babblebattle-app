@@ -1050,6 +1050,19 @@ const Game = () => {
           if (currentFb !== 'correct') fbCopy.set(upd.index, upd.feedback);
           next.set(upd.wordId, fbCopy);
         }
+        // Clear stale feedback for display-only updates (propagated letters that aren't correct)
+        const letterUpdateKeys = new Set(letterUpdates.map(u => `${u.wordId}-${u.index}`));
+        for (const upd of displayUpdates) {
+          const key = `${upd.wordId}-${upd.index}`;
+          if (!letterUpdateKeys.has(key)) {
+            const existing = next.get(upd.wordId);
+            if (existing?.has(upd.index)) {
+              const fbCopy = new Map(existing);
+              fbCopy.delete(upd.index);
+              next.set(upd.wordId, fbCopy);
+            }
+          }
+        }
         previousFeedbackRef.current = next; return next;
       });
       setLetterFeedback(prev => {
@@ -1060,6 +1073,19 @@ const Game = () => {
           const currentFb = fbCopy.get(upd.index);
           if (currentFb !== 'correct') fbCopy.set(upd.index, upd.feedback);
           next.set(upd.wordId, fbCopy);
+        }
+        // Clear stale feedback for display-only updates
+        const letterUpdateKeys = new Set(letterUpdates.map(u => `${u.wordId}-${u.index}`));
+        for (const upd of displayUpdates) {
+          const key = `${upd.wordId}-${upd.index}`;
+          if (!letterUpdateKeys.has(key)) {
+            const existing = next.get(upd.wordId);
+            if (existing?.has(upd.index)) {
+              const fbCopy = new Map(existing);
+              fbCopy.delete(upd.index);
+              next.set(upd.wordId, fbCopy);
+            }
+          }
         }
         return next;
       });

@@ -67,9 +67,7 @@ function evaluateCrossoverFeedback(
     }
     // Check if letter is still available in this crossing word after accounting for solved positions
     const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
-    if (storedFb === 'present') {
-      presentInCount++;
-    } else {
+    {
       const upperLetter = letter.toUpperCase();
       const targetLetters = word.word.toUpperCase().split('');
       let totalCount = targetLetters.filter(l => l === upperLetter).length;
@@ -299,8 +297,11 @@ export const WordSearchGrid = ({
 
       let bestLetter = '';
       let bestFeedback: string | null = null;
+      let bestHasRealFeedback = false;
 
       // Pass 1: find the best guessed letter and its feedback
+      // Letters with real (non-null) feedback always win over propagated-only letters.
+      // Among letters with feedback, prefer higher-priority: correct > present > absent.
       for (const { word, cellIndex } of intersecting) {
         const prevGuess = previousGuesses.get(word.id) || '';
         const prevFeedback2 = previousFeedback.get(word.id);
@@ -310,12 +311,18 @@ export const WordSearchGrid = ({
           if (fb !== 'correct' && prevGuess[cellIndex].toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
             fb = 'correct';
           }
-          if (!bestLetter) {
+          const hasRealFb = fb !== null;
+          const fbPriority = fb === 'correct' ? 3 : fb === 'present' ? 2 : fb === 'absent' ? 1 : 0;
+          const bestPriority = bestFeedback === 'correct' ? 3 : bestFeedback === 'present' ? 2 : bestFeedback === 'absent' ? 1 : 0;
+
+          const shouldReplace = !bestLetter
+            || (!bestHasRealFeedback && hasRealFb)
+            || (hasRealFb && bestHasRealFeedback && fbPriority > bestPriority);
+
+          if (shouldReplace) {
             bestLetter = prevGuess[cellIndex];
             bestFeedback = fb;
-          }
-          if (fb === 'correct') {
-            bestFeedback = 'correct';
+            bestHasRealFeedback = hasRealFb;
           }
         }
       }
