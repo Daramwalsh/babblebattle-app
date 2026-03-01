@@ -5,7 +5,8 @@ import { getCellsForWord } from "@/lib/wordSearchGenerator";
 
 interface GameWord {
   id: string;
-  word: string;
+  word: string | null;
+  word_length: number;
   start_row: number;
   start_col: number;
   direction: string;
@@ -48,51 +49,8 @@ const DOUBLE_LETTER = new Set([
   "12-6", "12-8", "14-3", "14-11"
 ]);
 
-// ─── Shared crossover feedback evaluator ───
-// Evaluates crossover color for a letter at a cell that intersects multiple words.
-// Returns 'correct' | 'present' | 'both-present' | 'absent'.
-function evaluateCrossoverFeedback(
-  letter: string,
-  intersecting: Array<{ word: GameWord; cellIndex: number }>,
-  previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>
-): 'correct' | 'present' | 'both-present' | 'absent' {
-  let correctForAny = false;
-  let presentInCount = 0;
-
-  for (const { word, cellIndex } of intersecting) {
-    // Check position-correct in any crossing word
-    if (letter.toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-      correctForAny = true;
-      break;
-    }
-    // Check if letter is still available in this crossing word after accounting for solved positions
-    const storedFb = previousFeedback.get(word.id)?.get(cellIndex);
-    {
-      const upperLetter = letter.toUpperCase();
-      const targetLetters = word.word.toUpperCase().split('');
-      let totalCount = targetLetters.filter(l => l === upperLetter).length;
-
-      // Subtract positions already confirmed correct for this letter
-      const wordFeedback = previousFeedback.get(word.id);
-      if (wordFeedback) {
-        for (let i = 0; i < targetLetters.length; i++) {
-          if (targetLetters[i] === upperLetter && wordFeedback.get(i) === 'correct') {
-            totalCount--;
-          }
-        }
-      }
-
-      if (totalCount > 0) {
-        presentInCount++;
-      }
-    }
-  }
-
-  if (correctForAny) return 'correct';
-  if (presentInCount >= 2) return 'present';       // Orange: present in both directions
-  if (presentInCount === 1) return 'both-present';  // Purple: present in only one direction
-  return 'absent';
-}
+// Helper to get word length whether word string is available or not
+const getWordLen = (w: GameWord) => w.word?.length ?? w.word_length ?? 0;
 
 export const WordSearchGrid = ({
   board,
@@ -113,7 +71,7 @@ export const WordSearchGrid = ({
   const cellToWordMap = useMemo(() => {
     const map = new Map<string, Array<{ word: GameWord; cellIndex: number }>>();
     for (const word of words) {
-      const cells = getCellsForWord(word.start_row, word.start_col, word.word, word.direction);
+      const cells = getCellsForWord(word.start_row, word.start_col, getWordLen(word), word.direction);
       cells.forEach((cell, idx) => {
         const key = `${cell.row}-${cell.col}`;
         const arr = map.get(key) || [];
@@ -141,7 +99,7 @@ export const WordSearchGrid = ({
     const activeWord = words.find(w => w.id === activeWordId);
     if (!activeWord) return null;
 
-    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, activeWord.word, activeWord.direction);
+    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
     if (cells.length === 0) return null;
 
     const rows = cells.map(c => c.row);
@@ -215,7 +173,7 @@ export const WordSearchGrid = ({
         // Check if this cell is a crossover with a SOLVED word — always show as green/locked
         const solvedCross = cellEntries.find(e => e.word.is_solved && e.word.id !== activeWordId);
         if (solvedCross) {
-          return { letter: solvedCross.word.word[solvedCross.cellIndex], feedback: 'correct' as const, isPrevious: false };
+          return { letter: solvedCross.word.word![solvedCross.cellIndex], feedback: 'correct' as const, isPrevious: false };
         }
 
         // Check if this position had 'correct' feedback from a previous guess on THIS word
@@ -251,26 +209,21 @@ export const WordSearchGrid = ({
         const prevFeedbackMap = previousFeedback.get(activeWord.id);
         if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
           let activeFb = prevFeedbackMap?.get(cellIndex);
-          // Defensive: if the letter matches the target at this position, it's correct
-          if (!activeFb || activeFb !== 'correct') {
-            if (prevGuessStr[cellIndex].toUpperCase() === activeWord.word[cellIndex]?.toUpperCase()) {
-              activeFb = 'correct';
-            }
-          }
-          // Use shared crossover feedback evaluator for present → purple/orange logic
+          // Server feedback is authoritative — check crossover for purple/orange
           if (activeFb === 'present') {
             const crossingEntries = cellEntries.filter(e => !e.word.is_solved && e.word.id !== activeWordId);
             if (crossingEntries.length > 0) {
-              const crossResult = evaluateCrossoverFeedback(
-                prevGuessStr[cellIndex],
-                crossingEntries,
-                previousFeedback
-              );
-              // If crossing word doesn't have present → purple; otherwise stay orange
-              if (crossResult === 'absent' || crossResult === 'both-present') {
+              let crossHasPresent = false;
+              for (const { word: crossWord, cellIndex: crossIdx } of crossingEntries) {
+                const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
+                if (crossFb === 'present' || crossFb === 'correct') {
+                  crossHasPresent = true;
+                  break;
+                }
+              }
+              if (!crossHasPresent) {
                 activeFb = 'both-present' as any;
               }
-              // If crossResult === 'present' or 'correct', keep activeFb as-is
             }
           }
           return {
@@ -287,7 +240,7 @@ export const WordSearchGrid = ({
     // Second priority: Check if any SOLVED word contains this cell
     const solvedEntry = cellEntries.find(e => e.word.is_solved);
     if (solvedEntry) {
-      return { letter: solvedEntry.word.word[solvedEntry.cellIndex], feedback: 'correct' as const, isPrevious: false };
+      return { letter: solvedEntry.word.word![solvedEntry.cellIndex], feedback: 'correct' as const, isPrevious: false };
     }
 
     // Third priority: Check unsolved words for previous guesses
@@ -307,10 +260,7 @@ export const WordSearchGrid = ({
         const prevFeedback2 = previousFeedback.get(word.id);
         if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
           let fb = prevFeedback2?.get(cellIndex) || null;
-          // Defensive: validate letter against THIS word's target at this position
-          if (fb !== 'correct' && prevGuess[cellIndex].toUpperCase() === word.word[cellIndex]?.toUpperCase()) {
-            fb = 'correct';
-          }
+          // Server feedback is authoritative — no client-side word comparison
           const hasRealFb = fb !== null;
           const fbPriority = fb === 'correct' ? 3 : fb === 'present' ? 2 : fb === 'absent' ? 1 : 0;
           const bestPriority = bestFeedback === 'correct' ? 3 : bestFeedback === 'present' ? 2 : bestFeedback === 'absent' ? 1 : 0;
@@ -327,11 +277,18 @@ export const WordSearchGrid = ({
         }
       }
 
-      // Pass 2: use shared crossover evaluator for consistent color logic
-      // but preserve 'correct' — green always wins at crossover cells
+      // Crossover color from stored feedback maps (server-authoritative)
       if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
-        const result = evaluateCrossoverFeedback(bestLetter, intersecting, previousFeedback);
-        bestFeedback = result;
+        let correctFound = false;
+        let presentCount = 0;
+        for (const { word: crossWord, cellIndex: crossIdx } of intersecting) {
+          const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
+          if (crossFb === 'correct') { correctFound = true; break; }
+          if (crossFb === 'present') presentCount++;
+        }
+        if (correctFound) bestFeedback = 'correct';
+        else if (presentCount >= 2) bestFeedback = 'present'; // Orange
+        else if (presentCount === 1) bestFeedback = 'both-present'; // Purple
       }
 
       if (bestLetter) {
