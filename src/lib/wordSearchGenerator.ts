@@ -902,6 +902,42 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
     console.log(`Discovered ${discoveredCount} additional cross-words from parallel placements`);
   }
 
+  // Deduplicate: remove words that are subsets of longer words in the same direction
+  const toRemove = new Set<number>();
+  for (let i = 0; i < words.length; i++) {
+    for (let j = 0; j < words.length; j++) {
+      if (i === j) continue;
+      const a = words[i];
+      const b = words[j];
+      if (a.direction !== b.direction) continue;
+
+      if (a.direction === 'horizontal') {
+        if (a.startRow !== b.startRow) continue;
+        const aEnd = a.startCol + a.word.length - 1;
+        const bEnd = b.startCol + b.word.length - 1;
+        if (a.startCol >= b.startCol && aEnd <= bEnd && a.word.length < b.word.length) {
+          toRemove.add(i);
+        }
+      } else {
+        if (a.startCol !== b.startCol) continue;
+        const aEnd = a.startRow + a.word.length - 1;
+        const bEnd = b.startRow + b.word.length - 1;
+        if (a.startRow >= b.startRow && aEnd <= bEnd && a.word.length < b.word.length) {
+          toRemove.add(i);
+        }
+      }
+    }
+  }
+
+  if (toRemove.size > 0) {
+    const removed = [...toRemove].map(i => words[i].word);
+    const sortedIndices = [...toRemove].sort((a, b) => b - a);
+    for (const idx of sortedIndices) {
+      words.splice(idx, 1);
+    }
+    console.log(`Removed ${removed.length} subset words: ${removed.join(', ')}`);
+  }
+
   const totalTiles = countTilesOnBoard(words, board);
   console.log(`Board generated: ${words.length} words, ${totalTiles} tiles used out of ${TOTAL_TILES}`);
 
