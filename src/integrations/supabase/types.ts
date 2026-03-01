@@ -157,6 +157,13 @@ export type Database = {
             referencedRelation: "game_words"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "game_guesses_word_id_fkey"
+            columns: ["word_id"]
+            isOneToOne: false
+            referencedRelation: "game_words_safe"
+            referencedColumns: ["id"]
+          },
         ]
       }
       game_participants: {
@@ -470,7 +477,63 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      game_words_safe: {
+        Row: {
+          created_at: string | null
+          direction: string | null
+          game_id: string | null
+          id: string | null
+          is_solved: boolean | null
+          points: number | null
+          solved_by_user_id: string | null
+          start_col: number | null
+          start_row: number | null
+          word: string | null
+          word_length: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          direction?: string | null
+          game_id?: string | null
+          id?: string | null
+          is_solved?: boolean | null
+          points?: number | null
+          solved_by_user_id?: string | null
+          start_col?: number | null
+          start_row?: number | null
+          word?: never
+          word_length?: never
+        }
+        Update: {
+          created_at?: string | null
+          direction?: string | null
+          game_id?: string | null
+          id?: string | null
+          is_solved?: boolean | null
+          points?: number | null
+          solved_by_user_id?: string | null
+          start_col?: number | null
+          start_row?: number | null
+          word?: never
+          word_length?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_words_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_words_solved_by_user_id_fkey"
+            columns: ["solved_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       _get_notify_secret: { Args: never; Returns: string }
