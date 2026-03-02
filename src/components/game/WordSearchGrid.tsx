@@ -418,8 +418,12 @@ export const WordSearchGrid = ({
                   isWordCell && !isSolved && "hover:brightness-95 cursor-pointer",
                   (!isWordCell || isSolved) && "cursor-default"
                 )}
-                onClick={() => isWordCell && onCellClick(rowIdx, colIdx)}
-                disabled={isSolved}
+                onClick={() => {
+                  if (!isWordCell) return;
+                  // Allow clicking solved cells if they belong to an unsolved word too
+                  onCellClick(rowIdx, colIdx);
+                }}
+                disabled={false}
               >
                 {/* Premium square label */}
                 {!showTile && premiumLabel && (
