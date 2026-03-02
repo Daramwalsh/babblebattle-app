@@ -449,7 +449,7 @@ const Game = () => {
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
       // Restore last guess banner (opponent or own)
-      const bannerGuess = derived.lastOpponentGuess || derived.lastGuessOverall;
+      const bannerGuess = derived.lastGuessOverall;
       if (bannerGuess) {
         const g = bannerGuess;
         const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
@@ -574,7 +574,7 @@ const Game = () => {
         confirmedCorrectRef.current = derived.confirmedCorrect;
 
         // Restore last guess banner on initial load
-        const bannerGuess = derived.lastOpponentGuess || derived.lastGuessOverall;
+        const bannerGuess = derived.lastGuessOverall;
         if (bannerGuess) {
           const g = bannerGuess;
           const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
