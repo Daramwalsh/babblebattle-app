@@ -169,15 +169,15 @@
     transform: scale(1) translateY(0);
     box-shadow: 0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15);
   }
-  28% {
+  20% {
     transform: scale(1.18) translateY(-6px);
     box-shadow: 0 8px 20px rgba(0,0,0,0.4), 0 12px 28px rgba(0,0,0,0.2);
   }
-  50% {
+  35% {
     transform: scale(1.05) translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 6px 16px rgba(0,0,0,0.18);
   }
-  71% {
+  50% {
     transform: scale(1) translateY(0);
     box-shadow: 0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15);
   }
