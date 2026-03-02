@@ -107,6 +107,7 @@ export type Database = {
       game_guesses: {
         Row: {
           created_at: string
+          crossover_feedback: Json | null
           feedback: Json
           game_id: string
           guess: string
@@ -117,6 +118,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          crossover_feedback?: Json | null
           feedback: Json
           game_id: string
           guess: string
@@ -127,6 +129,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          crossover_feedback?: Json | null
           feedback?: Json
           game_id?: string
           guess?: string

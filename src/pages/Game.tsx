@@ -57,7 +57,7 @@ interface DerivedGuessState {
 }
 
 function deriveGuessState(
-  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string }>,
+  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any }>,
   words: GameWord[],
   localUserId: string
 ): DerivedGuessState {
@@ -83,9 +83,23 @@ function deriveGuessState(
   // Derive per-word display + keyboard state from ALL guesses (desc order)
   for (const g of savedGuesses) {
     const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj || wordObj.is_solved || g.is_correct) continue;
+    if (!wordObj || wordObj.is_solved) continue;
 
     const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+
+    // Skip display/keyboard for correct guesses (word is about to be solved)
+    if (g.is_correct) {
+      // Still accumulate confirmed correct positions
+      const guessUpper = g.guess.toUpperCase();
+      fbArray.forEach((fb, idx) => {
+        if (fb === 'correct') {
+          const wc = confirmedMap.get(g.word_id) || new Map<number, string>();
+          wc.set(idx, guessUpper[idx]);
+          confirmedMap.set(g.word_id, wc);
+        }
+      });
+      continue;
+    }
 
     // Most recent guess per word for display (first seen in desc = most recent)
     if (!prevGuessMap.has(g.word_id)) {
@@ -136,7 +150,7 @@ function deriveGuessState(
   const chronological = [...savedGuesses].reverse();
   for (const g of chronological) {
     const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj || wordObj.is_solved || g.is_correct) continue;
+    if (!wordObj || wordObj.is_solved) continue;
     const guessUpper = g.guess.toUpperCase();
     const cells = getCellsForWord(wordObj.start_row, wordObj.start_col, wordObj.word?.length ?? wordObj.word_length ?? 0, wordObj.direction);
     for (let i = 0; i < cells.length; i++) {
@@ -161,6 +175,30 @@ function deriveGuessState(
           fbCopy.delete(entry.cellIndex);
           prevFbMap.set(entry.wordId, fbCopy);
         }
+      }
+    }
+  }
+
+  // ─── Apply persisted crossover_feedback from each guess ───
+  for (const g of chronological) {
+    const cf = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+    if (!cf || !Array.isArray(cf)) continue;
+    for (const entry of cf) {
+      const targetWord = words.find(w => w.id === entry.word_id);
+      if (!targetWord || targetWord.is_solved) continue;
+      // Apply feedback to prevFbMap
+      const fb = prevFbMap.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+      const fbCopy = new Map(fb);
+      const existingFb = fbCopy.get(entry.index);
+      if (existingFb !== 'correct') {
+        fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
+      }
+      prevFbMap.set(entry.word_id, fbCopy);
+      // If correct, also write to confirmedMap
+      if (entry.feedback === 'correct') {
+        const wc = confirmedMap.get(entry.word_id) || new Map<number, string>();
+        wc.set(entry.index, entry.letter);
+        confirmedMap.set(entry.word_id, wc);
       }
     }
   }
@@ -351,7 +389,7 @@ const Game = () => {
         supabase.from("games").select("current_turn_user_id, status").eq("id", gameId).single(),
         supabase.from("game_words_safe").select("*").eq("game_id", gameId),
         (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
-        supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
+        supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
           .eq("game_id", gameId).order("created_at", { ascending: false }),
       ]);
 
@@ -516,7 +554,7 @@ const Game = () => {
 
       // ─── Hydrate guess state using the shared pure transformer ───
       const { data: savedGuesses } = await supabase
-        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id")
+        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
         .eq("game_id", gameId).order("created_at", { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {
@@ -678,13 +716,19 @@ const Game = () => {
                     previousFeedbackRef.current = next;
                     return next;
                   });
-                  // Clear confirmedCorrect at overlap indices to prevent stale pre-fills
+                  // Clear confirmedCorrect at overlap indices only if the letter changed
                   setConfirmedCorrect(prev => {
                     const existing = prev.get(otherWord.id);
                     if (!existing) return prev;
                     const copy = new Map(existing);
                     let changed = false;
-                    overlaps.forEach(o => { if (copy.has(o.otherIdx)) { copy.delete(o.otherIdx); changed = true; } });
+                    overlaps.forEach(o => {
+                      const confirmedLetter = copy.get(o.otherIdx);
+                      if (confirmedLetter && confirmedLetter !== o.letter) {
+                        copy.delete(o.otherIdx);
+                        changed = true;
+                      }
+                    });
                     if (!changed) return prev;
                     const next = new Map(prev);
                     next.set(otherWord.id, copy);
@@ -694,7 +738,39 @@ const Game = () => {
                 }
               }
             }
+
+            // Apply crossover_feedback from the realtime payload
+            const realtimeCf = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+            if (realtimeCf && Array.isArray(realtimeCf) && g.user_id !== userIdRef.current) {
+              for (const entry of realtimeCf) {
+                const targetWord = wordsRef.current.find(w => w.id === entry.word_id);
+                if (!targetWord || targetWord.is_solved) continue;
+                if (entry.feedback === 'correct') {
+                  setConfirmedCorrect(prev => {
+                    const next = new Map(prev);
+                    const existing = next.get(entry.word_id) || new Map<number, string>();
+                    const copy = new Map(existing);
+                    copy.set(entry.index, entry.letter);
+                    next.set(entry.word_id, copy);
+                    confirmedCorrectRef.current = next;
+                    return next;
+                  });
+                }
+                setPreviousFeedback(prev => {
+                  const next = new Map(prev);
+                  const existing = next.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+                  const fbCopy = new Map(existing);
+                  if (fbCopy.get(entry.index) !== 'correct') {
+                    fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
+                  }
+                  next.set(entry.word_id, fbCopy);
+                  previousFeedbackRef.current = next;
+                  return next;
+                });
+              }
+            }
           })
+
         // ─── Word solved events ───
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
           (payload) => {
@@ -977,7 +1053,7 @@ const Game = () => {
         is_correct: boolean;
         points: number;
         feedback: Array<'correct' | 'present' | 'absent'>;
-        crossover_updates: Array<{ word_id: string; position: number; letter: string; feedback: 'correct' | 'present' | 'absent' }>;
+        crossover_updates: Array<{ word_id: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }>;
         chain_solved: Array<{ word_id: string; word: string; points: number }>;
       };
 
@@ -1043,6 +1119,48 @@ const Game = () => {
         setPreviousFeedback(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousFeedbackRef.current = next; return next; });
         setPerWordUsedKeys(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); return next; });
         setConfirmedCorrect(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); confirmedCorrectRef.current = next; return next; });
+
+        // Apply crossover updates for correct guesses too
+        const correctCrossoverUpdates = result.crossover_updates || [];
+        if (correctCrossoverUpdates.length > 0) {
+          for (const cu of correctCrossoverUpdates) {
+            if (cu.feedback === 'correct') {
+              setConfirmedCorrect(prev => {
+                const next = new Map(prev);
+                const existing = next.get(cu.word_id) || new Map<number, string>();
+                const copy = new Map(existing);
+                copy.set(cu.index, cu.letter);
+                next.set(cu.word_id, copy);
+                confirmedCorrectRef.current = next;
+                return next;
+              });
+            }
+            setPreviousFeedback(prev => {
+              const next = new Map(prev);
+              const existing = next.get(cu.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+              const fbCopy = new Map(existing);
+              if (fbCopy.get(cu.index) !== 'correct') {
+                fbCopy.set(cu.index, cu.feedback);
+              }
+              next.set(cu.word_id, fbCopy);
+              previousFeedbackRef.current = next;
+              return next;
+            });
+            setPreviousGuesses(prev => {
+              const next = new Map(prev);
+              const otherWord = wordsRef.current.find(w => w.id === cu.word_id);
+              const wLen = otherWord ? getWordLen(otherWord) : cu.index + 1;
+              let existing = next.get(cu.word_id) || '';
+              if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
+              const arr = existing.split('');
+              arr[cu.index] = cu.letter;
+              next.set(cu.word_id, arr.join(''));
+              previousGuessesRef.current = next;
+              return next;
+            });
+          }
+        }
+
         setActiveWordIdSafe(null);
         return;
       }
@@ -1077,10 +1195,10 @@ const Game = () => {
         const letterUpdates: Array<{ wordId: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }> = [];
 
         for (const cu of crossoverUpdates) {
-          displayUpdates.push({ wordId: cu.word_id, index: cu.position, letter: cu.letter });
+          displayUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
           if (cu.feedback === 'correct') {
-            letterUpdates.push({ wordId: cu.word_id, index: cu.position, letter: cu.letter, feedback: 'correct' });
-            correctUpdates.push({ wordId: cu.word_id, index: cu.position, letter: cu.letter });
+            letterUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter, feedback: 'correct' });
+            correctUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
           }
         }
 
