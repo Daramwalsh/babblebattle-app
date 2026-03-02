@@ -1201,6 +1201,14 @@ const Game = () => {
         }
 
         setActiveWordIdSafe(null);
+
+        // Optimistically switch turn so keyboard locks immediately
+        if (currentIsMultiplayer) {
+          const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
+          if (opponent) {
+            setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+          }
+        }
         return;
       }
 
@@ -1346,6 +1354,14 @@ const Game = () => {
       setLastGuess({ word: guessWord, feedback });
       setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
       setActiveWordIdSafe(null);
+
+      // Optimistically switch turn so keyboard locks immediately
+      if (currentIsMultiplayer) {
+        const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
+        if (opponent) {
+          setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+        }
+      }
     } finally {
       setIsSubmitting(false);
     }
