@@ -150,7 +150,16 @@ function deriveGuessState(
 
   // Process guesses in chronological order (oldest→newest) so newest letter wins
   const chronological = [...savedGuesses].reverse();
-  for (const g of chronological) {
+
+  // Pre-compute each word's latest direct-guess index in chronological order
+  // so we can avoid overwriting a word's own newer guess with an older crossing propagation
+  const latestDirectGuessIdx = new Map<string, number>();
+  for (let i = 0; i < chronological.length; i++) {
+    latestDirectGuessIdx.set(chronological[i].word_id, i); // last write = most recent
+  }
+
+  for (let gIdx = 0; gIdx < chronological.length; gIdx++) {
+    const g = chronological[gIdx];
     const wordObj = words.find(w => w.id === g.word_id);
     if (!wordObj || wordObj.is_solved) continue;
     const guessUpper = g.guess.toUpperCase();
@@ -164,6 +173,9 @@ function deriveGuessState(
         if (entry.wordId === g.word_id) continue;
         const otherWord = words.find(w => w.id === entry.wordId);
         if (!otherWord || otherWord.is_solved) continue;
+        // Don't overwrite if the target word has a MORE RECENT direct guess
+        const targetLatestIdx = latestDirectGuessIdx.get(entry.wordId);
+        if (targetLatestIdx !== undefined && targetLatestIdx > gIdx) continue;
         const wLen = otherWord.word?.length ?? otherWord.word_length ?? 0;
         let existing = prevGuessMap.get(entry.wordId) || '';
         if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
