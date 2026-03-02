@@ -900,18 +900,6 @@ const Game = () => {
     });
   }, [words]);
 
-  // Global keyboard handler
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      const key = event.key.toUpperCase();
-      if (key.length === 1 && key >= 'A' && key <= 'Z') { event.preventDefault(); handleKeyPress(key); }
-      else if (event.key === 'Backspace') { event.preventDefault(); handleBackspace(); }
-      else if (event.key === 'Enter') { event.preventDefault(); handleEnter(); }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => { window.removeEventListener('keydown', handleKeyDown); };
-  }, []);
 
 
   const handleCellClick = (row: number, col: number) => {
@@ -1319,6 +1307,26 @@ const Game = () => {
       setIsSubmitting(false);
     }
   };
+
+  // Global keyboard handler – use refs so the listener always calls the latest functions
+  const handleKeyPressRef = useRef(handleKeyPress);
+  const handleBackspaceRef = useRef(handleBackspace);
+  const handleEnterRef = useRef(handleEnter);
+  useEffect(() => { handleKeyPressRef.current = handleKeyPress; }, [handleKeyPress]);
+  useEffect(() => { handleBackspaceRef.current = handleBackspace; }, [handleBackspace]);
+  useEffect(() => { handleEnterRef.current = handleEnter; }, [handleEnter]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      const key = event.key.toUpperCase();
+      if (key.length === 1 && key >= 'A' && key <= 'Z') { event.preventDefault(); handleKeyPressRef.current(key); }
+      else if (event.key === 'Backspace') { event.preventDefault(); handleBackspaceRef.current(); }
+      else if (event.key === 'Enter') { event.preventDefault(); handleEnterRef.current(); }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => { window.removeEventListener('keydown', handleKeyDown); };
+  }, []);
 
   if (loading) {
     return (
