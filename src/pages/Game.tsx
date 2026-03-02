@@ -258,6 +258,7 @@ const Game = () => {
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
   const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lastPlayedWordId, setLastPlayedWordId] = useState<string | null>(null);
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
@@ -483,7 +484,8 @@ const Game = () => {
           setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName });
         } else {
           setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
-        }
+        setLastPlayedWordId(bannerGuess.word_id);
+      }
       }
 
       // Clear stale local typing buffer on turn handoff — server state is authoritative
@@ -609,6 +611,7 @@ const Game = () => {
           } else {
             setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
           }
+          setLastPlayedWordId(bannerGuess.word_id);
         }
       }
       setLoading(false);
@@ -1519,6 +1522,7 @@ const Game = () => {
               letterFeedback={letterFeedback}
               previousGuesses={previousGuesses}
               previousFeedback={previousFeedback}
+              lastPlayedWordId={lastPlayedWordId}
             />
           </div>
         </div>
