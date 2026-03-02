@@ -118,6 +118,53 @@ function deriveGuessState(
     keyboardMap.set(g.word_id, usedKeysForWord);
   }
 
+  // ─── Crossover propagation: ensure most recent letter wins at intersection cells ───
+  // Build a cell→word index map for quick crossover lookup
+  const cellToWordIndex = new Map<string, Array<{ wordId: string; cellIndex: number }>>();
+  for (const w of words) {
+    if (w.is_solved) continue;
+    const cells = getCellsForWord(w.start_row, w.start_col, w.word?.length ?? w.word_length ?? 0, w.direction);
+    cells.forEach((cell, idx) => {
+      const key = `${cell.row}-${cell.col}`;
+      const arr = cellToWordIndex.get(key) || [];
+      arr.push({ wordId: w.id, cellIndex: idx });
+      cellToWordIndex.set(key, arr);
+    });
+  }
+
+  // Process guesses in chronological order (oldest→newest) so newest letter wins
+  const chronological = [...savedGuesses].reverse();
+  for (const g of chronological) {
+    const wordObj = words.find(w => w.id === g.word_id);
+    if (!wordObj || wordObj.is_solved || g.is_correct) continue;
+    const guessUpper = g.guess.toUpperCase();
+    const cells = getCellsForWord(wordObj.start_row, wordObj.start_col, wordObj.word?.length ?? wordObj.word_length ?? 0, wordObj.direction);
+    for (let i = 0; i < cells.length; i++) {
+      const cellKey = `${cells[i].row}-${cells[i].col}`;
+      const entries = cellToWordIndex.get(cellKey);
+      if (!entries || entries.length < 2) continue; // not a crossover
+      // Write this guess's letter into all OTHER words at this cell
+      for (const entry of entries) {
+        if (entry.wordId === g.word_id) continue;
+        const otherWord = words.find(w => w.id === entry.wordId);
+        if (!otherWord || otherWord.is_solved) continue;
+        const wLen = otherWord.word?.length ?? otherWord.word_length ?? 0;
+        let existing = prevGuessMap.get(entry.wordId) || '';
+        if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
+        const arr = existing.split('');
+        arr[entry.cellIndex] = guessUpper[i];
+        prevGuessMap.set(entry.wordId, arr.join(''));
+        // Clear feedback at this crossover position (it belongs to another word's guess)
+        const fb = prevFbMap.get(entry.wordId);
+        if (fb?.has(entry.cellIndex)) {
+          const fbCopy = new Map(fb);
+          fbCopy.delete(entry.cellIndex);
+          prevFbMap.set(entry.wordId, fbCopy);
+        }
+      }
+    }
+  }
+
   return {
     allGuessHistory: historyMap,
     previousGuesses: prevGuessMap,
