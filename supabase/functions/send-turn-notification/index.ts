@@ -375,17 +375,25 @@ Deno.serve(async (req) => {
       const gameId = body.game_id;
       const outcome = body.outcome || "ended";
       let bodyText: string;
-      if (type === "game_resigned") {
+      let titleText: string;
+      if (type === "game_resigned" && outcome === "won") {
+        titleText = "Opponent resigned!";
         bodyText = `${actorName} resigned — you win!`;
+      } else if (type === "game_resigned" && outcome === "lost") {
+        titleText = "Game over";
+        bodyText = `You resigned against ${actorName}`;
       } else if (outcome === "won") {
+        titleText = "Game over!";
         bodyText = `You beat ${actorName}! 🎉`;
       } else if (outcome === "lost") {
+        titleText = "Game over!";
         bodyText = `${actorName} won the game`;
       } else {
+        titleText = "Game over!";
         bodyText = `Your game with ${actorName} ended in a draw`;
       }
       notificationPayload = JSON.stringify({
-        title: type === "game_resigned" ? "Opponent resigned!" : "Game over!",
+        title: titleText,
         body: bodyText,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
