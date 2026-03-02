@@ -572,45 +572,60 @@ const Game = () => {
               });
             }
 
-            // Clear crossover cells in OTHER words when opponent guesses
+            // Update crossover cells in OTHER words when opponent guesses
+            // 1) Clear old data at overlap positions, 2) Write the new letter from opponent's guess
             if (g.user_id !== userIdRef.current) {
               const guessedWord = wordsRef.current.find(w => w.id === g.word_id);
               if (guessedWord) {
                 const guessedCells = getCellsForWord(guessedWord.start_row, guessedWord.start_col, wordOrLen(guessedWord), guessedWord.direction);
-                const guessedCellKeys = new Set(guessedCells.map(c => `${c.row}-${c.col}`));
+                // Build a map from cell key -> { guessIndex, letter } for quick lookup
+                const guessUpper = g.guess.toUpperCase();
+                const guessedCellMap = new Map<string, { guessIdx: number; letter: string }>();
+                guessedCells.forEach((cell, idx) => {
+                  guessedCellMap.set(`${cell.row}-${cell.col}`, { guessIdx: idx, letter: guessUpper[idx] || '' });
+                });
+
                 for (const otherWord of wordsRef.current) {
                   if (otherWord.id === g.word_id || otherWord.is_solved) continue;
                   const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
-                  const overlapIndices: number[] = [];
+                  const overlaps: Array<{ otherIdx: number; letter: string }> = [];
                   otherCells.forEach((cell, idx) => {
-                    if (guessedCellKeys.has(`${cell.row}-${cell.col}`)) overlapIndices.push(idx);
+                    const hit = guessedCellMap.get(`${cell.row}-${cell.col}`);
+                    if (hit) overlaps.push({ otherIdx: idx, letter: hit.letter });
                   });
-                  if (overlapIndices.length === 0) continue;
+                  if (overlaps.length === 0) continue;
+
+                  // Clear current typing guess at overlap
                   setGuesses(prev => {
                     const currentGuess = prev.get(otherWord.id);
                     if (!currentGuess) return prev;
                     const arr = currentGuess.split('');
-                    overlapIndices.forEach(idx => { if (idx < arr.length) arr[idx] = ' '; });
+                    overlaps.forEach(o => { if (o.otherIdx < arr.length) arr[o.otherIdx] = ' '; });
                     const next = new Map(prev);
                     next.set(otherWord.id, arr.join(''));
                     guessesRef.current = next;
                     return next;
                   });
+
+                  // Write the opponent's letter into previousGuesses for the crossing word
                   setPreviousGuesses(prev => {
-                    const prevGuess = prev.get(otherWord.id);
-                    if (!prevGuess) return prev;
-                    const arr = prevGuess.split('');
-                    overlapIndices.forEach(idx => { if (idx < arr.length) arr[idx] = ' '; });
                     const next = new Map(prev);
+                    const wLen = getWordLen(otherWord);
+                    let existing = next.get(otherWord.id) || '';
+                    if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
+                    const arr = existing.split('');
+                    overlaps.forEach(o => { arr[o.otherIdx] = o.letter; });
                     next.set(otherWord.id, arr.join(''));
                     previousGuessesRef.current = next;
                     return next;
                   });
+
+                  // Clear feedback at overlap (the opponent's guess feedback is for THEIR word, not the crossing word)
                   setPreviousFeedback(prev => {
                     const prevFb = prev.get(otherWord.id);
                     if (!prevFb) return prev;
                     const copy = new Map(prevFb);
-                    overlapIndices.forEach(idx => copy.delete(idx));
+                    overlaps.forEach(o => copy.delete(o.otherIdx));
                     const next = new Map(prev);
                     next.set(otherWord.id, copy);
                     previousFeedbackRef.current = next;
@@ -622,7 +637,7 @@ const Game = () => {
                     if (!existing) return prev;
                     const copy = new Map(existing);
                     let changed = false;
-                    overlapIndices.forEach(idx => { if (copy.has(idx)) { copy.delete(idx); changed = true; } });
+                    overlaps.forEach(o => { if (copy.has(o.otherIdx)) { copy.delete(o.otherIdx); changed = true; } });
                     if (!changed) return prev;
                     const next = new Map(prev);
                     next.set(otherWord.id, copy);
