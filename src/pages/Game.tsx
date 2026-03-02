@@ -188,6 +188,12 @@ function deriveGuessState(
     for (const entry of cf) {
       const targetWord = words.find(w => w.id === entry.word_id);
       if (!targetWord || targetWord.is_solved) continue;
+      // Skip stale feedback -- letter at this position was overwritten by a newer guess
+      const currentPrevGuess = prevGuessMap.get(entry.word_id) || '';
+      if (currentPrevGuess[entry.index] && 
+          currentPrevGuess[entry.index].toUpperCase() !== entry.letter.toUpperCase()) {
+        continue;
+      }
       // Apply feedback to prevFbMap
       const fb = prevFbMap.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
       const fbCopy = new Map(fb);
