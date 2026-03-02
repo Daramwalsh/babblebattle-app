@@ -572,6 +572,24 @@ const Game = () => {
         setPerWordUsedKeys(derived.perWordUsedKeys);
         setConfirmedCorrect(derived.confirmedCorrect);
         confirmedCorrectRef.current = derived.confirmedCorrect;
+
+        // Restore last guess banner on initial load
+        const bannerGuess = derived.lastOpponentGuess || derived.lastGuessOverall;
+        if (bannerGuess) {
+          const g = bannerGuess;
+          const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+          const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+          fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+          const isOwn = g.user_id === user.id;
+          const participants = data.game_participants || [];
+          const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
+          if (g.is_correct) {
+            const wordObj = finalWords.find(w => w.id === g.word_id);
+            setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName });
+          } else {
+            setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
+          }
+        }
       }
       setLoading(false);
     };
