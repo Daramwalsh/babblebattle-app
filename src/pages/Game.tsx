@@ -706,11 +706,19 @@ const Game = () => {
                   });
 
                   // Clear feedback at overlap (the opponent's guess feedback is for THEIR word, not the crossing word)
+                  // BUT preserve 'correct' feedback from previous crossover updates
                   setPreviousFeedback(prev => {
                     const prevFb = prev.get(otherWord.id);
                     if (!prevFb) return prev;
                     const copy = new Map(prevFb);
-                    overlaps.forEach(o => copy.delete(o.otherIdx));
+                    let changed = false;
+                    overlaps.forEach(o => {
+                      if (copy.has(o.otherIdx) && copy.get(o.otherIdx) !== 'correct') {
+                        copy.delete(o.otherIdx);
+                        changed = true;
+                      }
+                    });
+                    if (!changed) return prev;
                     const next = new Map(prev);
                     next.set(otherWord.id, copy);
                     previousFeedbackRef.current = next;
@@ -1226,7 +1234,7 @@ const Game = () => {
             const key = `${upd.wordId}-${upd.index}`;
             if (!letterUpdateKeys.has(key)) {
               const existing = next.get(upd.wordId);
-              if (existing?.has(upd.index)) {
+              if (existing?.has(upd.index) && existing.get(upd.index) !== 'correct') {
                 const fbCopy = new Map(existing);
                 fbCopy.delete(upd.index);
                 next.set(upd.wordId, fbCopy);
@@ -1248,7 +1256,7 @@ const Game = () => {
             const key = `${upd.wordId}-${upd.index}`;
             if (!letterUpdateKeys.has(key)) {
               const existing = next.get(upd.wordId);
-              if (existing?.has(upd.index)) {
+              if (existing?.has(upd.index) && existing.get(upd.index) !== 'correct') {
                 const fbCopy = new Map(existing);
                 fbCopy.delete(upd.index);
                 next.set(upd.wordId, fbCopy);
