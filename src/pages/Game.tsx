@@ -161,7 +161,8 @@ function deriveGuessState(
   for (let gIdx = 0; gIdx < chronological.length; gIdx++) {
     const g = chronological[gIdx];
     const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj || wordObj.is_solved) continue;
+    if (!wordObj) continue;
+    // Allow solved words to propagate their letters to unsolved crossing words
     const guessUpper = g.guess.toUpperCase();
     const cells = getCellsForWord(wordObj.start_row, wordObj.start_col, wordObj.word?.length ?? wordObj.word_length ?? 0, wordObj.direction);
     for (let i = 0; i < cells.length; i++) {
@@ -202,8 +203,9 @@ function deriveGuessState(
       if (!targetWord || targetWord.is_solved) continue;
       // Skip stale feedback -- letter at this position was overwritten by a newer guess
       const currentPrevGuess = prevGuessMap.get(entry.word_id) || '';
-      if (currentPrevGuess[entry.index] && 
-          currentPrevGuess[entry.index].toUpperCase() !== entry.letter.toUpperCase()) {
+      const currentLetter = currentPrevGuess[entry.index];
+      if (currentLetter && currentLetter !== ' ' && 
+          currentLetter.toUpperCase() !== entry.letter.toUpperCase()) {
         continue;
       }
       // Apply feedback to prevFbMap
