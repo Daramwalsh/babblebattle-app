@@ -474,7 +474,7 @@ export const WordSearchGrid = ({
                       isPrevious && "opacity-60"
                     )}
                     style={lastPlayedIndex !== undefined ? {
-                      animation: `tile-pop 0.7s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
+                      animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                     } : undefined}
                   >
                     <span className="text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm">
