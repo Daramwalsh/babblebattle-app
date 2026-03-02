@@ -54,6 +54,7 @@ interface DerivedGuessState {
   perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
   confirmedCorrect: Map<string, Map<number, string>>;
   lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string } | null;
+  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string } | null;
 }
 
 function deriveGuessState(
@@ -74,8 +75,9 @@ function deriveGuessState(
     historyMap.set(g.word_id, arr);
   }
 
-  // Find latest opponent guess (first in desc order where user != local)
+  // Find latest opponent guess and latest guess overall (first in desc order)
   let lastOpponentGuess: DerivedGuessState['lastOpponentGuess'] = null;
+  const lastGuessOverall: DerivedGuessState['lastGuessOverall'] = savedGuesses.length > 0 ? savedGuesses[0] : null;
   for (const g of savedGuesses) {
     if (g.user_id !== localUserId) { lastOpponentGuess = g; break; }
   }
@@ -210,6 +212,7 @@ function deriveGuessState(
     perWordUsedKeys: keyboardMap,
     confirmedCorrect: confirmedMap,
     lastOpponentGuess,
+    lastGuessOverall,
   };
 }
 
@@ -445,19 +448,21 @@ const Game = () => {
       setConfirmedCorrect(derived.confirmedCorrect);
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
-      // Show last opponent guess banner if one exists
-      if (derived.lastOpponentGuess) {
-        const g = derived.lastOpponentGuess;
+      // Restore last guess banner (opponent or own)
+      const bannerGuess = derived.lastOpponentGuess || derived.lastGuessOverall;
+      if (bannerGuess) {
+        const g = bannerGuess;
         const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
         const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
         fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+        const isOwn = g.user_id === userIdRef.current;
         const participants = participantsRes.data || gameRef.current?.game_participants || [];
-        const opponentName = participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent';
+        const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
         if (g.is_correct) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
-          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName });
         } else {
-          setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
+          setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
         }
       }
 
