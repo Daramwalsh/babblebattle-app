@@ -26,6 +26,7 @@ interface WordSearchGridProps {
   letterFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
+  lastPlayedWordId: string | null;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -62,7 +63,8 @@ export const WordSearchGrid = ({
   guesses,
   letterFeedback,
   previousGuesses,
-  previousFeedback
+  previousFeedback,
+  lastPlayedWordId
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -93,6 +95,17 @@ export const WordSearchGrid = ({
     }
     return result;
   }, [activeWordId, cellToWordMap]);
+
+  // Pre-compute last played word cells with their sequential index for animation
+  const lastPlayedCellMap = useMemo(() => {
+    if (!lastPlayedWordId) return new Map<string, number>();
+    const word = words.find(w => w.id === lastPlayedWordId);
+    if (!word) return new Map<string, number>();
+    const cells = getCellsForWord(word.start_row, word.start_col, getWordLen(word), word.direction);
+    const map = new Map<string, number>();
+    cells.forEach((c, idx) => map.set(`${c.row}-${c.col}`, idx));
+    return map;
+  }, [lastPlayedWordId, words]);
 
   const activeWordBounds = useMemo(() => {
     if (!activeWordId) return null;
@@ -322,6 +335,7 @@ export const WordSearchGrid = ({
             const isActive = activeWordCells.has(cellKey);
             const { letter, feedback, isPrevious } = getCellContent(rowIdx, colIdx);
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
+            const lastPlayedIndex = lastPlayedCellMap.get(cellKey);
 
 
             // Determine premium square background
@@ -449,15 +463,20 @@ export const WordSearchGrid = ({
 
                 {/* 3D White tile on top */}
                 {showTile && (
-                  <div className={cn(
-                    "absolute inset-0 flex items-center justify-center",
-                    "rounded border-2",
-                    tileBgColor,
-                    "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                    premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
-                    tileTextColor,
-                    isPrevious && "opacity-60"
-                  )}>
+                  <div
+                    className={cn(
+                      "absolute inset-0 flex items-center justify-center",
+                      "rounded border-2",
+                      tileBgColor,
+                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                      tileTextColor,
+                      isPrevious && "opacity-60"
+                    )}
+                    style={lastPlayedIndex !== undefined ? {
+                      animation: `tile-pop 0.5s ease-out ${lastPlayedIndex * 0.1}s 2 both`,
+                    } : undefined}
+                  >
                     <span className="text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm">
                       {letter}
                     </span>
