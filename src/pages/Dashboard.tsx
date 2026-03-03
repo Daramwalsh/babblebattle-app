@@ -3,13 +3,24 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GamesList } from "@/components/dashboard/GamesList";
+import { GamesList, Game, SwipeableGameCard } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon, Bell } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell, ChevronDown } from "lucide-react";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -27,6 +38,21 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
+  const [finishedGames, setFinishedGames] = useState<Game[]>([]);
+  const [finishedOpen, setFinishedOpen] = useState(false);
+  const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
+
+  const handleDeleteFinishedGame = async (game: Game) => {
+    try {
+      await supabase.from("game_guesses").delete().eq("game_id", game.id);
+      await supabase.from("game_words").delete().eq("game_id", game.id);
+      await supabase.from("game_participants").delete().eq("game_id", game.id);
+      await supabase.from("games").delete().eq("id", game.id);
+      setFinishedGames(prev => prev.filter(g => g.id !== game.id));
+    } catch (error) {
+      console.error("Error deleting game:", error);
+    }
+  };
 
   // Show banner only for first-time enable (permission === "default"), never for repair
   const showNotifBanner = isSupported && !isSubscribed && !notifDismissed && !loading && status === "permission_default";
@@ -151,7 +177,7 @@ const Dashboard = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle>Your Games</CardTitle>
-                    <CardDescription>Active and completed games</CardDescription>
+                    <CardDescription>Active and pending games</CardDescription>
                   </div>
                   <Button onClick={() => navigate("/new-game")}>
                     <Plus className="mr-2 h-4 w-4" />New Game
@@ -160,9 +186,44 @@ const Dashboard = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <GameInvites userId={user?.id || ""} />
-                <GamesList userId={user?.id || ""} />
+                <GamesList userId={user?.id || ""} onFinishedGames={setFinishedGames} />
               </CardContent>
             </Card>
+
+            {finishedGames.length > 0 && (
+              <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
+                <CollapsibleTrigger asChild>
+                  <button className="flex items-center justify-between w-full px-4 py-3 rounded-lg border bg-card text-sm font-semibold text-muted-foreground hover:bg-accent/50 transition-colors">
+                    <span>Finished Games <span className="font-normal text-xs">({finishedGames.length})</span></span>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${finishedOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-3 mt-3">
+                  {finishedGames.map((game) => (
+                    <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
+                      onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
+                  ))}
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+
+            <AlertDialog open={!!confirmDeleteGame} onOpenChange={(open) => !open && setConfirmDeleteGame(null)}>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Game?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete this game and all its data. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => { if (confirmDeleteGame) handleDeleteFinishedGame(confirmDeleteGame); setConfirmDeleteGame(null); }}>
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </TabsContent>
 
           <TabsContent value="friends" className="space-y-4">
