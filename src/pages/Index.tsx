@@ -28,8 +28,8 @@ const Index = () => {
   }, [inviteToken]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate("/dashboard");
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) navigate("/dashboard", { replace: true });
     });
   }, [navigate]);
 
