@@ -164,7 +164,9 @@ const SwipeableGameCard = ({
                   ? opponentPending
                     ? `You vs ${opponent.profiles.display_name} (pending)`
                     : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
-                  : `You ${myScore} (Solo)`
+                  : (game.status === "waiting" || game.status === "pending")
+                    ? "Waiting for opponent..."
+                    : `You ${myScore} (Solo)`
                 }
               </span>
             </div>
