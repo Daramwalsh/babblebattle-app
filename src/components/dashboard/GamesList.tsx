@@ -16,6 +16,12 @@ import {
 } from "@/components/ui/alert-dialog";
 
 
+interface GameGuess {
+  guess: string;
+  user_id: string;
+  created_at: string;
+}
+
 interface Game {
   id: string;
   status: string;
@@ -25,6 +31,7 @@ interface Game {
   current_turn_user_id: string | null;
   stats_recorded: boolean;
   participants: { user_id: string; score: number; status: string; profiles: { display_name: string } }[];
+  guesses: GameGuess[];
 }
 
 const formatStartDate = (dateStr: string) => {
@@ -59,6 +66,17 @@ const SwipeableGameCard = ({
 }) => {
   const isSwipeResign = game.status === "active" && game.participants.filter(p => p.status === "accepted").length > 1;
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Last guess info
+  const lastGuess = game.guesses?.length
+    ? game.guesses.reduce((a, b) => new Date(a.created_at) > new Date(b.created_at) ? a : b)
+    : null;
+  const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending"));
+  const lastGuessPlayerName = lastGuess
+    ? lastGuess.user_id === userId
+      ? "You"
+      : opponent?.profiles.display_name || "Opponent"
+    : null;
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
   const swipingRef = useRef(false);
@@ -93,7 +111,7 @@ const SwipeableGameCard = ({
     onNavigate();
   };
 
-  const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending"));
+  // opponent already computed above
   const myScore = game.participants.find(p => p.user_id === userId)?.score || 0;
   const opponentScore = opponent?.score || 0;
   const opponentPending = opponent?.status === "pending";
@@ -141,12 +159,15 @@ const SwipeableGameCard = ({
                   ? opponentPending
                     ? `You vs ${opponent.profiles.display_name} (pending)`
                     : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
-                  : game.status === "waiting"
-                    ? "Waiting for opponent..."
-                    : `You ${myScore} (Solo)`
+                  : `You ${myScore} (Solo)`
                 }
               </span>
             </div>
+            {isActive && lastGuess && (
+              <p className="text-xs text-muted-foreground mt-1 ml-6">
+                {lastGuessPlayerName} played <span className="font-semibold uppercase">{lastGuess.guess}</span>
+              </p>
+            )}
           </div>
           {isActive && (
             <div className="flex items-center gap-1.5">
@@ -182,7 +203,8 @@ export const GamesList = ({ userId }: { userId: string }) => {
         status,
         games (
           id, status, created_at, updated_at, created_by, current_turn_user_id,
-          game_participants (user_id, score, status, profiles (display_name))
+          game_participants (user_id, score, status, profiles (display_name)),
+          game_guesses (guess, user_id, created_at)
         )
       `) as any)
       .eq("user_id", userId)
@@ -192,7 +214,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
       console.error("Error fetching games:", error);
     } else {
       const gamesData = (data as any[])
-        .map((item: any) => ({ ...item.games, participants: item.games.game_participants }))
+        .map((item: any) => ({ ...item.games, participants: item.games.game_participants, guesses: item.games.game_guesses || [] }))
         .filter(Boolean);
       setGames(gamesData);
       gameIdsRef.current = gamesData.map((g: Game) => g.id);
