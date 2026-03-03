@@ -232,16 +232,23 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
     debounceRef.current = setTimeout(fetchGames, 300);
   }, [fetchGames]);
 
+  // Refetch when returning to the dashboard (tab focus or navigation)
   useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchGames();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    // Also refetch on mount (covers navigation back from game)
     fetchGames();
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [fetchGames]);
+
+  useEffect(() => {
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
-
-    const isRelevantGame = (payload: any) => {
-      const gameId = payload.new?.id || payload.new?.game_id || payload.old?.id || payload.old?.game_id;
-      return gameId && gameIdsRef.current.includes(gameId);
-    };
 
     let backoff = 3000;
 
