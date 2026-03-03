@@ -1,52 +1,50 @@
 
+# Fix Realtime Channel Reconnection Loop Errors
 
-## Fix Stale Crossover Feedback at Shared Tiles
+## Problem
+Three components (`GamesList`, `GameInvites`, `FriendsList`) and the `Game` page use Supabase Realtime channels with fixed-delay reconnection (3-5s). When channels fail repeatedly, this creates a tight reconnect loop flooding the console with `CHANNEL_ERROR` / `CLOSED` errors. Using `Date.now()` in channel names also creates orphan channels.
 
-### Problem
+## Solution
+Add exponential backoff to all reconnection logic and use stable channel names to prevent duplicates.
 
-The crossover system has a data staleness bug in `deriveGuessState` that causes incorrect feedback colors at crossover tiles, making it appear as though two words are fighting over the same cell.
+## Changes
 
-### Root Cause
+### 1. `src/components/dashboard/GamesList.tsx`
+- Replace fixed 3s reconnect with exponential backoff (3s -> 6s -> 12s -> ... capped at 30s)
+- Reset backoff on successful `SUBSCRIBED`
+- Use a stable channel name (`games-dashboard-${userId}`) instead of `Date.now()`
 
-In `deriveGuessState`, two separate loops run sequentially:
+### 2. `src/components/dashboard/GameInvites.tsx`
+- Same exponential backoff pattern (3s -> 6s -> 12s -> ... capped at 30s)
+- Reset backoff on `SUBSCRIBED`
+- Use stable channel name (`game-invites-${userId}`) instead of `Date.now()`
 
-1. **Crossover propagation** (lines 151-182): Processes all guesses chronologically, writes the most recent letter to crossing words, and **clears** feedback at crossover positions.
-2. **Crossover feedback application** (lines 184-206): Processes all guesses chronologically and re-applies persisted `crossover_feedback` entries.
+### 3. `src/components/dashboard/FriendsList.tsx`
+- Add reconnection handling (currently has none -- just `.subscribe()` with no status handler)
+- Use stable channel name (`friendships-${userId}`)
+- Add exponential backoff reconnection on `CHANNEL_ERROR` / `TIMED_OUT` / `CLOSED`
 
-The problem: Loop 2 blindly re-applies crossover feedback from **older** guesses even when the letter at that position has since been overwritten by a newer guess. For example:
+### 4. `src/pages/Game.tsx`
+- Replace fixed 5s reconnect with exponential backoff (5s -> 10s -> 20s -> ... capped at 30s)
+- Reset backoff on successful `SUBSCRIBED`
+- Use stable channel name (`game-${gameId}`) instead of `Date.now()`
+- Keep the existing `intentionalRemoval` guard for `CLOSED` events
 
+### Backoff Pattern (shared across all files)
 ```text
-1. Player guesses "HELLO" for Word A -- position 2 at the crossover gets "L"
-   Server returns crossover_feedback: Word B position 4 = "L", feedback = "present"
+let backoff = INITIAL_DELAY;
 
-2. Player guesses "STAMP" for Word B -- position 4 at the crossover gets "M"  
-   Server returns crossover_feedback: Word A position 2 = "M", feedback = "absent"
+on SUBSCRIBED:
+  backoff = INITIAL_DELAY;  // reset
+
+on CHANNEL_ERROR / TIMED_OUT / CLOSED:
+  setTimeout(createChannel, backoff);
+  backoff = Math.min(backoff * 2, 30000);  // double, cap at 30s
 ```
 
-After the propagation loop, both words correctly show "M" at the crossover (most recent letter wins), and feedback is cleared. But then the crossover_feedback loop re-applies the OLD entry from step 1: it sets Word B position 4 to feedback "present" -- but "present" was computed for letter "L", not the current letter "M". This produces incorrect/confusing tile colors.
-
-### Fix
-
-**In `deriveGuessState` crossover_feedback application (line ~190):** Before applying a crossover_feedback entry, verify the letter currently stored in `prevGuessMap` at that position matches the entry's letter. If it doesn't, the feedback is stale and should be skipped.
-
-```typescript
-// Before applying, check the letter still matches
-const currentPrevGuess = prevGuessMap.get(entry.word_id) || '';
-if (currentPrevGuess[entry.index] && 
-    currentPrevGuess[entry.index].toUpperCase() !== entry.letter.toUpperCase()) {
-  continue; // Stale feedback -- letter was overwritten by a newer guess
-}
-```
-
-This ensures only feedback matching the currently-displayed letter is applied, preventing the "dual word" confusion at crossover tiles.
-
-### Files Changed
-
-| File | Change |
-|------|--------|
-| `src/pages/Game.tsx` | Add letter-match guard in `deriveGuessState` crossover_feedback loop (~line 190) |
-
-### Risk
-
-Low -- this is a pure guard clause that prevents stale data from being applied. It doesn't change any write paths or server logic.
-
+## Technical Details
+- Initial delay: 3s for dashboard components, 5s for game page
+- Max delay cap: 30s for all
+- Stable channel names prevent Supabase from accumulating orphan channel objects
+- Backoff resets to initial delay whenever a channel successfully subscribes
+- No polling fallback needed -- the existing `visibilitychange` listener and debounced refetch on subscription success already handle catch-up
