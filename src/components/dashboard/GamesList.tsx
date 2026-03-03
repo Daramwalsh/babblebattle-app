@@ -152,6 +152,11 @@ const SwipeableGameCard = ({
               <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>{game.status}</Badge>
               <span className="text-xs text-muted-foreground">{formatStartDate(game.created_at)}</span>
             </div>
+            {isActive && lastGuess && (
+              <p className="text-xs text-muted-foreground mb-1">
+                {lastGuessPlayerName} played <span className="font-semibold uppercase">{lastGuess.guess}</span>
+              </p>
+            )}
             <div className="flex items-center gap-2 text-sm">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
@@ -163,11 +168,6 @@ const SwipeableGameCard = ({
                 }
               </span>
             </div>
-            {isActive && lastGuess && (
-              <p className="text-xs text-muted-foreground mt-1 ml-6">
-                {lastGuessPlayerName} played <span className="font-semibold uppercase">{lastGuess.guess}</span>
-              </p>
-            )}
           </div>
           {isActive && (
             <div className="flex items-center gap-1.5">
