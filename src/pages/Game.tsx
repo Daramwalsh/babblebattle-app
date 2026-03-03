@@ -972,7 +972,7 @@ const Game = () => {
     };
   }, [gameId, syncBoardFromServer, updateSolvedCells]);
 
-  // ─── Foreground refetch + periodic polling fallback ───
+  // ─── Foreground refetch ───
   useEffect(() => {
     if (!gameId) return;
 
@@ -985,17 +985,8 @@ const Game = () => {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Periodic fallback poll every 30s as safety net for dropped realtime events
-    const interval = setInterval(() => {
-      const currentGame = gameRef.current;
-      if (currentGame && currentGame.status === 'active') {
-        syncBoardFromServer('poll');
-      }
-    }, 30_000);
-
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
-      clearInterval(interval);
     };
   }, [gameId, syncBoardFromServer]);
 
