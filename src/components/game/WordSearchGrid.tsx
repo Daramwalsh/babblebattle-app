@@ -534,7 +534,7 @@ export const WordSearchGrid = ({
                   {wordGuesses.length > 0 && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowHistory(true); }}
-                      className="absolute flex items-center justify-center bg-muted hover:bg-muted/80 rounded-full text-muted-foreground shadow-md transition-colors border-2 border-red-500"
+                      className="absolute flex items-center justify-center bg-muted hover:bg-muted/80 rounded-full text-muted-foreground shadow-md transition-colors border-2 border-primary"
                       style={{
                         width: 22,
                         height: 22,
@@ -568,7 +568,7 @@ export const WordSearchGrid = ({
                   </button>
                 </div>
                 <ScrollArea className="max-h-[50vh]">
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1.5 items-center">
                     {wordGuesses.map((g, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
