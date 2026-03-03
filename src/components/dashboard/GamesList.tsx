@@ -71,7 +71,7 @@ const SwipeableGameCard = ({
   const lastGuess = game.guesses?.length
     ? game.guesses.reduce((a, b) => new Date(a.created_at) > new Date(b.created_at) ? a : b)
     : null;
-  const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending"));
+  const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending" || p.status === "declined"));
   const lastGuessPlayerName = lastGuess
     ? lastGuess.user_id === userId
       ? "You"
@@ -149,7 +149,7 @@ const SwipeableGameCard = ({
         <div className="flex items-center justify-between p-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant={game.status === "active" ? "default" : game.status === "resigned" ? "destructive" : "secondary"}>{game.status}</Badge>
+              <Badge variant={game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{game.status}</Badge>
               <span className="text-xs text-muted-foreground">{formatStartDate(game.created_at)}</span>
             </div>
             {isActive && lastGuess && (
@@ -163,7 +163,9 @@ const SwipeableGameCard = ({
                 {opponent 
                   ? opponentPending
                     ? `You vs ${opponent.profiles.display_name} (pending)`
-                    : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
+                    : opponent.status === "declined"
+                      ? `${opponent.profiles.display_name} declined`
+                      : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
                   : (game.status === "waiting" || game.status === "pending")
                     ? "Waiting for opponent..."
                     : `You ${myScore} (Solo)`
@@ -287,7 +289,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
   }, [userId, fetchGames, debouncedFetchGames]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
-  const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned";
+  const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned" || game.status === "declined";
 
   const handleDeleteGame = async (game: Game) => {
     try {
@@ -335,7 +337,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId).sort(byRecent);
   const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId).sort(byRecent);
   const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending").sort(byRecent);
-  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned").sort(byRecent);
+  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned" || g.status === "declined").sort(byRecent);
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
 
   return (

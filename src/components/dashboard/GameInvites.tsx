@@ -118,16 +118,26 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   };
 
   const declineInvite = async (invite: GameInvite) => {
-    const { error } = await supabase
+    // Mark participant as declined
+    const { error: partError } = await supabase
       .from("game_participants")
-      .delete()
+      .update({ status: "declined" })
       .eq("id", invite.id);
 
-    if (error) {
-      console.error("Failed to decline invite");
-    } else {
-      fetchInvites();
+    if (partError) {
+      console.error("Failed to decline invite", partError);
+      toast.error("Failed to decline invite");
+      return;
     }
+
+    // Mark the game as declined
+    await supabase
+      .from("games")
+      .update({ status: "declined" })
+      .eq("id", invite.game_id);
+
+    toast.success("Invite declined");
+    fetchInvites();
   };
 
   if (invites.length === 0) return null;
