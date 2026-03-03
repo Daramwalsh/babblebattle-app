@@ -547,6 +547,11 @@ export type Database = {
       claim_invite_token: { Args: { p_token: string }; Returns: Json }
       cleanup_expired_games: { Args: never; Returns: undefined }
       expire_stale_games: { Args: never; Returns: undefined }
+      get_letter_multiplier: {
+        Args: { p_col: number; p_row: number }
+        Returns: number
+      }
+      get_scrabble_letter_value: { Args: { p_letter: string }; Returns: number }
       is_user_in_game: {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean
