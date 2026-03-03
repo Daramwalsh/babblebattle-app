@@ -1598,6 +1598,7 @@ const Game = () => {
               activeWordId={activeWordId}
               guessHistory={allGuessHistory}
               profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+              channelRef={channelRef}
             />
           </div>
 
