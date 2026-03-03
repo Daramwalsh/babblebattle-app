@@ -26,9 +26,10 @@ interface GameMenuProps {
   activeWordId?: string | null;
   guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
+  channelRef?: React.RefObject<ReturnType<typeof supabase.channel> | null>;
 }
 
-const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles }: GameMenuProps) => {
+const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles, channelRef }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
   const navigate = useNavigate();
@@ -45,6 +46,11 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
       if (data?.error) {
         toast({ title: "Can't pass", description: data.error, variant: "destructive" });
         return;
+      }
+      // Broadcast instant signal to opponent
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        channelRef?.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUser.id } });
       }
       toast({ title: "Turn passed", description: "It's now your opponent's turn." });
       setOpen(false);
@@ -68,6 +74,8 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
         throw new Error((data as any).error);
       }
 
+      // Broadcast instant signal to opponent
+      channelRef?.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: user.id } });
       toast({ title: "Game resigned" });
       setOpen(false);
       onResigned?.();
