@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, CircleMinus, AlertTriangle, Clock } from "lucide-react";
+import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -198,6 +198,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const [confirmGame, setConfirmGame] = useState<Game | null>(null);
   const gameIdsRef = useRef<string[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const [showAllFinished, setShowAllFinished] = useState(false);
 
   const fetchGames = useCallback(async () => {
     const { data, error } = await (supabase
@@ -351,7 +352,10 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
       {yourTurnGames.length > 0 && (
         <div className="space-y-3">
-          <h3 className="font-semibold text-sm text-muted-foreground">Your Turn</h3>
+          <h3 className="font-semibold text-sm flex items-center gap-1.5 text-green-500">
+            <Play className="h-3.5 w-3.5 fill-green-500" />
+            Your Turn
+          </h3>
           {yourTurnGames.map((game) => (
             <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
@@ -361,7 +365,10 @@ export const GamesList = ({ userId }: { userId: string }) => {
 
       {opponentTurnGames.length > 0 && (
         <div className="space-y-3 mt-6">
-          <h3 className="font-semibold text-sm text-muted-foreground">Opponent's Turn</h3>
+          <h3 className="font-semibold text-sm flex items-center gap-1.5 text-orange-500">
+            <Play className="h-3.5 w-3.5 fill-orange-500 rotate-180" />
+            Opponent's Turn
+          </h3>
           {opponentTurnGames.map((game) => (
             <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
@@ -380,12 +387,18 @@ export const GamesList = ({ userId }: { userId: string }) => {
       )}
 
       {finishedGames.length > 0 && (
-        <div className="space-y-3 mt-6">
+        <div className="mt-6 rounded-lg border bg-card p-4 space-y-3">
           <h3 className="font-semibold text-sm text-muted-foreground">Finished Games <span className="font-normal text-xs">(auto-removed after 7 days)</span></h3>
-          {finishedGames.map((game) => (
+          {(showAllFinished ? finishedGames : finishedGames.slice(0, 3)).map((game) => (
             <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
+          {finishedGames.length > 3 && (
+            <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setShowAllFinished(prev => !prev)}>
+              <ChevronDown className={`h-4 w-4 mr-1 transition-transform ${showAllFinished ? 'rotate-180' : ''}`} />
+              {showAllFinished ? 'Show less' : `Show ${finishedGames.length - 3} more`}
+            </Button>
+          )}
         </div>
       )}
 
