@@ -59,13 +59,13 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
           <motion.div
             key={f.id}
             initial={{ opacity: 1, y: 0, x: '-50%' }}
-            animate={{ opacity: 0, y: -28 }}
-            transition={{ duration: 0.65, ease: "easeOut" }}
-            className="absolute left-1/2 -top-1 z-50 pointer-events-none"
+            animate={{ opacity: 0, y: -36 }}
+            transition={{ duration: 1.4, ease: "easeOut" }}
+            className="absolute left-1/2 -top-2 z-[100] pointer-events-none"
           >
             <span
-              className="text-white font-extrabold text-[9px] xs:text-[11px] sm:text-xs whitespace-nowrap"
-              style={{ textShadow: '0 1px 4px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.6)' }}
+              className="text-white font-extrabold text-sm xs:text-base sm:text-lg whitespace-nowrap"
+              style={{ textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.7)' }}
             >
               {f.text}
             </span>
