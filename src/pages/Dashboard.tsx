@@ -34,7 +34,7 @@ const Dashboard = () => {
   useEffect(() => {
     const checkUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate("/auth"); return; }
+      if (!user) { navigate("/auth", { replace: true }); return; }
       setUser(user);
 
       const { data: profileData } = await supabase
