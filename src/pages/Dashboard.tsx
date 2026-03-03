@@ -191,20 +191,33 @@ const Dashboard = () => {
             </Card>
 
             {finishedGames.length > 0 && (
-              <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
-                <CollapsibleTrigger asChild>
-                  <button className="flex items-center justify-between w-full px-4 py-3 rounded-lg border bg-card text-sm font-semibold text-muted-foreground hover:bg-accent/50 transition-colors">
-                    <span>Finished Games <span className="font-normal text-xs">({finishedGames.length})</span></span>
-                    <ChevronDown className={`h-4 w-4 transition-transform ${finishedOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-3 mt-3">
-                  {finishedGames.map((game) => (
+              <div className="space-y-3">
+                <div className="px-4 py-3 rounded-t-lg border border-b-0 bg-card">
+                  <span className="text-sm font-semibold text-muted-foreground">Finished Games <span className="font-normal text-xs">({finishedGames.length})</span></span>
+                </div>
+                <div className="space-y-3 -mt-3">
+                  {finishedGames.slice(0, 3).map((game) => (
                     <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
                       onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
                   ))}
-                </CollapsibleContent>
-              </Collapsible>
+                </div>
+                {finishedGames.length > 3 && (
+                  <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
+                    <CollapsibleContent className="space-y-3">
+                      {finishedGames.slice(3).map((game) => (
+                        <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
+                          onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
+                      ))}
+                    </CollapsibleContent>
+                    <CollapsibleTrigger asChild>
+                      <button className="flex items-center justify-center gap-1 w-full py-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        <ChevronDown className={`h-4 w-4 transition-transform ${finishedOpen ? 'rotate-180' : ''}`} />
+                        {finishedOpen ? 'Show less' : `Show ${finishedGames.length - 3} more`}
+                      </button>
+                    </CollapsibleTrigger>
+                  </Collapsible>
+                )}
+              </div>
             )}
 
             <AlertDialog open={!!confirmDeleteGame} onOpenChange={(open) => !open && setConfirmDeleteGame(null)}>
