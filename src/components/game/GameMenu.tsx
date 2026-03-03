@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, SkipForward, CircleMinus, User, LogOut } from "lucide-react";
+import { Menu, X, SkipForward, CircleMinus, User, LogOut, Share2 } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -195,6 +195,25 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
             {/* Bottom section */}
             <div className="flex flex-col items-center gap-3 px-8 pb-8">
               <Separator className="mb-2 bg-border/40" />
+              <button
+                onClick={async () => {
+                  const shareData = {
+                    title: "BabbleBattle",
+                    text: "Come play BabbleBattle with me! A fun multiplayer word search game.",
+                    url: window.location.origin,
+                  };
+                  if (navigator.share) {
+                    try { await navigator.share(shareData); } catch {}
+                  } else {
+                    await navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
+                    toast({ title: "Copied to clipboard!", description: "Share link copied." });
+                  }
+                }}
+                className="w-full max-w-xs flex items-center gap-4 px-6 py-3 rounded-xl text-muted-foreground text-base font-medium transition-colors hover:text-foreground hover:bg-card"
+              >
+                <Share2 className="h-5 w-5" />
+                Share
+              </button>
               <button
                 onClick={() => { setOpen(false); navigate("/profile"); }}
                 className="w-full max-w-xs flex items-center gap-4 px-6 py-3 rounded-xl text-muted-foreground text-base font-medium transition-colors hover:text-foreground hover:bg-card"
