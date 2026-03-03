@@ -9,6 +9,7 @@ import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCe
 import { loadDictionary, loadWordPool, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
 import { WordSearchGrid } from "@/components/game/WordSearchGrid";
 import { Keyboard } from "@/components/game/Keyboard";
+import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from "@/lib/scrabbleValues";
 
 interface GameData {
   id: string;
@@ -272,6 +273,7 @@ const Game = () => {
   const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastPlayedWordId, setLastPlayedWordId] = useState<string | null>(null);
+  const [scoreAnims, setScoreAnims] = useState<ScoreAnimData[]>([]);
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
@@ -1319,6 +1321,32 @@ const Game = () => {
       }
 
       // ─── Incorrect guess — use server feedback ───
+      // Compute green letter score animation data BEFORE updating confirmedCorrect
+      const confirmedBefore = new Map(confirmedCorrectRef.current.get(currentActiveId) || new Map<number, string>());
+      const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, wordLen, activeWord.direction);
+      const greenAnims: ScoreAnimData[] = [];
+      let animCumulativeDelay = 0.3; // initial delay before first animation
+      fbArray.forEach((fb, idx) => {
+        if (fb === 'correct' && !confirmedBefore.has(idx)) {
+          const row = activeCells[idx].row;
+          const col = activeCells[idx].col;
+          const basePoints = getScrabbleLetterValue(guessWord[idx]);
+          const multiplier = getLetterMultiplier(row, col);
+          greenAnims.push({ row, col, basePoints, multiplier, startDelay: animCumulativeDelay });
+          if (multiplier > 1) {
+            const extraPoints = (basePoints * multiplier) - basePoints;
+            animCumulativeDelay += 0.8 + 0.35 + extraPoints * 0.15 + 0.45 + 0.35;
+          } else {
+            animCumulativeDelay += 1.0;
+          }
+        }
+      });
+      if (greenAnims.length > 0) {
+        setScoreAnims(greenAnims);
+        // Auto-clear animations after they complete
+        setTimeout(() => setScoreAnims([]), (animCumulativeDelay + 1) * 1000);
+      }
+
       const existingKeys = perWordUsedKeys.get(currentActiveId) || new Map<string, 'correct' | 'present' | 'absent'>();
       const newUsedKeys = new Map(existingKeys);
       const wordConfirmed = new Map(confirmedCorrectRef.current.get(currentActiveId) || new Map<number, string>());
@@ -1662,6 +1690,7 @@ const Game = () => {
               lastPlayedWordId={lastPlayedWordId}
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+              scoreAnims={scoreAnims}
             />
           </div>
         </div>
