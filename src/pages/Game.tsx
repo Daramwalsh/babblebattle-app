@@ -288,6 +288,7 @@ const Game = () => {
 
   // ─── Sync guard: prevents overlapping syncBoardFromServer calls ───
   const isSyncingRef = useRef(false);
+  const pendingSyncRef = useRef<string | null>(null);
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -415,7 +416,9 @@ const Game = () => {
   const syncBoardFromServer = useCallback(async (reason: string) => {
     if (!gameId || !userIdRef.current) return;
     if (isSyncingRef.current) {
-      console.log(`[sync] Skipping "${reason}" — already syncing`);
+      // Queue this request so it runs after the current sync finishes
+      console.log(`[sync] Queuing "${reason}" — already syncing`);
+      pendingSyncRef.current = reason;
       return;
     }
     isSyncingRef.current = true;
@@ -514,6 +517,13 @@ const Game = () => {
       console.warn(`[sync] syncBoardFromServer("${reason}") failed:`, e);
     } finally {
       isSyncingRef.current = false;
+      // Process queued sync request
+      const pending = pendingSyncRef.current;
+      if (pending) {
+        pendingSyncRef.current = null;
+        console.log(`[sync] Processing queued sync: "${pending}"`);
+        syncBoardFromServer(pending);
+      }
     }
   }, [gameId, toast, updateSolvedCells]);
 
@@ -961,6 +971,33 @@ const Game = () => {
       }
     };
   }, [gameId, syncBoardFromServer, updateSolvedCells]);
+
+  // ─── Foreground refetch + periodic polling fallback ───
+  useEffect(() => {
+    if (!gameId) return;
+
+    // When app returns to foreground, catch up on any missed realtime events
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('[sync] App returned to foreground — syncing');
+        syncBoardFromServer('visibility');
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    // Periodic fallback poll every 30s as safety net for dropped realtime events
+    const interval = setInterval(() => {
+      const currentGame = gameRef.current;
+      if (currentGame && currentGame.status === 'active') {
+        syncBoardFromServer('poll');
+      }
+    }, 30_000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(interval);
+    };
+  }, [gameId, syncBoardFromServer]);
 
   // Merge prefilled letters into guesses when words change (e.g. after a solve)
   useEffect(() => {
