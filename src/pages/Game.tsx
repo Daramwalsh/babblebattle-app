@@ -1101,6 +1101,10 @@ const Game = () => {
         toast({ title: "Not your turn", description: "Wait for the other player.", variant: "destructive" });
         return;
       }
+      if (data?.error === 'already_guessed') {
+        toast({ title: "Already guessed", description: "That word has already been tried.", variant: "destructive" });
+        return;
+      }
       if (data?.error) {
         console.error("RPC error:", data.error);
         toast({ title: "Error", description: String(data.error), variant: "destructive" });
