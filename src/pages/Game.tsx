@@ -626,6 +626,7 @@ const Game = () => {
     let reconnectTimeout: ReturnType<typeof setTimeout>;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
+    let backoff = 5000;
 
     const createChannel = () => {
       if (!isActive) return;
@@ -635,9 +636,8 @@ const Game = () => {
         currentChannel = null;
       }
 
-      const channelName = `game-${gameId}-${Date.now()}`;
       const channel = supabase
-        .channel(channelName)
+        .channel(`game-${gameId}`)
         // ─── Live guess INSERT: immediate UI responsiveness for opponent guesses ───
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
@@ -894,16 +894,19 @@ const Game = () => {
         .subscribe(async (status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
           if (status === 'SUBSCRIBED') {
+            backoff = 5000;
             syncBoardFromServer('subscribed');
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            console.warn(`Game channel ${status}, reconnecting in 5s...`);
+            console.warn(`Game channel ${status}, reconnecting in ${backoff / 1000}s...`);
             if (isActive) {
-              reconnectTimeout = setTimeout(createChannel, 5000);
+              reconnectTimeout = setTimeout(createChannel, backoff);
+              backoff = Math.min(backoff * 2, 30000);
             }
           } else if (status === 'CLOSED') {
             if (!intentionalRemoval && isActive) {
-              console.warn(`Game channel unexpectedly CLOSED, reconnecting in 5s...`);
-              reconnectTimeout = setTimeout(createChannel, 5000);
+              console.warn(`Game channel unexpectedly CLOSED, reconnecting in ${backoff / 1000}s...`);
+              reconnectTimeout = setTimeout(createChannel, backoff);
+              backoff = Math.min(backoff * 2, 30000);
             }
             intentionalRemoval = false;
           }

@@ -65,12 +65,14 @@ export const GameInvites = ({ userId }: { userId: string }) => {
     isActiveRef.current = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
 
+    let backoff = 3000;
+
     const createChannel = () => {
       if (!isActiveRef.current) return;
       if (channelRef.current) supabase.removeChannel(channelRef.current);
 
       const channel = supabase
-        .channel(`game-invites-${Date.now()}`)
+        .channel(`game-invites-${userId}`)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "game_participants", filter: `user_id=eq.${userId}` },
@@ -78,11 +80,13 @@ export const GameInvites = ({ userId }: { userId: string }) => {
         )
         .subscribe((status, err) => {
           if (status === "SUBSCRIBED") {
+            backoff = 3000;
             fetchInvites();
           } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-            console.warn(`Invites channel ${status}, reconnecting in 3s...`, err || "");
+            console.warn(`Invites channel ${status}, reconnecting in ${backoff / 1000}s...`, err || "");
             if (isActiveRef.current) {
-              reconnectTimeout = setTimeout(createChannel, 3000);
+              reconnectTimeout = setTimeout(createChannel, backoff);
+              backoff = Math.min(backoff * 2, 30000);
             }
           }
         });
