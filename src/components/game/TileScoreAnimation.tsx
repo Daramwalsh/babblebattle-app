@@ -9,7 +9,7 @@ interface TileScoreAnimationProps {
 
 const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileScoreAnimationProps) => {
   const [floats, setFloats] = useState<Array<{ id: string; text: string }>>([]);
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [flipAngle, setFlipAngle] = useState(0); // 0 = front, 180 = back
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -23,9 +23,10 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
     t += 800;
 
     if (multiplier > 1) {
-      // Phase 2: Flip tile to show multiplier label
-      timers.push(setTimeout(() => setIsFlipped(true), t));
-      t += 350;
+      // Phase 2: Flip tile top-down to show multiplier label
+      timers.push(setTimeout(() => setFlipAngle(180), t));
+      t += 500; // wait for flip to complete
+      t += 250; // pause so player can see the multiplier
 
       // Phase 3: Extra "+1pt" floats (total = base*mult - base)
       const extraPoints = (basePoints * multiplier) - basePoints;
@@ -39,17 +40,16 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
       t += 450; // let last float finish
 
       // Phase 4: Flip back
-      timers.push(setTimeout(() => setIsFlipped(false), t));
+      timers.push(setTimeout(() => setFlipAngle(0), t));
     }
 
     return () => timers.forEach(clearTimeout);
   }, [basePoints, multiplier, startDelay]);
 
   const multiplierLabel = multiplier === 3 ? '3L' : '2L';
-  // Vibrant navy blue for TL, vibrant forest green for DL
   const multiplierBg = multiplier === 3
-    ? 'bg-[#1565c0]'
-    : 'bg-[#2e7d32]';
+    ? '#1565c0'
+    : '#2e7d32';
 
   return (
     <>
@@ -73,23 +73,39 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
         ))}
       </AnimatePresence>
 
-      {/* Multiplier overlay (flip in/out) */}
-      <AnimatePresence>
-        {isFlipped && (
+      {/* 3D flip container - covers the tile */}
+      {multiplier > 1 && (
+        <div
+          className="absolute inset-0 z-40 pointer-events-none"
+          style={{ perspective: '300px' }}
+        >
           <motion.div
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            exit={{ scaleX: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className={`absolute inset-0 z-40 flex items-center justify-center rounded border-2 border-white/40 ${multiplierBg}`}
-            style={{ transformOrigin: 'center', backfaceVisibility: 'hidden' }}
+            animate={{ rotateX: flipAngle }}
+            transition={{ duration: 0.45, ease: "easeInOut" }}
+            className="relative w-full h-full"
+            style={{ transformStyle: 'preserve-3d' }}
           >
-            <span className="text-white font-extrabold text-[9px] xs:text-sm sm:text-lg drop-shadow-md">
-              {multiplierLabel}
-            </span>
+            {/* Front face - covers green tile during flip so it appears to turn */}
+            <div
+              className="absolute inset-0 rounded"
+              style={{ backfaceVisibility: 'hidden' }}
+            />
+            {/* Back face - multiplier label */}
+            <div
+              className="absolute inset-0 rounded border-2 border-white/40 flex items-center justify-center"
+              style={{
+                backfaceVisibility: 'hidden',
+                transform: 'rotateX(180deg)',
+                backgroundColor: multiplierBg,
+              }}
+            >
+              <span className="text-white font-extrabold text-[9px] xs:text-sm sm:text-lg drop-shadow-md">
+                {multiplierLabel}
+              </span>
+            </div>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </>
   );
 });
