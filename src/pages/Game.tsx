@@ -1178,6 +1178,7 @@ const Game = () => {
         feedback: Array<'correct' | 'present' | 'absent'>;
         crossover_updates: Array<{ word_id: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }>;
         chain_solved: Array<{ word_id: string; word: string; points: number }>;
+        green_letter_points: number;
       };
 
       const fbArray = result.feedback || [];
@@ -1443,6 +1444,7 @@ const Game = () => {
       }
 
       // Handle chain-solved words from crossover completions
+      let chainBonusPoints = 0;
       if (result.chain_solved && result.chain_solved.length > 0) {
         for (const cs of result.chain_solved) {
           setWords(prev => {
@@ -1452,20 +1454,29 @@ const Game = () => {
             return updated;
           });
         }
-        const totalBonusPoints = result.chain_solved.reduce((sum: number, cs: any) => sum + cs.points, 0);
-        if (totalBonusPoints > 0) {
+        chainBonusPoints = result.chain_solved.reduce((sum: number, cs: any) => sum + cs.points, 0);
+        if (chainBonusPoints > 0) {
           const bonusWordNames = result.chain_solved.map((cs: any) => cs.word.toUpperCase()).join(', ');
-          toast({ title: `Bonus! Also solved ${bonusWordNames}`, description: `+${totalBonusPoints} bonus points!` });
-          setGame(prev => {
-            if (!prev) return prev;
-            return {
-              ...prev,
-              game_participants: prev.game_participants.map(p =>
-                p.user_id === currentUserId ? { ...p, score: p.score + totalBonusPoints } : p
-              )
-            };
-          });
+          toast({ title: `Bonus! Also solved ${bonusWordNames}`, description: `+${chainBonusPoints} bonus points!` });
         }
+      }
+
+      // Green letter points + chain bonus: update score and show toast
+      const greenPts = result.green_letter_points || 0;
+      const totalIncorrectPoints = greenPts + chainBonusPoints;
+      if (totalIncorrectPoints > 0) {
+        setGame(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            game_participants: prev.game_participants.map(p =>
+              p.user_id === currentUserId ? { ...p, score: p.score + totalIncorrectPoints } : p
+            )
+          };
+        });
+      }
+      if (greenPts > 0) {
+        toast({ title: `+${greenPts}pts for correct letters` });
       }
 
       // Append to allGuessHistory
