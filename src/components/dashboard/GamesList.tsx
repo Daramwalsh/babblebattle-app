@@ -323,6 +323,14 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
     else await handleResignGame(game);
   };
 
+  const byRecent = (a: Game, b: Game) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned" || g.status === "declined").sort(byRecent);
+
+  // Report finished games to parent (must be before early returns)
+  useEffect(() => {
+    onFinishedGames?.(finishedGames);
+  }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading games...</div>;
   
   if (games.length === 0) {
@@ -334,17 +342,10 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
     );
   }
 
-  const byRecent = (a: Game, b: Game) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
   const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId).sort(byRecent);
   const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId).sort(byRecent);
   const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending").sort(byRecent);
-  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned" || g.status === "declined").sort(byRecent);
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
-
-  // Report finished games to parent
-  useEffect(() => {
-    onFinishedGames?.(finishedGames);
-  }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
