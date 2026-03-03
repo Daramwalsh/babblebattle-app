@@ -534,7 +534,7 @@ export const WordSearchGrid = ({
                   {wordGuesses.length > 0 && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowHistory(true); }}
-                      className="absolute flex items-center justify-center bg-muted hover:bg-muted/80 rounded-full text-muted-foreground shadow-md transition-colors border-2 border-primary"
+                      className="absolute flex items-center justify-center bg-muted hover:bg-muted/80 rounded-full text-muted-foreground shadow-md transition-colors border-2 border-primary pt-px"
                       style={{
                         width: 22,
                         height: 22,
