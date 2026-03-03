@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 
-interface GameGuess {
+export interface GameGuess {
   guess: string;
   user_id: string;
   created_at: string;
 }
 
-interface Game {
+export interface Game {
   id: string;
   status: string;
   created_at: string;
@@ -59,7 +59,7 @@ const getTimeColor = (hours: number) => {
   return "text-red-500";
 };
 
-const SwipeableGameCard = ({
+export const SwipeableGameCard = ({
   game, userId, canSwipe, onNavigate, onDelete,
 }: {
   game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
@@ -191,7 +191,7 @@ const SwipeableGameCard = ({
   );
 };
 
-export const GamesList = ({ userId }: { userId: string }) => {
+export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinishedGames?: (games: Game[]) => void }) => {
   const navigate = useNavigate();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
@@ -341,6 +341,11 @@ export const GamesList = ({ userId }: { userId: string }) => {
   const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned" || g.status === "declined").sort(byRecent);
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
 
+  // Report finished games to parent
+  useEffect(() => {
+    onFinishedGames?.(finishedGames);
+  }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
       {hasNoGames && (
@@ -386,21 +391,7 @@ export const GamesList = ({ userId }: { userId: string }) => {
         </div>
       )}
 
-      {finishedGames.length > 0 && (
-        <div className="mt-6 rounded-lg border bg-card p-4 space-y-3">
-          <h3 className="font-semibold text-sm text-muted-foreground">Finished Games <span className="font-normal text-xs">(auto-removed after 7 days)</span></h3>
-          {(showAllFinished ? finishedGames : finishedGames.slice(0, 3)).map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
-              onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
-          ))}
-          {finishedGames.length > 3 && (
-            <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={() => setShowAllFinished(prev => !prev)}>
-              <ChevronDown className={`h-4 w-4 mr-1 transition-transform ${showAllFinished ? 'rotate-180' : ''}`} />
-              {showAllFinished ? 'Show less' : `Show ${finishedGames.length - 3} more`}
-            </Button>
-          )}
-        </div>
-      )}
+      {/* Finished games rendered by parent via onFinishedGames callback */}
 
       <AlertDialog open={!!confirmGame} onOpenChange={(open) => !open && setConfirmGame(null)}>
         <AlertDialogContent>
