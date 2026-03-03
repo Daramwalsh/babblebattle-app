@@ -289,6 +289,8 @@ const Game = () => {
   // ─── Sync guard: prevents overlapping syncBoardFromServer calls ───
   const isSyncingRef = useRef(false);
   const pendingSyncRef = useRef<string | null>(null);
+  // ─── Channel ref for broadcast signaling ───
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   const setActiveWordIdSafe = (id: string | null) => {
     activeWordIdRef.current = id;
@@ -505,7 +507,7 @@ const Game = () => {
       }
 
       // Clear stale local typing buffer on turn handoff — server state is authoritative
-      if (reason === 'turn_to_me' || reason === 'subscribed') {
+      if (reason === 'turn_to_me' || reason === 'subscribed' || reason === 'broadcast_turn') {
         setGuesses(new Map());
         guessesRef.current = new Map();
         setLetterFeedback(new Map());
@@ -935,6 +937,13 @@ const Game = () => {
               syncBoardFromServer('turn_to_me');
             }
           })
+        // ─── Broadcast: instant peer-to-peer "turn taken" signal ───
+        .on('broadcast', { event: 'turn_taken' }, (payload) => {
+          console.log('[RT] broadcast turn_taken received', payload);
+          if (payload.payload?.user_id !== userIdRef.current) {
+            syncBoardFromServer('broadcast_turn');
+          }
+        })
         // ─── Channel lifecycle: sync on (re)subscribe, reconnect on errors ───
         .subscribe(async (status, err) => {
           console.log(`[RT] Game channel status: ${status}`, err || '');
@@ -958,6 +967,7 @@ const Game = () => {
         });
 
       currentChannel = channel;
+      channelRef.current = channel;
     };
 
     createChannel();
@@ -969,6 +979,7 @@ const Game = () => {
         intentionalRemoval = true;
         supabase.removeChannel(currentChannel);
       }
+      channelRef.current = null;
     };
   }, [gameId, syncBoardFromServer, updateSolvedCells]);
 
@@ -1300,6 +1311,8 @@ const Game = () => {
           if (opponent) {
             setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
           }
+          // Broadcast instant turn signal to opponent
+          channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
         }
         return;
       }
@@ -1474,6 +1487,8 @@ const Game = () => {
         if (opponent) {
           setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
         }
+        // Broadcast instant turn signal to opponent
+        channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
       }
     } finally {
       setIsSubmitting(false);
