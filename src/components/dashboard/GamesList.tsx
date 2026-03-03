@@ -238,12 +238,14 @@ export const GamesList = ({ userId }: { userId: string }) => {
       return gameId && gameIdsRef.current.includes(gameId);
     };
 
+    let backoff = 3000;
+
     const createChannel = () => {
       if (!isActive) return;
       if (currentChannel) supabase.removeChannel(currentChannel);
 
       const channel = supabase
-        .channel(`games-changes-${Date.now()}`);
+        .channel(`games-dashboard-${userId}`);
       
       // Listen to all games UPDATEs — RLS scopes to games user participates in
       channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "games" }, () => {
@@ -258,11 +260,13 @@ export const GamesList = ({ userId }: { userId: string }) => {
       channel.subscribe((status, err) => {
         console.log(`Dashboard realtime status: ${status}`, err || '');
         if (status === 'SUBSCRIBED') {
+          backoff = 3000;
           fetchGames();
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          console.warn(`Dashboard channel ${status}, reconnecting in 3s...`);
+          console.warn(`Dashboard channel ${status}, reconnecting in ${backoff / 1000}s...`);
           if (isActive) {
-            reconnectTimeout = setTimeout(createChannel, 3000);
+            reconnectTimeout = setTimeout(createChannel, backoff);
+            backoff = Math.min(backoff * 2, 30000);
           }
         }
       });

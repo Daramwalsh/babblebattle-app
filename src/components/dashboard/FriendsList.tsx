@@ -131,17 +131,45 @@ export const FriendsList = ({ userId }: { userId: string }) => {
 
   useEffect(() => {
     fetchFriends();
+    let isActive = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout>;
+    let currentChannel: ReturnType<typeof supabase.channel> | null = null;
+    let backoff = 3000;
 
-    const channel = supabase
-      .channel("friendships-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "friendships" },
-        () => fetchFriends()
-      )
-      .subscribe();
+    const createChannel = () => {
+      if (!isActive) return;
+      if (currentChannel) supabase.removeChannel(currentChannel);
 
-    return () => { supabase.removeChannel(channel); };
+      const channel = supabase
+        .channel(`friendships-${userId}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "friendships" },
+          () => fetchFriends()
+        )
+        .subscribe((status, err) => {
+          if (status === "SUBSCRIBED") {
+            backoff = 3000;
+            fetchFriends();
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            console.warn(`Friendships channel ${status}, reconnecting in ${backoff / 1000}s...`, err || "");
+            if (isActive) {
+              reconnectTimeout = setTimeout(createChannel, backoff);
+              backoff = Math.min(backoff * 2, 30000);
+            }
+          }
+        });
+
+      currentChannel = channel;
+    };
+
+    createChannel();
+
+    return () => {
+      isActive = false;
+      clearTimeout(reconnectTimeout);
+      if (currentChannel) supabase.removeChannel(currentChannel);
+    };
   }, [userId]);
 
   const fetchFriends = async () => {
