@@ -2,6 +2,8 @@ import { useRef, useState, useLayoutEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
+import { History, X } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface GameWord {
   id: string;
@@ -27,6 +29,8 @@ interface WordSearchGridProps {
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   lastPlayedWordId: string | null;
+  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -64,10 +68,18 @@ export const WordSearchGrid = ({
   letterFeedback,
   previousGuesses,
   previousFeedback,
-  lastPlayedWordId
+  lastPlayedWordId,
+  guessHistory,
+  profiles
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const prevActiveWordRef = useRef(activeWordId);
+  if (prevActiveWordRef.current !== activeWordId) {
+    prevActiveWordRef.current = activeWordId;
+    if (showHistory) setShowHistory(false);
+  }
 
   // ─── Pre-computed cell-to-word map for O(1) lookups ───
   const cellToWordMap = useMemo(() => {
@@ -502,23 +514,90 @@ export const WordSearchGrid = ({
             {(() => {
               const activeWord = words.find(w => w.id === activeWordId);
               if (!activeWord) return null;
+              const wordGuesses = guessHistory?.get(activeWord.id) || [];
               return (
-                <div
-                  className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
-                  style={{
-                    width: 22,
-                    height: 22,
-                    top: -11,
-                    left: -11,
-                    zIndex: 21,
-                  }}
-                >
-                  {activeWord.points}
-                </div>
+                <>
+                  {/* Points badge - top left */}
+                  <div
+                    className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
+                    style={{
+                      width: 22,
+                      height: 22,
+                      top: -11,
+                      left: -11,
+                      zIndex: 21,
+                    }}
+                  >
+                    {activeWord.points}
+                  </div>
+                  {/* History badge - bottom right (opposite corner) */}
+                  {wordGuesses.length > 0 && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setShowHistory(true); }}
+                      className="absolute flex items-center justify-center bg-muted hover:bg-muted/80 rounded-full text-muted-foreground shadow-md transition-colors"
+                      style={{
+                        width: 22,
+                        height: 22,
+                        bottom: -11,
+                        right: -11,
+                        zIndex: 21,
+                        pointerEvents: 'auto',
+                      }}
+                    >
+                      <History className="h-3 w-3" />
+                    </button>
+                  )}
+                </>
               );
             })()}
           </div>
         )}
+
+        {/* Guess History Overlay */}
+        {showHistory && activeWordId && (() => {
+          const wordGuesses = guessHistory?.get(activeWordId) || [];
+          if (wordGuesses.length === 0) return null;
+          return (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center" onClick={() => setShowHistory(false)}>
+              <div className="absolute inset-0 bg-black/60" />
+              <div className="relative z-10 bg-card border border-border rounded-xl p-4 w-[85vw] max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-sm font-semibold text-foreground">Guess History</p>
+                  <button onClick={() => setShowHistory(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <ScrollArea className="max-h-[50vh]">
+                  <div className="flex flex-col gap-1.5">
+                    {wordGuesses.map((g, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
+                        <div className="flex gap-0.5">
+                          {g.guess.split('').map((letter, j) => {
+                            const fb = g.feedback[j];
+                            const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
+                            return (
+                              <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-[2px]`}>
+                                {letter.toUpperCase()}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {profiles && (
+                          <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
+                            <span className="text-[8px] font-bold text-muted-foreground">
+                              {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
