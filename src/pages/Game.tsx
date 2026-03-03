@@ -835,6 +835,28 @@ const Game = () => {
                   return next;
                 });
               }
+              // Propagate crossover feedback to keyboard state for realtime updates
+              setPerWordUsedKeys(prev => {
+                const next = new Map(prev);
+                for (const entry of realtimeCf) {
+                  const targetWord = wordsRef.current.find(w => w.id === entry.word_id);
+                  if (!targetWord || targetWord.is_solved) continue;
+                  const letterUpper = entry.letter.toUpperCase();
+                  const existing = next.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+                  const copy = new Map(existing);
+                  const existingFb = copy.get(letterUpper);
+                  const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
+                  if (crossFb === 'correct') {
+                    copy.set(letterUpper, 'correct');
+                  } else if (crossFb === 'present' && existingFb !== 'correct') {
+                    copy.set(letterUpper, 'present');
+                  } else if (crossFb === 'absent' && !existingFb) {
+                    copy.set(letterUpper, 'absent');
+                  }
+                  next.set(entry.word_id, copy);
+                }
+                return next;
+              });
             }
           })
 
@@ -1221,6 +1243,25 @@ const Game = () => {
               return next;
             });
           }
+          // Propagate crossover keyboard state for correct guess path too
+          setPerWordUsedKeys(prev => {
+            const next = new Map(prev);
+            for (const cu of correctCrossoverUpdates) {
+              const letterUpper = cu.letter.toUpperCase();
+              const existing = next.get(cu.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+              const copy = new Map(existing);
+              const existingFb = copy.get(letterUpper);
+              if (cu.feedback === 'correct') {
+                copy.set(letterUpper, 'correct');
+              } else if (cu.feedback === 'present' && existingFb !== 'correct') {
+                copy.set(letterUpper, 'present');
+              } else if (cu.feedback === 'absent' && !existingFb) {
+                copy.set(letterUpper, 'absent');
+              }
+              next.set(cu.word_id, copy);
+            }
+            return next;
+          });
         }
 
         setActiveWordIdSafe(null);
@@ -1266,11 +1307,32 @@ const Game = () => {
 
         for (const cu of crossoverUpdates) {
           displayUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
+          // Include ALL feedback types (correct, present, absent) for crossover propagation
+          letterUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter, feedback: cu.feedback });
           if (cu.feedback === 'correct') {
-            letterUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter, feedback: 'correct' });
             correctUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
           }
         }
+
+        // Propagate crossover feedback to keyboard state for crossing words
+        setPerWordUsedKeys(prev => {
+          const next = new Map(prev);
+          for (const cu of crossoverUpdates) {
+            const letterUpper = cu.letter.toUpperCase();
+            const existing = next.get(cu.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+            const copy = new Map(existing);
+            const existingFb = copy.get(letterUpper);
+            if (cu.feedback === 'correct') {
+              copy.set(letterUpper, 'correct');
+            } else if (cu.feedback === 'present' && existingFb !== 'correct') {
+              copy.set(letterUpper, 'present');
+            } else if (cu.feedback === 'absent' && !existingFb) {
+              copy.set(letterUpper, 'absent');
+            }
+            next.set(cu.word_id, copy);
+          }
+          return next;
+        });
 
         setPreviousGuesses(prev => {
           const next = new Map(prev);
