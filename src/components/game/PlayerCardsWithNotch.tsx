@@ -124,9 +124,7 @@ const PlayerCardsWithNotch = ({
           const isTurn = currentTurnUserId === p.user_id;
           return (
             <div
-              className={`flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer ${
-                isTurn ? "" : "bg-card"
-              }`}
+              className="flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
             >
               <div className="flex items-center gap-1.5 sm:gap-3 h-full">
@@ -157,9 +155,7 @@ const PlayerCardsWithNotch = ({
           const isTurn = currentTurnUserId === p.user_id;
           return (
             <div
-              className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer ${
-                isTurn ? "" : "bg-card"
-              }`}
+              className="flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
             >
               <div className="flex items-center gap-1.5 sm:gap-3 h-full flex-row-reverse">
@@ -185,20 +181,31 @@ const PlayerCardsWithNotch = ({
         })()}
       </div>
 
-      {/* SVG filled background + border with avatar wrap */}
-      {turnIdx >= 0 && w > 0 && h > 0 && (
+      {/* SVG shaped backgrounds for both cards */}
+      {w > 0 && h > 0 && (
         <svg
           className="absolute inset-0 w-full h-full z-10 pointer-events-none"
           viewBox={`0 0 ${w} ${h}`}
           style={{ overflow: "visible" }}
         >
-          <path
-            d={buildPath(turnIdx === 0)}
-            fill="hsl(var(--muted) / 0.5)"
-            stroke="hsl(340, 82%, 52%)"
-            strokeWidth="3"
-            vectorEffect="non-scaling-stroke"
-          />
+          {/* Non-active card: shaped fill, no border */}
+          {turnIdx >= 0 && (
+            <path
+              d={buildPath(turnIdx !== 0)}
+              fill="hsl(var(--card))"
+              stroke="none"
+            />
+          )}
+          {/* Active turn card: shaped fill + border */}
+          {turnIdx >= 0 && (
+            <path
+              d={buildPath(turnIdx === 0)}
+              fill="hsl(var(--muted) / 0.5)"
+              stroke="hsl(340, 82%, 52%)"
+              strokeWidth="3"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
       )}
 
