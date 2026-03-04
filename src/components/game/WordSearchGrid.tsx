@@ -261,20 +261,26 @@ export const WordSearchGrid = ({
         const prevFeedbackMap = previousFeedback.get(activeWord.id);
         if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
           let activeFb = prevFeedbackMap?.get(cellIndex);
-          // Server feedback is authoritative — check crossover for purple/orange
-          if (activeFb === 'present') {
+          // Server feedback is authoritative — check crossover for purple
+          // Purple = 'present' in exactly one direction at a crossover tile
+          if (activeFb === 'present' || activeFb === 'absent') {
             const crossingEntries = cellEntries.filter(e => !e.word.is_solved && e.word.id !== activeWordId);
             if (crossingEntries.length > 0) {
               let crossHasPresent = false;
+              let crossHasCorrect = false;
               for (const { word: crossWord, cellIndex: crossIdx } of crossingEntries) {
                 const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
-                if (crossFb === 'present' || crossFb === 'correct') {
-                  crossHasPresent = true;
-                  break;
-                }
+                if (crossFb === 'correct') { crossHasCorrect = true; break; }
+                if (crossFb === 'present') crossHasPresent = true;
               }
-              if (!crossHasPresent) {
-                activeFb = 'both-present' as any;
+              if (!crossHasCorrect) {
+                if (activeFb === 'present' && !crossHasPresent) {
+                  // Present in active word only → purple
+                  activeFb = 'both-present' as any;
+                } else if (activeFb === 'absent' && crossHasPresent) {
+                  // Present in crossing word only → purple
+                  activeFb = 'both-present' as any;
+                }
               }
             }
           }
