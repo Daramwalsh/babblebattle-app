@@ -190,7 +190,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 onKeyDown={handleKeyDown}
                 placeholder="Type a message..."
                 maxLength={500}
-                className="flex-1 bg-secondary text-foreground text-sm rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground"
+                className="flex-1 bg-secondary text-foreground text-base rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground"
               />
               <Button
                 size="icon"
