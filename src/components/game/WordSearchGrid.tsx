@@ -6,6 +6,7 @@ import { History, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { ScoreAnimData } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
+import WordScoreAnimation from "./WordScoreAnimation";
 
 interface GameWord {
   id: string;
@@ -34,6 +35,7 @@ interface WordSearchGridProps {
   guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   scoreAnims?: ScoreAnimData[];
+  wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -74,7 +76,8 @@ export const WordSearchGrid = ({
   lastPlayedWordId,
   guessHistory,
   profiles,
-  scoreAnims
+  scoreAnims,
+  wordScoreAnim
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -132,6 +135,16 @@ export const WordSearchGrid = ({
     }
     return map;
   }, [scoreAnims]);
+
+  // Pre-compute word score animation center cell
+  const wordScoreAnimCell = useMemo(() => {
+    if (!wordScoreAnim) return null;
+    const word = words.find(w => w.id === wordScoreAnim.wordId);
+    if (!word) return null;
+    const cells = getCellsForWord(word.start_row, word.start_col, getWordLen(word), word.direction);
+    const midIdx = Math.floor(cells.length / 2);
+    return `${cells[midIdx].row}-${cells[midIdx].col}`;
+  }, [wordScoreAnim, words]);
 
   const activeWordBounds = useMemo(() => {
     if (!activeWordId) return null;
@@ -459,7 +472,7 @@ export const WordSearchGrid = ({
                   boardBgColor,
                   isWordCell && !isSolved && "hover:brightness-95 cursor-pointer",
                   (!isWordCell || isSolved) && "cursor-default",
-                  scoreAnim && "overflow-visible"
+                  (scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
                 )}
                 onClick={() => {
                   if (!isWordCell) return;
@@ -526,6 +539,14 @@ export const WordSearchGrid = ({
                     basePoints={scoreAnim.basePoints}
                     multiplier={scoreAnim.multiplier}
                     startDelay={scoreAnim.startDelay}
+                  />
+                )}
+
+                {/* Word solve score animation - rendered on the center cell */}
+                {wordScoreAnim && wordScoreAnimCell === cellKey && (
+                  <WordScoreAnimation
+                    points={wordScoreAnim.points}
+                    delay={wordScoreAnim.delay}
                   />
                 )}
               </button>

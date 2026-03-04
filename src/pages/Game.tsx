@@ -274,6 +274,7 @@ const Game = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastPlayedWordId, setLastPlayedWordId] = useState<string | null>(null);
   const [scoreAnims, setScoreAnims] = useState<ScoreAnimData[]>([]);
+  const [wordScoreAnim, setWordScoreAnim] = useState<{ wordId: string; points: number; delay: number } | null>(null);
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
@@ -1239,6 +1240,12 @@ const Game = () => {
 
         toast({ title: `You got ${guessWord} for ${totalPoints}pts` });
 
+        // Trigger tile-pop and word score animation on the solved word
+        setLastPlayedWordId(currentActiveId);
+        setWordScoreAnim({ wordId: currentActiveId, points: totalPoints + totalBonusPoints, delay: 0.6 });
+        // Auto-clear word score animation
+        setTimeout(() => setWordScoreAnim(null), 3500);
+
         // Clean up state for all solved words
         setGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); guessesRef.current = next; return next; });
         setPreviousGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousGuessesRef.current = next; return next; });
@@ -1691,6 +1698,7 @@ const Game = () => {
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
               scoreAnims={scoreAnims}
+              wordScoreAnim={wordScoreAnim}
             />
           </div>
         </div>
