@@ -1627,7 +1627,7 @@ const Game = () => {
                       if (feedbackType === 'correct') bgColor = 'bg-green-600';
                       else if (feedbackType === 'present') bgColor = 'bg-yellow-600';
                       return (
-                        <div key={index} className={`${bgColor} text-white font-bold text-xs sm:text-sm w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded`}>
+                        <div key={index} className={`${bgColor} text-white font-semibold text-xs sm:text-sm w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded`} style={{ fontFamily: "'Lexend Deca', sans-serif" }}>
                           {letter}
                         </div>
                       );
