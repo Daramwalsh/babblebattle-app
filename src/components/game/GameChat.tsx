@@ -123,6 +123,8 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       console.error("Error sending message:", error);
     } finally {
       setSending(false);
+      // Re-focus input to keep mobile keyboard open after sending
+      inputRef.current?.focus();
     }
   };
 
