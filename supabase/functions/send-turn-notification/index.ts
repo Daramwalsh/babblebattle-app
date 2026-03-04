@@ -399,6 +399,18 @@ Deno.serve(async (req) => {
         url: `/game/${gameId}`,
         tag: `game-outcome-${gameId}`,
       });
+    } else if (type === "chat_message") {
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      const messagePreview = body.message_preview || "";
+      notificationPayload = JSON.stringify({
+        title: `${actorName}`,
+        body: messagePreview,
+        icon: "/pwa-192x192.png",
+        url: `/game/${gameId}`,
+        tag: `chat-${gameId}`,
+      });
     } else {
       // Turn change (original behavior)
       const { game_id, next_player_id, previous_player_id } = body;
