@@ -59,8 +59,8 @@ interface DerivedGuessState {
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
   confirmedCorrect: Map<string, Map<number, string>>;
-  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string } | null;
-  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string } | null;
+  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
+  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
 }
 
 function deriveGuessState(
@@ -272,7 +272,54 @@ const Game = () => {
   const [previousGuesses, setPreviousGuesses] = useState<Map<string, string>>(new Map());
   const [previousFeedback, setPreviousFeedback] = useState<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(new Map());
   const [perWordUsedKeys, setPerWordUsedKeys] = useState<Map<string, Map<string, 'correct' | 'present' | 'absent'>>>(new Map());
-  const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent'>; playerName?: string } | null>(null);
+  const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent' | 'purple'>; playerName?: string } | null>(null);
+
+  // Helper: enrich banner feedback with purple for letters 'present' in only one direction at crossover tiles
+  const enrichBannerFeedbackWithPurple = useCallback((
+    fbMap: Map<number, 'correct' | 'present' | 'absent'>,
+    wordId: string,
+    crossoverFb: Array<{ word_id: string; index: number; letter: string; feedback: string }> | null | undefined,
+    currentWords: typeof words,
+  ): Map<number, 'correct' | 'present' | 'absent' | 'purple'> => {
+    const enriched = new Map<number, 'correct' | 'present' | 'absent' | 'purple'>(fbMap);
+    const wordObj = currentWords.find(w => w.id === wordId);
+    if (!wordObj) return enriched;
+    const wLen = wordOrLen(wordObj);
+    const activeCells = getCellsForWord(wordObj.start_row, wordObj.start_col, wLen, wordObj.direction);
+
+    fbMap.forEach((fb, idx) => {
+      if (fb !== 'present') return;
+      const cell = activeCells[idx];
+      if (!cell) return;
+      const cellKey = `${cell.row}-${cell.col}`;
+
+      // Check if this position has a crossing unsolved word
+      let hasUnsolvedCross = false;
+      let crossHasPresent = false;
+      for (const otherWord of currentWords) {
+        if (otherWord.id === wordId || otherWord.is_solved) continue;
+        const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
+        const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+        if (otherIdx !== -1) {
+          hasUnsolvedCross = true;
+          // Check crossover_feedback for this crossing word at this position
+          if (crossoverFb) {
+            for (const cf of crossoverFb) {
+              if (cf.word_id === otherWord.id && cf.index === otherIdx && cf.feedback === 'present') {
+                crossHasPresent = true;
+                break;
+              }
+            }
+          }
+          break;
+        }
+      }
+      if (hasUnsolvedCross && !crossHasPresent) {
+        enriched.set(idx, 'purple');
+      }
+    });
+    return enriched;
+  }, [words]);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
   const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
@@ -506,14 +553,16 @@ const Game = () => {
         const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
         const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
         fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+        const crossoverFb = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+        const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, crossoverFb, finalWords);
         const isOwn = g.user_id === userIdRef.current;
         const participants = participantsRes.data || gameRef.current?.game_participants || [];
         const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
         if (g.is_correct) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
-          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName });
+          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName });
         } else {
-          setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
+          setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
         setLastPlayedWordId(bannerGuess.word_id);
       }
       }
@@ -640,14 +689,16 @@ const Game = () => {
           const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
           const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
           fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+          const crossoverFb = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+          const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, crossoverFb, finalWords);
           const isOwn = g.user_id === user.id;
           const participants = data.game_participants || [];
           const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
           if (g.is_correct) {
             const wordObj = finalWords.find(w => w.id === g.word_id);
-            setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName });
+            setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName });
           } else {
-            setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName });
+            setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
           }
           setLastPlayedWordId(bannerGuess.word_id);
         }
@@ -698,10 +749,12 @@ const Game = () => {
               const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
               const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
               fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+              const realtimeCfBanner = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+              const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, realtimeCfBanner, wordsRef.current);
               const opponentName = gameRef.current?.game_participants.find(p => p.user_id === g.user_id)?.profiles.display_name || 'Opponent';
               if (g.is_correct) {
                 const wordObj = wordsRef.current.find(w => w.id === g.word_id);
-                setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+                setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName: opponentName });
 
                 // ─── Gazumped detection: did current user have >50% of this word's letters correct? ───
                 const wordLen = wordObj ? getWordLen(wordObj) : g.guess.length;
@@ -729,7 +782,7 @@ const Game = () => {
                   setTimeout(() => setShowGazumped(true), 1200);
                 }
               } else {
-                setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
+                setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName: opponentName });
               }
             }
 
@@ -1278,12 +1331,13 @@ const Game = () => {
           };
         });
 
+        const enrichedCorrectFb = enrichBannerFeedbackWithPurple(feedback, currentActiveId, result.crossover_updates || [], wordsRef.current);
         if (totalBonusPoints > 0) {
           const bonusWordNames = result.chain_solved.map((cs: any) => cs.word.toUpperCase()).join(', ');
-          setLastGuess({ word: guessWord, points: totalPoints + totalBonusPoints, feedback });
+          setLastGuess({ word: guessWord, points: totalPoints + totalBonusPoints, feedback: enrichedCorrectFb });
           toast({ title: `Bonus! Also solved ${bonusWordNames}`, description: `+${totalBonusPoints} bonus points!` });
         } else {
-          setLastGuess({ word: guessWord, points: totalPoints, feedback });
+          setLastGuess({ word: guessWord, points: totalPoints, feedback: enrichedCorrectFb });
         }
 
         toast({ title: `You got ${guessWord} for ${totalPoints}pts` });
@@ -1574,7 +1628,8 @@ const Game = () => {
         return next;
       });
 
-      setLastGuess({ word: guessWord, feedback });
+      const enrichedIncorrectFb = enrichBannerFeedbackWithPurple(feedback, currentActiveId, result.crossover_updates || [], wordsRef.current);
+      setLastGuess({ word: guessWord, feedback: enrichedIncorrectFb });
       setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
       setActiveWordIdSafe(null);
 
@@ -1672,6 +1727,7 @@ const Game = () => {
                       let bgColor = 'bg-gray-600';
                       if (feedbackType === 'correct') bgColor = 'bg-green-600';
                       else if (feedbackType === 'present') bgColor = 'bg-yellow-600';
+                      else if (feedbackType === 'purple') bgColor = 'bg-purple-500';
                       return (
                         <div key={index} className={`${bgColor} text-white font-bold text-xs sm:text-sm w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center rounded`}>
                           {letter}
