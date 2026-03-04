@@ -722,8 +722,10 @@ const Game = () => {
                   }
                 }
                 console.log('[Gazumped check]', { wordId: g.word_id, wordLen, myCorrectPositions: myCorrectPositions.size, threshold: wordLen / 2 });
-                if (myCorrectPositions.size > wordLen / 2) {
-                  // Show gazumped overlay immediately — delay only briefly for the word-solve animation
+                // Skip gazumped if this solve ends the game (all words will be solved)
+                const remainingUnsolved = wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
+                const isGameEnding = remainingUnsolved.length === 0;
+                if (myCorrectPositions.size > wordLen / 2 && !isGameEnding) {
                   setTimeout(() => setShowGazumped(true), 1200);
                 }
               } else {
