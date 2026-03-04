@@ -231,6 +231,8 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               />
               <Button
                 size="icon"
+                onMouseDown={(e) => e.preventDefault()}
+                onTouchStart={(e) => e.preventDefault()}
                 onClick={handleSend}
                 disabled={!newMessage.trim() || sending}
                 className="rounded-full h-9 w-9 flex-shrink-0"
