@@ -1655,14 +1655,53 @@ const Game = () => {
           {/* Player Cards */}
           {isMultiplayer && sortedParticipants.length > 1 ? (
             <div className="relative">
-              {/* Two cards side by side */}
-              <div className="flex items-stretch gap-0">
+              {/* Single container with border that curves around the center notch */}
+              <div className="relative flex items-stretch">
+                {/* Unified border overlay using SVG for the curved notch */}
+                {(() => {
+                  const turnIdx = sortedParticipants.findIndex(
+                    p => game?.current_turn_user_id === p.user_id
+                  );
+                  // notch dimensions: 44px diameter circle (r=22), centered
+                  // border radius 8px on outer corners
+                  const r = 22; // circle radius
+                  const pad = 6; // gap between circle and card edge
+                  const R = r + pad; // total cutout radius
+                  const br = 8; // border radius of cards
+
+                  if (turnIdx === 0) {
+                    // Left card active: border wraps left card + curves around center notch
+                    return (
+                      <svg className="absolute inset-0 w-full h-full z-20 pointer-events-none" preserveAspectRatio="none">
+                        <path
+                          d={`
+                            M ${br} 0
+                            L calc(50% - ${R}px) 0
+                            A ${R} ${R} 0 0 0 calc(50% - ${R}px) 100%
+                            L ${br} 100%
+                            A ${br} ${br} 0 0 1 0 calc(100% - ${br}px)
+                            L 0 ${br}
+                            A ${br} ${br} 0 0 1 ${br} 0
+                            Z
+                          `}
+                          fill="none"
+                          stroke="hsl(340, 82%, 52%)"
+                          strokeWidth="2"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      </svg>
+                    );
+                  }
+                  return null;
+                })()}
+
+                {/* Left card */}
                 {(() => {
                   const p = sortedParticipants[0];
-                  const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
+                  const isTurn = game?.current_turn_user_id === p.user_id;
                   return (
                     <div
-                      className={`flex-1 min-w-0 rounded-lg rounded-r-none p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-r-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
+                      className={`flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer ${isTurn ? "bg-muted/50" : "bg-card"}`}
                       onClick={() => navigate(`/profile/${p.user_id}`)}
                     >
                       <div className="flex items-center gap-1.5 sm:gap-3 h-full">
@@ -1681,12 +1720,14 @@ const Game = () => {
                     </div>
                   );
                 })()}
+
+                {/* Right card */}
                 {(() => {
                   const p = sortedParticipants[1];
-                  const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
+                  const isTurn = game?.current_turn_user_id === p.user_id;
                   return (
                     <div
-                      className={`flex-1 min-w-0 rounded-lg rounded-l-none p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-l-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
+                      className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer ${isTurn ? "bg-muted/50" : "bg-card"}`}
                       onClick={() => navigate(`/profile/${p.user_id}`)}
                     >
                       <div className="flex items-center gap-1.5 sm:gap-3 h-full">
@@ -1706,11 +1747,63 @@ const Game = () => {
                   );
                 })()}
               </div>
-              {/* Chat button centered, overlapping with bg-colored ring for cutout effect */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+
+              {/* Active turn border with curved notch */}
+              {(() => {
+                const turnIdx = sortedParticipants.findIndex(
+                  p => game?.current_turn_user_id === p.user_id
+                );
+                if (turnIdx < 0) return null;
+                const isLeft = turnIdx === 0;
+                // Notch circle: 22px radius cutout
+                const notchR = 22;
+                return (
+                  <>
+                    {/* Main border with circular mask cutout */}
+                    <div
+                      className="absolute inset-0 z-20 pointer-events-none"
+                      style={{
+                        WebkitMask: `radial-gradient(circle ${notchR}px at 50% 50%, transparent 99%, black 100%)`,
+                        mask: `radial-gradient(circle ${notchR}px at 50% 50%, transparent 99%, black 100%)`,
+                      }}
+                    >
+                      <div
+                        className={`absolute top-0 bottom-0 border-2 border-primary ${isLeft ? "left-0 right-1/2 rounded-l-lg border-r-0" : "left-1/2 right-0 rounded-r-lg border-l-0"}`}
+                      />
+                    </div>
+                    {/* Curved arc around the notch on the active side */}
+                    <div className="absolute inset-0 z-20 pointer-events-none overflow-visible">
+                      <svg
+                        className="absolute"
+                        style={{
+                          width: `${notchR * 2 + 4}px`,
+                          height: `${notchR * 2 + 4}px`,
+                          left: `calc(50% - ${notchR + 2}px)`,
+                          top: `calc(50% - ${notchR + 2}px)`,
+                        }}
+                        viewBox={`0 0 ${notchR * 2 + 4} ${notchR * 2 + 4}`}
+                        overflow="visible"
+                      >
+                        {/* Draw a half-circle arc on the active card's side */}
+                        <path
+                          d={isLeft
+                            ? `M ${notchR + 2} 0 A ${notchR} ${notchR} 0 0 1 ${notchR + 2} ${notchR * 2 + 4}`
+                            : `M ${notchR + 2} ${notchR * 2 + 4} A ${notchR} ${notchR} 0 0 1 ${notchR + 2} 0`
+                          }
+                          fill="none"
+                          stroke="hsl(340, 82%, 52%)"
+                          strokeWidth="2"
+                        />
+                      </svg>
+                    </div>
+                  </>
+                );
+              })()}
+
+              {/* Chat button centered with bg ring for visual cutout */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
                 <div className="relative flex items-center justify-center">
-                  {/* Outer ring in header bg color to create the "indent" */}
-                  <div className="absolute inset-0 -m-1.5 rounded-full bg-background" style={{ width: 'calc(100% + 12px)', height: 'calc(100% + 12px)', top: '-6px', left: '-6px' }} />
+                  <div className="absolute rounded-full bg-background" style={{ width: '44px', height: '44px', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }} />
                   <div className="relative">
                     <GameChat
                       gameId={gameId!}
