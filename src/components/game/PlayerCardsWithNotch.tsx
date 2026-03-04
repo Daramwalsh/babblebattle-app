@@ -170,7 +170,10 @@ const PlayerCardsWithNotch = ({
       )}
 
       {/* Chat button centered with bg ring for visual cutout */}
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
+      <div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="relative flex items-center justify-center">
           <div
             className="absolute rounded-full bg-background"
