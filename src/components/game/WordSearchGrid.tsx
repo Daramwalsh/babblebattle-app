@@ -607,16 +607,21 @@ export const WordSearchGrid = ({
           const wordGuesses = guessHistory?.get(activeWordId) || [];
           if (wordGuesses.length === 0) return null;
           return (
-            <div className="fixed inset-0 z-[60] flex items-center justify-center" onClick={() => setShowHistory(false)}>
+            <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" onClick={() => setShowHistory(false)}>
               <div className="absolute inset-0 bg-black/60" />
-              <div className="relative z-10 bg-card border border-border rounded-xl p-4 w-[85vw] max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-                <div className="flex items-center justify-between mb-3">
-                  <p className="text-sm font-semibold text-foreground">Guess History</p>
+              <div className="relative z-10 w-full max-w-md mx-2 mb-2 sm:mb-0 bg-card border border-border rounded-2xl shadow-2xl flex flex-col max-h-[70vh] animate-scale-in overflow-hidden" onClick={e => e.stopPropagation()}>
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <History className="h-4 w-4 text-primary" />
+                    Guess History
+                  </h3>
                   <button onClick={() => setShowHistory(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
-                <ScrollArea className="max-h-[50vh]">
+                {/* Content */}
+                <ScrollArea className="flex-1 px-3 py-3 max-h-[50vh]">
                   <div className="flex flex-col gap-1.5 items-center">
                     {wordGuesses.map((g, i) => (
                       <div key={i} className="flex items-center gap-2">
