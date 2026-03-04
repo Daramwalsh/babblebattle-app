@@ -6,6 +6,8 @@ import { Loader2, Home } from "lucide-react";
 import GameMenu from "@/components/game/GameMenu";
 import GameOverOverlay from "@/components/game/GameOverOverlay";
 import GameChat from "@/components/game/GameChat";
+import GazumpedOverlay from "@/components/game/GazumpedOverlay";
+import EmojiRain from "@/components/game/EmojiRain";
 import PlayerCardsWithNotch from "@/components/game/PlayerCardsWithNotch";
 import { useToast } from "@/hooks/use-toast";
 import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
@@ -278,6 +280,8 @@ const Game = () => {
   const [lastPlayedWordId, setLastPlayedWordId] = useState<string | null>(null);
   const [scoreAnims, setScoreAnims] = useState<ScoreAnimData[]>([]);
   const [wordScoreAnim, setWordScoreAnim] = useState<{ wordId: string; points: number; delay: number } | null>(null);
+  const [showGazumped, setShowGazumped] = useState(false);
+  const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
 
   const wordsRef = useRef<GameWord[]>(words);
   const guessesRef = useRef<Map<string, string>>(guesses);
@@ -695,6 +699,15 @@ const Game = () => {
               if (g.is_correct) {
                 const wordObj = wordsRef.current.find(w => w.id === g.word_id);
                 setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: fbMap, playerName: opponentName });
+
+                // ─── Gazumped detection: did current user have >50% of this word's letters correct? ───
+                const wordLen = wordObj ? getWordLen(wordObj) : g.guess.length;
+                const myCorrect = confirmedCorrectRef.current.get(g.word_id);
+                const myCorrectCount = myCorrect ? myCorrect.size : 0;
+                if (myCorrectCount > wordLen / 2) {
+                  // Show gazumped overlay after animation completes (~3.5s)
+                  setTimeout(() => setShowGazumped(true), 3500);
+                }
               } else {
                 setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
               }
@@ -948,6 +961,13 @@ const Game = () => {
           console.log('[RT] broadcast turn_taken received', payload);
           if (payload.payload?.user_id !== userIdRef.current) {
             syncBoardFromServer('broadcast_turn');
+          }
+        })
+        // ─── Broadcast: emoji reaction from opponent ───
+        .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
+          console.log('[RT] emoji_reaction received', payload);
+          if (payload.payload?.user_id !== userIdRef.current) {
+            setEmojiRainEmoji(payload.payload?.emoji || '😡');
           }
         })
         // ─── Channel lifecycle: sync on (re)subscribe, reconnect on errors ───
@@ -1728,7 +1748,17 @@ const Game = () => {
               opponentId={game.game_participants.find(p => p.user_id !== userId)?.user_id}
             />
           )}
+          <GazumpedOverlay
+            visible={showGazumped}
+            onReaction={(emoji) => {
+              channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
+              setShowGazumped(false);
+            }}
+            onDismiss={() => setShowGazumped(false)}
+          />
         </div>
+
+        <EmojiRain emoji={emojiRainEmoji} onComplete={() => setEmojiRainEmoji(null)} />
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
