@@ -518,7 +518,10 @@ export const WordSearchGrid = ({
                       animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                     } : undefined}
                   >
-                    <span className="text-[10px] xs:text-sm sm:text-xl md:text-2xl font-bold drop-shadow-sm">
+                    <span
+                      className="text-[11px] xs:text-base sm:text-xl md:text-2xl font-bold drop-shadow-sm leading-none"
+                      style={{ fontFamily: "'News Cycle', sans-serif" }}
+                    >
                       {letter}
                     </span>
                     {/* Premium label on tile */}
