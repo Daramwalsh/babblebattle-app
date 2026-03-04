@@ -88,49 +88,29 @@ const PlayerCardsWithNotch = ({
     const ax = avatar.cx;
     const ay = avatar.cy;
 
+    const ry = h / 2; // vertical radius spans full height for smooth connection
+
     if (isLeft) {
-      // Left card: border goes top→notch→bottom, then wraps left semicircle of avatar
       return [
-        // Start above avatar on top edge
         `M ${ax} 0`,
-        // Top edge to notch center
         `L ${midX} 0`,
-        // Down to notch
         `L ${midX} ${midY - nr}`,
-        // Notch arc (curves right/inward)
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY + nr}`,
-        // Down to bottom
         `L ${midX} ${h}`,
-        // Bottom edge back to below avatar
         `L ${ax} ${h}`,
-        // Down to bottom of avatar circle
-        `L ${ax} ${ay + R}`,
-        // Semicircle around LEFT half of avatar (counter-clockwise, going left)
-        `A ${R} ${R} 0 0 0 ${ax} ${ay - R}`,
-        // Up to top edge
-        `L ${ax} 0`,
+        // Elliptical arc from bottom to top, bulging left around avatar
+        `A ${R} ${ry} 0 0 0 ${ax} 0`,
         `Z`,
       ].join(" ");
     } else {
-      // Right card: border goes top→wrap avatar→bottom→notch
       return [
-        // Start at notch center top
         `M ${midX} 0`,
-        // Top edge to above avatar
         `L ${ax} 0`,
-        // Down to top of avatar circle
-        `L ${ax} ${ay - R}`,
-        // Semicircle around RIGHT half of avatar (clockwise, going right)
-        `A ${R} ${R} 0 0 1 ${ax} ${ay + R}`,
-        // Down to bottom edge
-        `L ${ax} ${h}`,
-        // Bottom edge to notch center
+        // Elliptical arc from top to bottom, bulging right around avatar
+        `A ${R} ${ry} 0 0 1 ${ax} ${h}`,
         `L ${midX} ${h}`,
-        // Up to notch
         `L ${midX} ${midY + nr}`,
-        // Notch arc (curves left/inward)
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY - nr}`,
-        // Up to top
         `L ${midX} 0`,
         `Z`,
       ].join(" ");
