@@ -714,10 +714,17 @@ const Game = () => {
                     if (fb === 'correct') myCorrectPositions.add(idx);
                   });
                 }
+                // Also count confirmed correct positions from crossover feedback
+                const myConfirmed = confirmedCorrectRef.current.get(g.word_id);
+                if (myConfirmed) {
+                  for (const [pos] of myConfirmed) {
+                    myCorrectPositions.add(pos);
+                  }
+                }
                 console.log('[Gazumped check]', { wordId: g.word_id, wordLen, myCorrectPositions: myCorrectPositions.size, threshold: wordLen / 2 });
                 if (myCorrectPositions.size > wordLen / 2) {
-                  // Show gazumped overlay after animation completes (~3.5s)
-                  setTimeout(() => setShowGazumped(true), 3500);
+                  // Show gazumped overlay immediately — delay only briefly for the word-solve animation
+                  setTimeout(() => setShowGazumped(true), 1200);
                 }
               } else {
                 setLastGuess({ word: g.guess.toUpperCase(), feedback: fbMap, playerName: opponentName });
