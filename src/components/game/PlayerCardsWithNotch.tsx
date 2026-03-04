@@ -96,7 +96,7 @@ const PlayerCardsWithNotch = ({
         `L ${midX} ${h}`,
         `L ${ax} ${h}`,
         // True semicircle from bottom to top, bulging left
-        `A ${arcR} ${arcR} 0 0 0 ${ax} 0`,
+        `A ${arcR} ${arcR} 0 0 1 ${ax} 0`,
         `Z`,
       ].join(" ");
     } else {
