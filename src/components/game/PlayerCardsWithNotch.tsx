@@ -134,7 +134,7 @@ const PlayerCardsWithNotch = ({
               className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer ${isTurn ? "bg-muted/50" : "bg-card"}`}
               onClick={() => onProfileClick(p.user_id)}
             >
-              <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+              <div className="flex items-center gap-1.5 sm:gap-3 h-full flex-row-reverse">
                 <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
                   {p.profiles.avatar_url ? (
                     <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
@@ -142,7 +142,7 @@ const PlayerCardsWithNotch = ({
                     <span className="text-sm sm:text-lg font-bold text-muted-foreground">{p.profiles.display_name.charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 text-right">
                   <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
                   <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
                 </div>
