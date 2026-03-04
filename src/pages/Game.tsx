@@ -289,6 +289,7 @@ const Game = () => {
   const previousGuessesRef = useRef<Map<string, string>>(previousGuesses);
   const previousFeedbackRef = useRef<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(previousFeedback);
   const confirmedCorrectRef = useRef<Map<string, Map<number, string>>>(confirmedCorrect);
+  const allGuessHistoryRef = useRef<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(allGuessHistory);
   const userIdRef = useRef<string>(userId);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
   const dictionaryRef = useRef<Set<string>>(dictionary);
@@ -489,6 +490,7 @@ const Game = () => {
       const derived = deriveGuessState(savedGuesses, finalWords, userIdRef.current);
 
       setAllGuessHistory(derived.allGuessHistory);
+      allGuessHistoryRef.current = derived.allGuessHistory;
       setPreviousGuesses(derived.previousGuesses);
       previousGuessesRef.current = derived.previousGuesses;
       setPreviousFeedback(derived.previousFeedback);
@@ -622,6 +624,7 @@ const Game = () => {
       if (savedGuesses && savedGuesses.length > 0) {
         const derived = deriveGuessState(savedGuesses, finalWords, user.id);
         setAllGuessHistory(derived.allGuessHistory);
+        allGuessHistoryRef.current = derived.allGuessHistory;
         setPreviousGuesses(derived.previousGuesses);
         previousGuessesRef.current = derived.previousGuesses;
         setPreviousFeedback(derived.previousFeedback);
@@ -681,13 +684,13 @@ const Game = () => {
 
             // Append to history (only for opponent; local guesses added in handleEnter)
             if (g.user_id !== userIdRef.current) {
-              setAllGuessHistory(prev => {
-                const next = new Map(prev);
-                const arr = [...(next.get(g.word_id) || [])];
-                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-                next.set(g.word_id, arr);
-                return next;
-              });
+              // Eagerly update ref so gazumped check below sees it
+              const updatedHistory = new Map(allGuessHistoryRef.current);
+              const arr = [...(updatedHistory.get(g.word_id) || [])];
+              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+              updatedHistory.set(g.word_id, arr);
+              allGuessHistoryRef.current = updatedHistory;
+              setAllGuessHistory(updatedHistory);
             }
 
             // Update lastGuess banner for opponent
@@ -702,9 +705,17 @@ const Game = () => {
 
                 // ─── Gazumped detection: did current user have >50% of this word's letters correct? ───
                 const wordLen = wordObj ? getWordLen(wordObj) : g.guess.length;
-                const myCorrect = confirmedCorrectRef.current.get(g.word_id);
-                const myCorrectCount = myCorrect ? myCorrect.size : 0;
-                if (myCorrectCount > wordLen / 2) {
+                // Count unique correct positions from ONLY the current user's guesses for this word
+                const myHistory = allGuessHistoryRef.current.get(g.word_id) || [];
+                const myCorrectPositions = new Set<number>();
+                for (const entry of myHistory) {
+                  if (entry.userId !== userIdRef.current) continue;
+                  entry.feedback.forEach((fb, idx) => {
+                    if (fb === 'correct') myCorrectPositions.add(idx);
+                  });
+                }
+                console.log('[Gazumped check]', { wordId: g.word_id, wordLen, myCorrectPositions: myCorrectPositions.size, threshold: wordLen / 2 });
+                if (myCorrectPositions.size > wordLen / 2) {
                   // Show gazumped overlay after animation completes (~3.5s)
                   setTimeout(() => setShowGazumped(true), 3500);
                 }
@@ -1545,6 +1556,7 @@ const Game = () => {
         const arr = [...(next.get(currentActiveId) || [])];
         arr.push({ guess: guessWord, feedback: fbArray as string[], userId: currentUserId });
         next.set(currentActiveId, arr);
+        allGuessHistoryRef.current = next;
         return next;
       });
 
