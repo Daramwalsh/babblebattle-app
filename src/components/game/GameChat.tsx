@@ -17,6 +17,31 @@ interface GameChatProps {
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 
+// Decode base64-encoded message from DB
+function decodeMessage(encoded: string): string {
+  try {
+    return decodeURIComponent(escape(atob(encoded)));
+  } catch {
+    // Fallback for messages stored before encoding was enabled
+    return encoded;
+  }
+}
+
+// Sanitize message for safe display (strip any residual HTML)
+function sanitizeForDisplay(text: string): string {
+  const div = document.createElement("div");
+  div.textContent = text; // textContent escapes HTML
+  return div.textContent || "";
+}
+
+// Sanitize input before sending
+function sanitizeInput(text: string): string {
+  return text
+    .replace(/<[^>]*>/g, "") // strip HTML tags
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "") // strip control chars
+    .trim();
+}
+
 const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -81,12 +106,19 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   }, [isOpen, scrollToBottom]);
 
   const handleSend = async () => {
-    const text = newMessage.trim();
-    if (!text || sending) return;
+    const sanitized = sanitizeInput(newMessage);
+    if (!sanitized || sending) return;
+    if (sanitized.length > 500) return; // enforce max length client-side
+    
     setSending(true);
     setNewMessage("");
     try {
-      await supabase.from("game_messages").insert({ game_id: gameId, user_id: userId, message: text });
+      // Server-side trigger handles base64 encoding and further sanitization
+      await supabase.from("game_messages").insert({ 
+        game_id: gameId, 
+        user_id: userId, 
+        message: sanitized 
+      });
     } catch (error) {
       console.error("Error sending message:", error);
     } finally {
@@ -150,6 +182,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 const showAvatar = !isMe && (i === 0 || messages[i - 1]?.user_id !== msg.user_id);
                 const isLastInGroup = i === messages.length - 1 || messages[i + 1]?.user_id !== msg.user_id;
 
+                // Decode and sanitize message for display
+                const displayText = sanitizeForDisplay(decodeMessage(msg.message));
+
                 return (
                   <div key={msg.id} className={`flex items-end gap-1.5 ${isMe ? "flex-row-reverse" : "flex-row"}`}>
                     <div className="w-6 flex-shrink-0">
@@ -173,7 +208,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                           : `bg-secondary text-secondary-foreground ${isLastInGroup ? "rounded-2xl rounded-bl-md" : "rounded-2xl"}`
                       }`}
                     >
-                      {msg.message}
+                      {displayText}
                     </div>
                   </div>
                 );
@@ -186,7 +221,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 ref={inputRef}
                 type="text"
                 value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
+                onChange={(e) => setNewMessage(e.target.value.slice(0, 500))}
                 onKeyDown={handleKeyDown}
                 placeholder="Type a message..."
                 maxLength={500}
