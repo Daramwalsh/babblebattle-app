@@ -1337,6 +1337,8 @@ const Game = () => {
         if (fb === 'correct' && !confirmedBefore.has(idx)) {
           const row = activeCells[idx].row;
           const col = activeCells[idx].col;
+          // Skip scoring animation if this cell was already solved by a crossing word
+          if (solvedCells.has(`${row}-${col}`)) return;
           const basePoints = getScrabbleLetterValue(guessWord[idx]);
           const multiplier = getLetterMultiplier(row, col);
           greenAnims.push({ row, col, basePoints, multiplier, startDelay: animCumulativeDelay });
