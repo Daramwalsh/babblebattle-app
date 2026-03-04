@@ -23,7 +23,6 @@ interface Props {
 
 const NOTCH_R = 26; // notch circle radius
 const BR = 8; // card corner border radius
-const AVATAR_R = 22; // avatar edge notch radius
 
 const PlayerCardsWithNotch = ({
   sortedParticipants,
@@ -65,33 +64,32 @@ const PlayerCardsWithNotch = ({
     const r = NOTCH_R;
 
     if (isLeft) {
+      // Path: start top-left corner (after border radius), go right along top to notch,
+      // curve around notch (arc bulging right), continue along bottom back to start
       return [
         `M ${BR} 0`,
-        `L ${cx} 0`,
-        `L ${cx} ${cy - r}`,
-        `A ${r} ${r} 0 0 0 ${cx} ${cy + r}`,
-        `L ${cx} ${h}`,
-        `L ${BR} ${h}`,
-        `A ${BR} ${BR} 0 0 1 0 ${h - BR}`,
-        `L 0 ${cy + AVATAR_R}`,
-        `A ${AVATAR_R} ${AVATAR_R} 0 0 1 0 ${cy - AVATAR_R}`,
-        `L 0 ${BR}`,
-        `A ${BR} ${BR} 0 0 1 ${BR} 0`,
+        `L ${cx} 0`, // top edge to center
+        `L ${cx} ${cy - r}`, // down to arc start
+        `A ${r} ${r} 0 0 0 ${cx} ${cy + r}`, // arc curving right
+        `L ${cx} ${h}`, // down to bottom
+        `L ${BR} ${h}`, // bottom edge left
+        `A ${BR} ${BR} 0 0 1 0 ${h - BR}`, // bottom-left corner
+        `L 0 ${BR}`, // left edge up
+        `A ${BR} ${BR} 0 0 1 ${BR} 0`, // top-left corner
         `Z`,
       ].join(" ");
     } else {
+      // Right card active
       return [
-        `M ${cx} 0`,
-        `L ${w - BR} 0`,
-        `A ${BR} ${BR} 0 0 1 ${w} ${BR}`,
-        `L ${w} ${cy - AVATAR_R}`,
-        `A ${AVATAR_R} ${AVATAR_R} 0 0 1 ${w} ${cy + AVATAR_R}`,
-        `L ${w} ${h - BR}`,
-        `A ${BR} ${BR} 0 0 1 ${w - BR} ${h}`,
-        `L ${cx} ${h}`,
-        `L ${cx} ${cy + r}`,
-        `A ${r} ${r} 0 0 0 ${cx} ${cy - r}`,
-        `L ${cx} 0`,
+        `M ${cx} 0`, // start at center top
+        `L ${w - BR} 0`, // top edge right
+        `A ${BR} ${BR} 0 0 1 ${w} ${BR}`, // top-right corner
+        `L ${w} ${h - BR}`, // right edge down
+        `A ${BR} ${BR} 0 0 1 ${w - BR} ${h}`, // bottom-right corner
+        `L ${cx} ${h}`, // bottom edge to center
+        `L ${cx} ${cy + r}`, // up to arc start
+        `A ${r} ${r} 0 0 0 ${cx} ${cy - r}`, // arc curving left
+        `L ${cx} 0`, // up to top
         `Z`,
       ].join(" ");
     }
