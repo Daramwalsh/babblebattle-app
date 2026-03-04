@@ -1609,9 +1609,9 @@ const Game = () => {
 
   return (
     <div className="h-[100dvh] bg-background overflow-x-hidden flex flex-col">
-      <div className="w-full max-w-4xl mx-auto px-0.5 sm:px-2 flex flex-col flex-1 min-h-0">
+      <div className="w-full max-w-4xl mx-auto px-1 sm:px-2 flex flex-col flex-1 min-h-0">
         {/* Header */}
-        <div className="pb-1.5 mb-1 sm:mb-2 border-b border-gray-800 bg-header-bg -mx-0.5 sm:-mx-2 px-0.5 sm:px-2 pt-1.5 sm:pt-2">
+        <div className="pb-1.5 mb-1 sm:mb-2 border-b border-gray-800 bg-header-bg -mx-1 sm:-mx-2 px-1 sm:px-2 pt-1.5 sm:pt-2">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pt-0.5 sm:pt-1">
             <Button variant="ghost" size="icon" onClick={() => navigate("/dashboard")} className="text-white hover:text-white/80 h-8 w-8 flex-shrink-0">
               <Home className="h-4 w-4" />
