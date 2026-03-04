@@ -1787,8 +1787,8 @@ const Game = () => {
                         {/* Draw a half-circle arc on the active card's side */}
                         <path
                           d={isLeft
-                            ? `M ${notchR + 2} 0 A ${notchR} ${notchR} 0 0 1 ${notchR + 2} ${notchR * 2 + 4}`
-                            : `M ${notchR + 2} ${notchR * 2 + 4} A ${notchR} ${notchR} 0 0 1 ${notchR + 2} 0`
+                            ? `M ${notchR + 2} 0 A ${notchR} ${notchR} 0 0 0 ${notchR + 2} ${notchR * 2 + 4}`
+                            : `M ${notchR + 2} ${notchR * 2 + 4} A ${notchR} ${notchR} 0 0 0 ${notchR + 2} 0`
                           }
                           fill="none"
                           stroke="hsl(340, 82%, 52%)"
