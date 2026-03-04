@@ -1,0 +1,156 @@
+import { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Trophy, Frown, PartyPopper, Swords, User, Users } from "lucide-react";
+import confetti from "canvas-confetti";
+
+interface Participant {
+  user_id: string;
+  score: number;
+  profiles: {
+    display_name: string;
+    avatar_url: string | null;
+  };
+}
+
+interface GameOverOverlayProps {
+  isMultiplayer: boolean;
+  userId: string;
+  participants: Participant[];
+  gameStatus: string; // 'completed' | 'resigned'
+  opponentId?: string;
+}
+
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId }: GameOverOverlayProps) => {
+  const navigate = useNavigate();
+  const confettiFired = useRef(false);
+
+  const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
+  const opponent = participants.find(p => p.user_id !== userId);
+  const opponentScore = opponent?.score ?? 0;
+
+  const isWin = isMultiplayer && myScore > opponentScore;
+  const isLoss = isMultiplayer && myScore < opponentScore;
+  const isDraw = isMultiplayer && myScore === opponentScore;
+  const showConfetti = isWin || !isMultiplayer;
+
+  useEffect(() => {
+    if (!showConfetti || confettiFired.current) return;
+    confettiFired.current = true;
+
+    const duration = 3000;
+    const end = Date.now() + duration;
+
+    const frame = () => {
+      confetti({
+        particleCount: 3,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.6 },
+        colors: ["#e11d6d", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
+      });
+      confetti({
+        particleCount: 3,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.6 },
+        colors: ["#e11d6d", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
+      });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    };
+    frame();
+  }, [showConfetti]);
+
+  const handleRematch = () => {
+    if (opponent) {
+      navigate(`/new-game?invite=${opponent.user_id}`);
+    }
+  };
+
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in">
+      <div className="flex flex-col items-center gap-4 p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] text-center">
+        {/* Icon */}
+        {isMultiplayer ? (
+          isWin ? (
+            <Trophy className="h-14 w-14 text-warning drop-shadow-lg" />
+          ) : isLoss ? (
+            <Frown className="h-14 w-14 text-muted-foreground" />
+          ) : (
+            <Swords className="h-14 w-14 text-muted-foreground" />
+          )
+        ) : (
+          <PartyPopper className="h-14 w-14 text-primary drop-shadow-lg" />
+        )}
+
+        {/* Headline */}
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          {isMultiplayer
+            ? isWin
+              ? "You Won!"
+              : isLoss
+                ? "You Lost!"
+                : "It's a Draw!"
+            : "Congratulations!"}
+        </h2>
+
+        {!isMultiplayer && (
+          <p className="text-sm text-muted-foreground -mt-2">You completed the game!</p>
+        )}
+
+        {gameStatus === "resigned" && (
+          <p className="text-xs text-muted-foreground -mt-2">Game ended by resignation</p>
+        )}
+
+        {/* Scores */}
+        <div className={`w-full grid ${isMultiplayer ? "grid-cols-2" : "grid-cols-1"} gap-3 mt-2`}>
+          {/* My score */}
+          <div className={`rounded-xl p-3 ${isMultiplayer && isWin ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
+            <p className="text-xs text-muted-foreground mb-0.5 truncate">
+              {participants.find(p => p.user_id === userId)?.profiles.display_name || "You"}
+            </p>
+            <p className="text-3xl font-black text-primary">{myScore}</p>
+          </div>
+
+          {/* Opponent score */}
+          {isMultiplayer && opponent && (
+            <div className={`rounded-xl p-3 ${isLoss ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
+              <p className="text-xs text-muted-foreground mb-0.5 truncate">
+                {opponent.profiles.display_name}
+              </p>
+              <p className="text-3xl font-black text-foreground">{opponentScore}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Action buttons */}
+        <div className="flex flex-col gap-2 w-full mt-2">
+          {isMultiplayer ? (
+            <>
+              <Button onClick={handleRematch} className="w-full gap-2" size="lg">
+                <Swords className="h-4 w-4" /> Rematch
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/dashboard")} className="w-full">
+                Back to Dashboard
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={() => navigate("/new-game")} className="w-full gap-2" size="lg">
+                <User className="h-4 w-4" /> New Solo Game
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/new-game")} className="w-full gap-2">
+                <Users className="h-4 w-4" /> Challenge a Friend
+              </Button>
+              <Button variant="ghost" onClick={() => navigate("/dashboard")} className="w-full text-muted-foreground">
+                Back to Dashboard
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default GameOverOverlay;

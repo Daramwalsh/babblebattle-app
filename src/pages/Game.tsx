@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Home } from "lucide-react";
 import GameMenu from "@/components/game/GameMenu";
+import GameOverOverlay from "@/components/game/GameOverOverlay";
 import { useToast } from "@/hooks/use-toast";
 import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
 import { loadDictionary, loadWordPool, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
@@ -1683,7 +1684,7 @@ const Game = () => {
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {/* Game Board */}
-        <div className="flex justify-center w-full px-px sm:px-0">
+        <div className="flex justify-center w-full px-px sm:px-0 relative">
           <div className="w-full max-w-2xl">
             <WordSearchGrid
               board={board}
@@ -1703,17 +1704,16 @@ const Game = () => {
               wordScoreAnim={wordScoreAnim}
             />
           </div>
+          {isGameOver && (
+            <GameOverOverlay
+              isMultiplayer={isMultiplayer}
+              userId={userId}
+              participants={game.game_participants}
+              gameStatus={game.status}
+              opponentId={game.game_participants.find(p => p.user_id !== userId)?.user_id}
+            />
+          )}
         </div>
-
-        {isGameOver && (
-          <div className="text-center py-4 px-4">
-            <p className="text-lg font-bold text-foreground mb-1">
-              {game.status === 'resigned' ? 'Game Resigned' : 'Game Over'}
-            </p>
-            <p className="text-sm text-muted-foreground mb-3">All words have been revealed.</p>
-            <Button onClick={() => navigate("/dashboard")}>Back to Dashboard</Button>
-          </div>
-        )}
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
