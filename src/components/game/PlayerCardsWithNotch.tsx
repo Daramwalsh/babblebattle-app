@@ -22,8 +22,7 @@ interface Props {
 }
 
 const NOTCH_R = 26;
-const AVATAR_PAD = 5; // padding outside avatar ring for SVG border
-const AVATAR_OVERFLOW = 8; // px the avatar extends above/below the card
+const AVATAR_PAD = 5; // gap between avatar ring and SVG stroke
 
 const PlayerCardsWithNotch = ({
   sortedParticipants,
@@ -83,94 +82,65 @@ const PlayerCardsWithNotch = ({
     if (w === 0 || h === 0) return "";
     const nr = NOTCH_R;
     const avatar = isLeft ? avatars.left : avatars.right;
-
-    // If avatar not measured yet, return empty
     if (!avatar) return "";
 
     const R = avatar.r + AVATAR_PAD;
     const ax = avatar.cx;
     const ay = avatar.cy;
 
-    // Check if avatar circle extends beyond card top and bottom
-    const exAbove = R > ay;
-    const exBelow = R > (h - ay);
-
-    if (exAbove && exBelow) {
-      // Avatar extends above and below — draw wrap path
-      const dxT = Math.sqrt(Math.max(0, R * R - ay * ay));
-      const dxB = Math.sqrt(Math.max(0, R * R - (h - ay) * (h - ay)));
-
-      if (isLeft) {
-        return [
-          `M ${ax + dxT} 0`,
-          `L ${midX} 0`,
-          `L ${midX} ${midY - nr}`,
-          `A ${nr} ${nr} 0 0 0 ${midX} ${midY + nr}`,
-          `L ${midX} ${h}`,
-          `L ${ax + dxB} ${h}`,
-          `A ${R} ${R} 0 1 0 ${ax + dxT} 0`,
-          `Z`,
-        ].join(" ");
-      } else {
-        return [
-          `M ${midX} 0`,
-          `L ${ax - dxT} 0`,
-          `A ${R} ${R} 0 1 1 ${ax - dxB} ${h}`,
-          `L ${midX} ${h}`,
-          `L ${midX} ${midY + nr}`,
-          `A ${nr} ${nr} 0 0 0 ${midX} ${midY - nr}`,
-          `L ${midX} 0`,
-          `Z`,
-        ].join(" ");
-      }
-    }
-
-    // Fallback: avatar doesn't overflow enough, use original rectangular path
-    const BR = 8;
     if (isLeft) {
+      // Left card: border goes top→notch→bottom, then wraps left semicircle of avatar
       return [
-        `M ${BR} 0`,
+        // Start above avatar on top edge
+        `M ${ax} 0`,
+        // Top edge to notch center
         `L ${midX} 0`,
+        // Down to notch
         `L ${midX} ${midY - nr}`,
+        // Notch arc (curves right/inward)
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY + nr}`,
+        // Down to bottom
         `L ${midX} ${h}`,
-        `L ${BR} ${h}`,
-        `A ${BR} ${BR} 0 0 1 0 ${h - BR}`,
-        `L 0 ${BR}`,
-        `A ${BR} ${BR} 0 0 1 ${BR} 0`,
+        // Bottom edge back to below avatar
+        `L ${ax} ${h}`,
+        // Down to bottom of avatar circle
+        `L ${ax} ${ay + R}`,
+        // Semicircle around LEFT half of avatar (counter-clockwise, going left)
+        `A ${R} ${R} 0 0 0 ${ax} ${ay - R}`,
+        // Up to top edge
+        `L ${ax} 0`,
         `Z`,
       ].join(" ");
     } else {
+      // Right card: border goes top→wrap avatar→bottom→notch
       return [
+        // Start at notch center top
         `M ${midX} 0`,
-        `L ${w - BR} 0`,
-        `A ${BR} ${BR} 0 0 1 ${w} ${BR}`,
-        `L ${w} ${h - BR}`,
-        `A ${BR} ${BR} 0 0 1 ${w - BR} ${h}`,
+        // Top edge to above avatar
+        `L ${ax} 0`,
+        // Down to top of avatar circle
+        `L ${ax} ${ay - R}`,
+        // Semicircle around RIGHT half of avatar (clockwise, going right)
+        `A ${R} ${R} 0 0 1 ${ax} ${ay + R}`,
+        // Down to bottom edge
+        `L ${ax} ${h}`,
+        // Bottom edge to notch center
         `L ${midX} ${h}`,
+        // Up to notch
         `L ${midX} ${midY + nr}`,
+        // Notch arc (curves left/inward)
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY - nr}`,
+        // Up to top
         `L ${midX} 0`,
         `Z`,
       ].join(" ");
     }
   };
 
-  const avatarClasses =
-    "flex-shrink-0 aspect-square rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary";
-
-  const avatarStyle = {
-    height: `calc(100% + ${AVATAR_OVERFLOW * 2}px)`,
-    marginTop: `-${AVATAR_OVERFLOW}px`,
-    marginBottom: `-${AVATAR_OVERFLOW}px`,
-    minHeight: "1.7rem",
-    maxHeight: "3.8rem",
-  };
-
   return (
-    <div className="relative" ref={containerRef} style={{ overflow: "visible" }}>
+    <div className="relative" ref={containerRef}>
       {/* Two cards side by side */}
-      <div className="relative flex items-stretch" style={{ overflow: "visible" }}>
+      <div className="relative flex items-stretch">
         {/* Left card */}
         {(() => {
           const p = sortedParticipants[0];
@@ -180,21 +150,15 @@ const PlayerCardsWithNotch = ({
               className={`flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer ${
                 isTurn ? "bg-muted/50" : "bg-card"
               }`}
-              style={{ overflow: "visible" }}
               onClick={() => onProfileClick(p.user_id)}
             >
               <div className="flex items-center gap-1.5 sm:gap-3 h-full">
                 <div
                   ref={leftAvatarRef}
-                  className={avatarClasses}
-                  style={{ ...avatarStyle, marginLeft: "4px", marginRight: "0" }}
+                  className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1"
                 >
                   {p.profiles.avatar_url ? (
-                    <img
-                      src={p.profiles.avatar_url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-sm sm:text-lg font-bold text-muted-foreground">
                       {p.profiles.display_name.charAt(0).toUpperCase()}
@@ -202,12 +166,8 @@ const PlayerCardsWithNotch = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] sm:text-xs font-bold truncate">
-                    {p.profiles.display_name}
-                  </p>
-                  <p className="text-base sm:text-xl font-bold text-primary">
-                    {p.score}
-                  </p>
+                  <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
                 </div>
               </div>
             </div>
@@ -223,21 +183,15 @@ const PlayerCardsWithNotch = ({
               className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer ${
                 isTurn ? "bg-muted/50" : "bg-card"
               }`}
-              style={{ overflow: "visible" }}
               onClick={() => onProfileClick(p.user_id)}
             >
               <div className="flex items-center gap-1.5 sm:gap-3 h-full flex-row-reverse">
                 <div
                   ref={rightAvatarRef}
-                  className={avatarClasses}
-                  style={{ ...avatarStyle, marginRight: "4px", marginLeft: "0" }}
+                  className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1"
                 >
                   {p.profiles.avatar_url ? (
-                    <img
-                      src={p.profiles.avatar_url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-sm sm:text-lg font-bold text-muted-foreground">
                       {p.profiles.display_name.charAt(0).toUpperCase()}
@@ -245,12 +199,8 @@ const PlayerCardsWithNotch = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0 text-right">
-                  <p className="text-[10px] sm:text-xs font-bold truncate">
-                    {p.profiles.display_name}
-                  </p>
-                  <p className="text-base sm:text-xl font-bold text-primary">
-                    {p.score}
-                  </p>
+                  <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
                 </div>
               </div>
             </div>
