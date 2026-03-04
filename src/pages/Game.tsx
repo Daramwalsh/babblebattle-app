@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Home } from "lucide-react";
 import GameMenu from "@/components/game/GameMenu";
 import GameOverOverlay from "@/components/game/GameOverOverlay";
+import GameChat from "@/components/game/GameChat";
 import { useToast } from "@/hooks/use-toast";
 import { generateBoard, reconstructBoardFromWords, getCellsForWord, type BoardCell } from "@/lib/wordSearchGenerator";
 import { loadDictionary, loadWordPool, isWordInDictionary, type DictionaryType } from "@/lib/dictionaryLoader";
@@ -1652,29 +1653,40 @@ const Game = () => {
           </div>
 
           {/* Player Cards */}
-          <div className="grid grid-cols-2 gap-1 sm:gap-2">
-            {sortedParticipants.map((participant) => {
+          <div className="flex items-stretch gap-1 sm:gap-2">
+            {sortedParticipants.map((participant, idx) => {
               const isTurn = isMultiplayer && game?.current_turn_user_id === participant.user_id;
               return (
-                <div
-                  key={participant.user_id}
-                  className={`rounded-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-primary bg-muted/50" : "border-0 bg-card"}`}
-                  onClick={() => navigate(`/profile/${participant.user_id}`)}
-                >
-                  <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                    <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
-                      {participant.profiles.avatar_url ? (
-                        <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-sm sm:text-lg font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs font-bold truncate">{participant.profiles.display_name}</p>
-                      <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
+                <React.Fragment key={participant.user_id}>
+                  <div
+                    className={`flex-1 min-w-0 rounded-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-primary bg-muted/50" : "border-0 bg-card"}`}
+                    onClick={() => navigate(`/profile/${participant.user_id}`)}
+                  >
+                    <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+                      <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
+                        {participant.profiles.avatar_url ? (
+                          <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-sm sm:text-lg font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] sm:text-xs font-bold truncate">{participant.profiles.display_name}</p>
+                        <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                  {/* Chat button between player cards (only in multiplayer) */}
+                  {idx === 0 && isMultiplayer && (
+                    <div className="flex items-center justify-center flex-shrink-0">
+                      <GameChat
+                        gameId={gameId!}
+                        userId={userId}
+                        profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </div>

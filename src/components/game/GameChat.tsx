@@ -1,0 +1,208 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+interface ChatMessage {
+  id: string;
+  user_id: string;
+  message: string;
+  created_at: string;
+}
+
+interface GameChatProps {
+  gameId: string;
+  userId: string;
+  profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
+}
+
+const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
+
+  const scrollToBottom = useCallback(() => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    }, 50);
+  }, []);
+
+  // Load messages
+  useEffect(() => {
+    const loadMessages = async () => {
+      const { data } = await supabase
+        .from("game_messages")
+        .select("id, user_id, message, created_at")
+        .eq("game_id", gameId)
+        .order("created_at", { ascending: true });
+      if (data) setMessages(data);
+    };
+    loadMessages();
+  }, [gameId]);
+
+  // Real-time subscription
+  useEffect(() => {
+    const channel = supabase
+      .channel(`game-chat-${gameId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "game_messages", filter: `game_id=eq.${gameId}` },
+        (payload) => {
+          const msg = payload.new as ChatMessage;
+          setMessages((prev) => {
+            if (prev.some((m) => m.id === msg.id)) return prev;
+            return [...prev, msg];
+          });
+          if (msg.user_id !== userId && !wasOpenRef.current) {
+            setUnreadCount((c) => c + 1);
+          }
+          scrollToBottom();
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [gameId, userId, scrollToBottom]);
+
+  // Track open state for unread counting
+  useEffect(() => {
+    wasOpenRef.current = isOpen;
+    if (isOpen) {
+      setUnreadCount(0);
+      scrollToBottom();
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen, scrollToBottom]);
+
+  const handleSend = async () => {
+    const text = newMessage.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setNewMessage("");
+    await supabase.from("game_messages").insert({ game_id: gameId, user_id: userId, message: text });
+    setSending(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <>
+      {/* Chat toggle button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="relative flex items-center justify-center w-8 h-8 rounded-full bg-secondary hover:bg-secondary/80 transition-colors"
+        aria-label="Toggle chat"
+      >
+        <MessageCircle className="h-4 w-4 text-primary" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 animate-scale-in">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {/* Chat panel */}
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/60" onClick={() => setIsOpen(false)} />
+
+          {/* Chat window */}
+          <div className="relative w-full max-w-md mx-2 mb-2 sm:mb-0 bg-card border border-border rounded-2xl shadow-2xl flex flex-col max-h-[70vh] animate-scale-in overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-primary" />
+                Game Chat
+              </h3>
+              <button onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Messages */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-2 min-h-[200px]">
+              {messages.length === 0 && (
+                <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-12">
+                  No messages yet. Say hi! 👋
+                </div>
+              )}
+              {messages.map((msg, i) => {
+                const isMe = msg.user_id === userId;
+                const profile = profiles[msg.user_id];
+                const showAvatar = !isMe && (i === 0 || messages[i - 1]?.user_id !== msg.user_id);
+                const isLastInGroup = i === messages.length - 1 || messages[i + 1]?.user_id !== msg.user_id;
+
+                return (
+                  <div key={msg.id} className={`flex items-end gap-1.5 ${isMe ? "flex-row-reverse" : "flex-row"}`}>
+                    {/* Avatar space */}
+                    <div className="w-6 flex-shrink-0">
+                      {showAvatar && !isMe && (
+                        <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary/30">
+                          {profile?.avatarUrl ? (
+                            <img src={profile.avatarUrl} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-[10px] font-bold text-muted-foreground">
+                              {(profile?.displayName || "?").charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bubble */}
+                    <div
+                      className={`max-w-[75%] px-3 py-1.5 text-sm break-words ${
+                        isMe
+                          ? `bg-primary text-primary-foreground ${isLastInGroup ? "rounded-2xl rounded-br-md" : "rounded-2xl"}`
+                          : `bg-secondary text-secondary-foreground ${isLastInGroup ? "rounded-2xl rounded-bl-md" : "rounded-2xl"}`
+                      }`}
+                    >
+                      {msg.message}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Input */}
+            <div className="border-t border-border px-3 py-2 flex items-center gap-2">
+              <input
+                ref={inputRef}
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type a message..."
+                maxLength={500}
+                className="flex-1 bg-secondary text-foreground text-sm rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground"
+              />
+              <Button
+                size="icon"
+                onClick={handleSend}
+                disabled={!newMessage.trim() || sending}
+                className="rounded-full h-9 w-9 flex-shrink-0"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+export default GameChat;
