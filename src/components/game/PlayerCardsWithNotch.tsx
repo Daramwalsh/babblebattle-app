@@ -21,7 +21,7 @@ interface Props {
   onProfileClick: (userId: string) => void;
 }
 
-const NOTCH_R = 22; // notch circle radius
+const NOTCH_R = 26; // notch circle radius
 const BR = 8; // card corner border radius
 
 const PlayerCardsWithNotch = ({
