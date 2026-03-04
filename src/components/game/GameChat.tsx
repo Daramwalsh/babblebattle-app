@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MessageCircle, Send, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { MessagesSquare, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ChatMessage {
   id: string;
@@ -85,8 +85,13 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     if (!text || sending) return;
     setSending(true);
     setNewMessage("");
-    await supabase.from("game_messages").insert({ game_id: gameId, user_id: userId, message: text });
-    setSending(false);
+    try {
+      await supabase.from("game_messages").insert({ game_id: gameId, user_id: userId, message: text });
+    } catch (error) {
+      console.error("Error sending message:", error);
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -102,19 +107,19 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       {/* Chat toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative flex items-center justify-center w-8 h-8 rounded-full bg-secondary hover:bg-secondary/80 transition-colors"
+        className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
         aria-label="Toggle chat"
       >
-        <MessageCircle className="h-4 w-4 text-primary" />
+        <MessagesSquare className="h-4 w-4 text-white" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 animate-scale-in">
+          <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 animate-scale-in">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Chat panel */}
-      {isOpen && (
+      {/* Chat panel - portaled to body to escape stacking context */}
+      {isOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
           {/* Backdrop */}
           <div className="absolute inset-0 bg-black/60" onClick={() => setIsOpen(false)} />
@@ -124,7 +129,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-primary" />
+                <MessagesSquare className="h-4 w-4 text-primary" />
                 Game Chat
               </h3>
               <button onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -147,7 +152,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
                 return (
                   <div key={msg.id} className={`flex items-end gap-1.5 ${isMe ? "flex-row-reverse" : "flex-row"}`}>
-                    {/* Avatar space */}
                     <div className="w-6 flex-shrink-0">
                       {showAvatar && !isMe && (
                         <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary/30">
@@ -162,7 +166,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                       )}
                     </div>
 
-                    {/* Bubble */}
                     <div
                       className={`max-w-[75%] px-3 py-1.5 text-sm break-words ${
                         isMe
@@ -199,7 +202,8 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               </Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
