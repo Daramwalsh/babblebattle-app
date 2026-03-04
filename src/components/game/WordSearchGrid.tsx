@@ -519,7 +519,7 @@ export const WordSearchGrid = ({
                     } : undefined}
                   >
                     <span
-                      className="text-[11px] xs:text-base sm:text-xl md:text-2xl font-bold drop-shadow-sm leading-none"
+                      className="text-[13px] xs:text-lg sm:text-2xl md:text-3xl font-black drop-shadow-sm leading-none"
                       style={{ fontFamily: "'News Cycle', sans-serif" }}
                     >
                       {letter}
