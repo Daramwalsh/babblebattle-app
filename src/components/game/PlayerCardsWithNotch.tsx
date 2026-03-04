@@ -163,7 +163,7 @@ const PlayerCardsWithNotch = ({
             d={buildPath(turnIdx === 0)}
             fill="none"
             stroke="hsl(340, 82%, 52%)"
-            strokeWidth="2.5"
+            strokeWidth="3"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
