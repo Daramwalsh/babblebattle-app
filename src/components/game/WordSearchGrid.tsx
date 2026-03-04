@@ -519,8 +519,7 @@ export const WordSearchGrid = ({
                     } : undefined}
                   >
                     <span
-                      className="text-[13px] xs:text-lg sm:text-2xl md:text-3xl font-semibold drop-shadow-sm leading-none"
-                      style={{ fontFamily: "'Lexend Deca', sans-serif" }}
+                      className="text-[13px] xs:text-lg sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none"
                     >
                       {letter}
                     </span>
@@ -631,7 +630,7 @@ export const WordSearchGrid = ({
                             const fb = g.feedback[j];
                             const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
                             return (
-                              <div key={j} className={`${bg} text-white font-semibold text-[10px] w-5 h-5 flex items-center justify-center rounded-[2px]`} style={{ fontFamily: "'Lexend Deca', sans-serif" }}>
+                              <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-[2px]`}>
                                 {letter.toUpperCase()}
                               </div>
                             );
