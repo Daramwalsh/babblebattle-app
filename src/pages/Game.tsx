@@ -1654,72 +1654,72 @@ const Game = () => {
 
           {/* Player Cards */}
           {isMultiplayer && sortedParticipants.length > 1 ? (
-            <div className="relative flex items-stretch">
-              {/* Left card */}
-              {(() => {
-                const p = sortedParticipants[0];
-                const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
-                return (
-                  <div
-                    className={`flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-r-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
-                    onClick={() => navigate(`/profile/${p.user_id}`)}
-                  >
-                    <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                      <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
-                        {p.profiles.avatar_url ? (
-                          <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-sm sm:text-lg font-bold text-muted-foreground">{p.profiles.display_name.charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
-                        <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+            <div className="relative">
+              {/* Two cards side by side */}
+              <div className="flex items-stretch gap-0">
+                {(() => {
+                  const p = sortedParticipants[0];
+                  const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
+                  return (
+                    <div
+                      className={`flex-1 min-w-0 rounded-lg rounded-r-none p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-r-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
+                      onClick={() => navigate(`/profile/${p.user_id}`)}
+                    >
+                      <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+                        <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
+                          {p.profiles.avatar_url ? (
+                            <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-sm sm:text-lg font-bold text-muted-foreground">{p.profiles.display_name.charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                          <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                        </div>
                       </div>
                     </div>
+                  );
+                })()}
+                {(() => {
+                  const p = sortedParticipants[1];
+                  const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
+                  return (
+                    <div
+                      className={`flex-1 min-w-0 rounded-lg rounded-l-none p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-l-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
+                      onClick={() => navigate(`/profile/${p.user_id}`)}
+                    >
+                      <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+                        <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
+                          {p.profiles.avatar_url ? (
+                            <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-sm sm:text-lg font-bold text-muted-foreground">{p.profiles.display_name.charAt(0).toUpperCase()}</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                          <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+              {/* Chat button centered, overlapping with bg-colored ring for cutout effect */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
+                <div className="relative flex items-center justify-center">
+                  {/* Outer ring in header bg color to create the "indent" */}
+                  <div className="absolute inset-0 -m-1.5 rounded-full bg-background" style={{ width: 'calc(100% + 12px)', height: 'calc(100% + 12px)', top: '-6px', left: '-6px' }} />
+                  <div className="relative">
+                    <GameChat
+                      gameId={gameId!}
+                      userId={userId}
+                      profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+                    />
                   </div>
-                );
-              })()}
-
-              {/* Chat button with card-colored wings wrapping around it */}
-              <div className="relative flex items-center justify-center z-10 flex-shrink-0">
-                {/* Background fill behind the button matching card bg */}
-                <div className="absolute inset-0 bg-card" />
-                {/* Curved cutout effect using radial pseudo-elements */}
-                <div className="relative flex items-center justify-center px-1 py-1">
-                  <GameChat
-                    gameId={gameId!}
-                    userId={userId}
-                    profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
-                  />
                 </div>
               </div>
-
-              {/* Right card */}
-              {(() => {
-                const p = sortedParticipants[1];
-                const isTurn = isMultiplayer && game?.current_turn_user_id === p.user_id;
-                return (
-                  <div
-                    className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? "border-2 border-l-0 border-primary bg-muted/50" : "border-0 bg-card"}`}
-                    onClick={() => navigate(`/profile/${p.user_id}`)}
-                  >
-                    <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                      <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
-                        {p.profiles.avatar_url ? (
-                          <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-sm sm:text-lg font-bold text-muted-foreground">{p.profiles.display_name.charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
-                        <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           ) : (
             <div className="grid grid-cols-1">
@@ -1749,6 +1749,7 @@ const Game = () => {
               })}
             </div>
           )}
+
         </div>
 
         {/* Top spacer */}
