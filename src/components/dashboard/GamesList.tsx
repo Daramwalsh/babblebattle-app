@@ -150,7 +150,15 @@ export const SwipeableGameCard = ({
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <Badge variant={game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{game.status}</Badge>
-              <span className="text-xs text-muted-foreground">{formatStartDate(game.created_at)}</span>
+              <span className="text-xs text-muted-foreground">
+                {!isActive && opponent && game.participants.filter(p => p.status === "accepted").length > 1
+                  ? myScore > opponentScore
+                    ? "You won! 🎉"
+                    : myScore < opponentScore
+                      ? `${opponent.profiles.display_name} won`
+                      : "It's a draw"
+                  : formatStartDate(game.created_at)}
+              </span>
             </div>
             {isActive && lastGuess && (
               <p className="text-xs text-muted-foreground mb-1">
