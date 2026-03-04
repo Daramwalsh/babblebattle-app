@@ -117,7 +117,7 @@ const PlayerCardsWithNotch = ({
   return (
     <div className="relative" ref={containerRef}>
       {/* Two cards side by side */}
-      <div className="relative flex items-stretch">
+      <div className="relative flex items-stretch z-20">
         {/* Left card */}
         {(() => {
           const p = sortedParticipants[0];
