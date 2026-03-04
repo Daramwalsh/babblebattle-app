@@ -84,11 +84,8 @@ const PlayerCardsWithNotch = ({
     const avatar = isLeft ? avatars.left : avatars.right;
     if (!avatar) return "";
 
-    const R = avatar.r + AVATAR_PAD;
     const ax = avatar.cx;
-    const ay = avatar.cy;
-
-    const ry = h / 2; // vertical radius spans full height for smooth connection
+    const arcR = h / 2; // true semicircle: radius = half the card height
 
     if (isLeft) {
       return [
@@ -98,16 +95,16 @@ const PlayerCardsWithNotch = ({
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY + nr}`,
         `L ${midX} ${h}`,
         `L ${ax} ${h}`,
-        // Elliptical arc from bottom to top, bulging left around avatar
-        `A ${R} ${ry} 0 0 0 ${ax} 0`,
+        // True semicircle from bottom to top, bulging left
+        `A ${arcR} ${arcR} 0 0 0 ${ax} 0`,
         `Z`,
       ].join(" ");
     } else {
       return [
         `M ${midX} 0`,
         `L ${ax} 0`,
-        // Elliptical arc from top to bottom, bulging right around avatar
-        `A ${R} ${ry} 0 0 1 ${ax} ${h}`,
+        // True semicircle from top to bottom, bulging right
+        `A ${arcR} ${arcR} 0 0 1 ${ax} ${h}`,
         `L ${midX} ${h}`,
         `L ${midX} ${midY + nr}`,
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY - nr}`,
@@ -128,7 +125,7 @@ const PlayerCardsWithNotch = ({
           return (
             <div
               className={`flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer ${
-                isTurn ? "bg-muted/50" : "bg-card"
+                isTurn ? "" : "bg-card"
               }`}
               onClick={() => onProfileClick(p.user_id)}
             >
@@ -161,7 +158,7 @@ const PlayerCardsWithNotch = ({
           return (
             <div
               className={`flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer ${
-                isTurn ? "bg-muted/50" : "bg-card"
+                isTurn ? "" : "bg-card"
               }`}
               onClick={() => onProfileClick(p.user_id)}
             >
@@ -188,16 +185,16 @@ const PlayerCardsWithNotch = ({
         })()}
       </div>
 
-      {/* SVG border with avatar wrap */}
+      {/* SVG filled background + border with avatar wrap */}
       {turnIdx >= 0 && w > 0 && h > 0 && (
         <svg
-          className="absolute inset-0 w-full h-full z-20 pointer-events-none"
+          className="absolute inset-0 w-full h-full z-10 pointer-events-none"
           viewBox={`0 0 ${w} ${h}`}
           style={{ overflow: "visible" }}
         >
           <path
             d={buildPath(turnIdx === 0)}
-            fill="none"
+            fill="hsl(var(--muted) / 0.5)"
             stroke="hsl(340, 82%, 52%)"
             strokeWidth="3"
             vectorEffect="non-scaling-stroke"
