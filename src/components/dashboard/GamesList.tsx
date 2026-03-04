@@ -153,7 +153,7 @@ export const SwipeableGameCard = ({
               <span className="text-xs text-muted-foreground">
                 {!isActive && opponent && game.participants.filter(p => p.status === "accepted").length > 1
                   ? myScore > opponentScore
-                    ? "You won! 🎉"
+                    ? "You won!"
                     : myScore < opponentScore
                       ? `${opponent.profiles.display_name} won`
                       : "It's a draw"
