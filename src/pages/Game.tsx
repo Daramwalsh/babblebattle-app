@@ -778,7 +778,7 @@ const Game = () => {
                 // Skip gazumped if this solve ends the game (all words will be solved)
                 const remainingUnsolved = wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
                 const isGameEnding = remainingUnsolved.length === 0;
-                if (myCorrectPositions.size > wordLen / 2 && !isGameEnding) {
+                if (myCorrectPositions.size > Math.floor(wordLen / 2) && !isGameEnding) {
                   setTimeout(() => setShowGazumped(true), 1200);
                 }
               } else {
