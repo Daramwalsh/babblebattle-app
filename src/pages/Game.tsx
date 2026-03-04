@@ -1417,6 +1417,9 @@ const Game = () => {
 
         setActiveWordIdSafe(null);
 
+        // Re-sync board to refresh feedback colors on adjacent unsolved words
+        syncBoardFromServer('word_solved');
+
         // Optimistically switch turn so keyboard locks immediately
         if (currentIsMultiplayer) {
           const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
