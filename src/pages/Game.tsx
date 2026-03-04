@@ -917,6 +917,10 @@ const Game = () => {
               const updated = prev.map(w => w.id === updatedWord.id ? updatedWord : w);
               wordsRef.current = updated;
               updateSolvedCells(updated);
+              // If all words are now solved, sync to catch game-over status
+              if (updated.every(w => w.is_solved)) {
+                syncBoardFromServer('all_words_solved');
+              }
               return updated;
             });
             // Update scores locally only for opponent solves (own score already updated optimistically)
@@ -946,7 +950,7 @@ const Game = () => {
               return { ...prev, current_turn_user_id: newData.current_turn_user_id, status: newData.status };
             });
 
-            // If game ended, reveal all words immediately
+            // If game ended, reveal all words and do a full sync for final scores
             if (newData.status === 'resigned' || newData.status === 'completed') {
               setWords(prev => {
                 const revealed = prev.map(w => ({ ...w, is_solved: true }));
@@ -955,6 +959,7 @@ const Game = () => {
                 return revealed;
               });
               setActiveWordIdSafe(null);
+              syncBoardFromServer('game_ended');
             }
 
             // Authoritative sync when turn flips to local user — closes all race windows
