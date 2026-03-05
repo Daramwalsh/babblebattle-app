@@ -38,7 +38,17 @@ self.addEventListener("push", (event) => {
     requireInteraction: true,
   };
 
-  event.waitUntil(self.registration.showNotification(data.title, options));
+  // Also notify any open client tabs so they can refresh game state immediately
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(data.title, options),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+        for (const client of clients) {
+          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag });
+        }
+      }),
+    ])
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
