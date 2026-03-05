@@ -424,7 +424,7 @@ export const WordSearchGrid = ({
             let premiumBorderClass = "";
             let premiumTileLabel = "";
             let premiumTileLabelColor = "";
-            if (isOnPremium && showTile && !isSolved) {
+            if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
                   premiumBorderClass = "border-red-500/70";
