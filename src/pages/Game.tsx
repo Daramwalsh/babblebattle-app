@@ -1087,7 +1087,8 @@ const Game = () => {
     };
   }, [gameId, syncBoardFromServer, updateSolvedCells]);
 
-  // ─── Foreground refetch ───
+  // ─── Foreground refetch + polling fallback ───
+  const lastKnownUpdatedAtRef = useRef<string | null>(null);
   useEffect(() => {
     if (!gameId) return;
 
@@ -1100,8 +1101,48 @@ const Game = () => {
     };
     document.addEventListener('visibilitychange', onVisibility);
 
+    // Polling fallback: check games.updated_at every few seconds to catch missed RT events
+    let pollTimer: ReturnType<typeof setTimeout>;
+    let pollInterval = 4000; // start at 4s
+    const MAX_POLL = 15000;
+
+    const poll = async () => {
+      if (document.visibilityState !== 'visible') {
+        pollTimer = setTimeout(poll, pollInterval);
+        return;
+      }
+      try {
+        const { data } = await supabase
+          .from('games')
+          .select('updated_at, status, current_turn_user_id')
+          .eq('id', gameId)
+          .maybeSingle();
+
+        if (data && lastKnownUpdatedAtRef.current && data.updated_at !== lastKnownUpdatedAtRef.current) {
+          console.log('[poll] Game updated_at changed, syncing...', { old: lastKnownUpdatedAtRef.current, new: data.updated_at });
+          lastKnownUpdatedAtRef.current = data.updated_at;
+          syncBoardFromServer('poll_fallback');
+          pollInterval = 4000; // reset on change detected
+        } else if (data) {
+          lastKnownUpdatedAtRef.current = data.updated_at;
+          // Slow down if nothing changed
+          pollInterval = Math.min(pollInterval * 1.3, MAX_POLL);
+        }
+      } catch (e) {
+        // Silently ignore poll errors
+      }
+      pollTimer = setTimeout(poll, pollInterval);
+    };
+
+    // Seed the initial updated_at before starting poll loop
+    supabase.from('games').select('updated_at').eq('id', gameId).maybeSingle().then(({ data }) => {
+      if (data) lastKnownUpdatedAtRef.current = data.updated_at;
+      pollTimer = setTimeout(poll, pollInterval);
+    });
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      clearTimeout(pollTimer);
     };
   }, [gameId, syncBoardFromServer]);
 
