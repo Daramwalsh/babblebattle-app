@@ -600,7 +600,7 @@ const Game = () => {
       setUserId(user.id);
 
       const { data, error } = await (supabase.from("games").select(`
-        id, status, created_at, board_seed, current_turn_user_id,
+        id, status, created_at, updated_at, board_seed, current_turn_user_id,
         game_participants(user_id, score, status, profiles(display_name, avatar_url))
       `) as any).eq("id", gameId).single();
 
