@@ -520,6 +520,7 @@ const Game = () => {
           ...prev,
           current_turn_user_id: gd.current_turn_user_id,
           status: gd.status,
+          updated_at: gd.updated_at ?? prev.updated_at,
           game_participants: participantsRes.data || prev.game_participants,
         };
       });
