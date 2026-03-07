@@ -20,6 +20,7 @@ interface GameData {
   id: string;
   status: string;
   created_at: string;
+  updated_at: string;
   board_seed: string;
   current_turn_user_id: string | null;
   game_participants: {
