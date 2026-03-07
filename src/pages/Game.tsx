@@ -1261,6 +1261,40 @@ const Game = () => {
     }
     const finalGuess = guessArray.join('');
 
+    // ─── Bidirectional validation: check crossing words at crossover tiles ───
+    const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, wordLen, activeWord.direction);
+    const invalidCrossWords: string[] = [];
+    for (let i = 0; i < activeCells.length; i++) {
+      const cellKey = `${activeCells[i].row}-${activeCells[i].col}`;
+      for (const crossWord of latestWords) {
+        if (crossWord.id === currentActiveId || crossWord.is_solved) continue;
+        const crossCells = getCellsForWord(crossWord.start_row, crossWord.start_col, wordOrLen(crossWord), crossWord.direction);
+        const crossIdx = crossCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+        if (crossIdx === -1) continue;
+        // Build what the crossing word would look like with this guess's letter
+        const crossPrefilled = getPrefilledGuess(crossWord, latestWords);
+        const crossArr = crossPrefilled.split('');
+        // Place the letter from our guess at the crossover position
+        crossArr[crossIdx] = finalGuess[i].toUpperCase();
+        // Check if the crossing word is now fully filled
+        if (crossArr.every(ch => ch !== ' ')) {
+          const crossWordStr = crossArr.join('');
+          if (!isWordInDictionary(crossWordStr, currentDict)) {
+            invalidCrossWords.push(crossWordStr);
+          }
+        }
+      }
+    }
+    if (invalidCrossWords.length > 0) {
+      const unique = [...new Set(invalidCrossWords)];
+      toast({
+        title: "Invalid crossing word",
+        description: `Your guess would form ${unique.map(w => `"${w}"`).join(', ')} in a crossing direction, which ${unique.length === 1 ? "isn't" : "aren't"} in our dictionary.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!gameId) return;
 
     // Submit to server — server is the single source of truth for feedback
