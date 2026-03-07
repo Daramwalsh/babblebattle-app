@@ -20,6 +20,7 @@ interface GameData {
   id: string;
   status: string;
   created_at: string;
+  updated_at: string;
   board_seed: string;
   current_turn_user_id: string | null;
   game_participants: {
@@ -486,7 +487,7 @@ const Game = () => {
 
     try {
       const [gameRes, wordsRes, participantsRes, guessesRes] = await Promise.all([
-        supabase.from("games").select("current_turn_user_id, status").eq("id", gameId).single(),
+        supabase.from("games").select("current_turn_user_id, status, updated_at").eq("id", gameId).single(),
         supabase.from("game_words_safe").select("*").eq("game_id", gameId),
         (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
         supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
@@ -519,6 +520,7 @@ const Game = () => {
           ...prev,
           current_turn_user_id: gd.current_turn_user_id,
           status: gd.status,
+          updated_at: gd.updated_at ?? prev.updated_at,
           game_participants: participantsRes.data || prev.game_participants,
         };
       });
@@ -599,7 +601,7 @@ const Game = () => {
       setUserId(user.id);
 
       const { data, error } = await (supabase.from("games").select(`
-        id, status, created_at, board_seed, current_turn_user_id,
+        id, status, created_at, updated_at, board_seed, current_turn_user_id,
         game_participants(user_id, score, status, profiles(display_name, avatar_url))
       `) as any).eq("id", gameId).single();
 
@@ -1812,6 +1814,7 @@ const Game = () => {
               isMultiplayer={isMultiplayer}
               gameId={gameId!}
               userId={userId}
+              gameUpdatedAt={game.updated_at ?? game.created_at}
               profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
               onProfileClick={(id) => navigate(`/profile/${id}`)}
             />
