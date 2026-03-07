@@ -1812,6 +1812,7 @@ const Game = () => {
               isMultiplayer={isMultiplayer}
               gameId={gameId!}
               userId={userId}
+              gameUpdatedAt={game.updated_at ?? game.created_at}
               profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
               onProfileClick={(id) => navigate(`/profile/${id}`)}
             />

@@ -1,4 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import GameChat from "./GameChat";
 
 interface Participant {
@@ -17,12 +19,32 @@ interface Props {
   isMultiplayer: boolean;
   gameId: string;
   userId: string;
+  gameUpdatedAt: string;
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
   onProfileClick: (userId: string) => void;
 }
 
 const NOTCH_R = 26;
-const AVATAR_PAD = 5; // gap between avatar ring and SVG stroke
+
+const POKE_DELAY_MS = 5 * 60 * 1000; // 5 minutes
+
+const POKE_MESSAGES = [
+  "Oi! Your tiles are getting cold 🥶",
+  "Did you fall asleep on the board? 😴",
+  "The letters miss you... come back! 💌",
+  "Are you strategising or napping? 🤔💤",
+  "Your opponent is growing old waiting ⏳👴",
+  "The tiles are staging a protest 🪧",
+  "Hello? Is anybody home? 🏠👀",
+  "Even the dictionary is yawning 📖🥱",
+  "Tick tock, tick tock... ⏰",
+  "The board called — it wants attention 📞",
+  "Your letters are filing a missing persons report 🔍",
+  "Speed round? More like sleep round 😂",
+  "Legend has it, they're still thinking... 🤣",
+  "Come on, even a sloth would've played by now 🦥",
+  "Your opponent just aged a year waiting 🎂",
+];
 
 const PlayerCardsWithNotch = ({
   sortedParticipants,
@@ -30,6 +52,7 @@ const PlayerCardsWithNotch = ({
   isMultiplayer,
   gameId,
   userId,
+  gameUpdatedAt,
   profiles,
   onProfileClick,
 }: Props) => {
@@ -41,6 +64,75 @@ const PlayerCardsWithNotch = ({
     left: { cx: number; cy: number; r: number } | null;
     right: { cx: number; cy: number; r: number } | null;
   }>({ left: null, right: null });
+  const [showPoke, setShowPoke] = useState(false);
+  const [poking, setPoking] = useState(false);
+  const { toast } = useToast();
+
+  // Determine if opponent is the one whose turn it is and they've been inactive 5min+
+  const opponentId = sortedParticipants.find(p => p.user_id !== userId)?.user_id;
+  const isOpponentsTurn = currentTurnUserId === opponentId;
+
+  useEffect(() => {
+    if (!isOpponentsTurn || !gameUpdatedAt) {
+      setShowPoke(false);
+      return;
+    }
+
+    const updatedMs = new Date(gameUpdatedAt).getTime();
+    const elapsed = Date.now() - updatedMs;
+    const remaining = POKE_DELAY_MS - elapsed;
+
+    if (remaining <= 0) {
+      setShowPoke(true);
+      return;
+    }
+
+    setShowPoke(false);
+    const timer = setTimeout(() => setShowPoke(true), remaining);
+    return () => clearTimeout(timer);
+  }, [isOpponentsTurn, gameUpdatedAt]);
+
+  const handlePoke = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (poking || !opponentId) return;
+    setPoking(true);
+
+    try {
+      const message = POKE_MESSAGES[Math.floor(Math.random() * POKE_MESSAGES.length)];
+
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({
+            type: "poke",
+            target_user_id: opponentId,
+            game_id: gameId,
+            actor_name: sortedParticipants.find(p => p.user_id === userId)?.profiles.display_name || "Someone",
+            poke_message: message,
+          }),
+        }
+      );
+
+      if (res.ok) {
+        toast({ title: "Poked! 👉", description: "They'll get the message 😏" });
+        // Hide button for a while after poking
+        setShowPoke(false);
+        setTimeout(() => setShowPoke(true), 60_000); // re-show after 1min
+      } else {
+        toast({ title: "Poke failed", description: "Try again later", variant: "destructive" });
+      }
+    } catch {
+      toast({ title: "Poke failed", description: "Try again later", variant: "destructive" });
+    } finally {
+      setPoking(false);
+    }
+  };
 
   const measure = useCallback(() => {
     if (!containerRef.current) return;
@@ -85,7 +177,7 @@ const PlayerCardsWithNotch = ({
     if (!avatar) return "";
 
     const ax = avatar.cx;
-    const arcR = h / 2; // true semicircle: radius = half the card height
+    const arcR = h / 2;
 
     if (isLeft) {
       return [
@@ -95,7 +187,6 @@ const PlayerCardsWithNotch = ({
         `A ${nr} ${nr} 0 0 0 ${midX} ${midY + nr}`,
         `L ${midX} ${h}`,
         `L ${ax} ${h}`,
-        // True semicircle from bottom to top, bulging left
         `A ${arcR} ${arcR} 0 0 1 ${ax} 0`,
         `Z`,
       ].join(" ");
@@ -103,7 +194,6 @@ const PlayerCardsWithNotch = ({
       return [
         `M ${midX} 0`,
         `L ${ax} 0`,
-        // True semicircle from top to bottom, bulging right
         `A ${arcR} ${arcR} 0 0 1 ${ax} ${h}`,
         `L ${midX} ${h}`,
         `L ${midX} ${midY + nr}`,
@@ -114,6 +204,10 @@ const PlayerCardsWithNotch = ({
     }
   };
 
+  // Determine which side the opponent is on
+  const opponentIdx = sortedParticipants.findIndex(p => p.user_id === opponentId);
+  const pokeIsLeft = opponentIdx === 0;
+
   return (
     <div className="relative" ref={containerRef}>
       {/* Two cards side by side */}
@@ -121,7 +215,6 @@ const PlayerCardsWithNotch = ({
         {/* Left card */}
         {(() => {
           const p = sortedParticipants[0];
-          const isTurn = currentTurnUserId === p.user_id;
           return (
             <div
               className="flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer"
@@ -145,6 +238,16 @@ const PlayerCardsWithNotch = ({
                   <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
                 </div>
               </div>
+              {/* Poke button for left-side opponent */}
+              {showPoke && pokeIsLeft && (
+                <button
+                  onClick={handlePoke}
+                  disabled={poking}
+                  className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/80 transition-all animate-in fade-in slide-in-from-bottom-1 duration-300 disabled:opacity-50 z-40"
+                >
+                  {poking ? "..." : "👉 Poke"}
+                </button>
+              )}
             </div>
           );
         })()}
@@ -152,7 +255,6 @@ const PlayerCardsWithNotch = ({
         {/* Right card */}
         {(() => {
           const p = sortedParticipants[1];
-          const isTurn = currentTurnUserId === p.user_id;
           return (
             <div
               className="flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer"
@@ -176,6 +278,16 @@ const PlayerCardsWithNotch = ({
                   <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
                 </div>
               </div>
+              {/* Poke button for right-side opponent */}
+              {showPoke && !pokeIsLeft && (
+                <button
+                  onClick={handlePoke}
+                  disabled={poking}
+                  className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/80 transition-all animate-in fade-in slide-in-from-bottom-1 duration-300 disabled:opacity-50 z-40"
+                >
+                  {poking ? "..." : "👉 Poke"}
+                </button>
+              )}
             </div>
           );
         })()}
@@ -188,7 +300,6 @@ const PlayerCardsWithNotch = ({
           viewBox={`0 0 ${w} ${h}`}
           style={{ overflow: "visible" }}
         >
-          {/* Non-active card: shaped fill, no border */}
           {turnIdx >= 0 && (
             <path
               d={buildPath(turnIdx !== 0)}
@@ -196,7 +307,6 @@ const PlayerCardsWithNotch = ({
               stroke="none"
             />
           )}
-          {/* Active turn card: shaped fill + border */}
           {turnIdx >= 0 && (
             <path
               d={buildPath(turnIdx === 0)}
@@ -209,7 +319,7 @@ const PlayerCardsWithNotch = ({
         </svg>
       )}
 
-      {/* Chat button centered with bg ring for visual cutout */}
+      {/* Chat button centered */}
       <div
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
         onClick={(e) => e.stopPropagation()}

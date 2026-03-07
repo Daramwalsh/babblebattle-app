@@ -399,6 +399,18 @@ Deno.serve(async (req) => {
         url: `/game/${gameId}`,
         tag: `game-outcome-${gameId}`,
       });
+    } else if (type === "poke") {
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      const pokeMessage = body.poke_message || "Hurry up and take your turn! 😤";
+      notificationPayload = JSON.stringify({
+        title: `${actorName} poked you! 👉`,
+        body: pokeMessage,
+        icon: "/pwa-192x192.png",
+        url: `/game/${gameId}`,
+        tag: `poke-${gameId}`,
+      });
     } else if (type === "chat_message") {
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
