@@ -294,26 +294,42 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Internal-only function called by pg_net from DB triggers
-    // Authenticate via shared secret stored in Supabase Vault + edge function env
-    const notifySecret = Deno.env.get("NOTIFY_SECRET");
-    if (notifySecret) {
-      const requestSecret = req.headers.get("x-notify-secret");
-      if (!requestSecret || requestSecret !== notifySecret) {
-        console.error("[notify] Unauthorized: invalid or missing x-notify-secret header");
-        return new Response(
-          JSON.stringify({ error: "Unauthorized" }),
-          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    }
-
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
     const body = await req.json();
     const type = body.type || "turn";
 
     console.log(`[notify] Accepted request: type=${type}`);
+
+    // Auth: poke type uses Bearer token; everything else uses x-notify-secret
+    let authenticatedUserId: string | null = null;
+    if (type === "poke") {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user }, error: userError } = await userClient.auth.getUser();
+      if (userError || !user) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      authenticatedUserId = user.id;
+    } else {
+      const notifySecret = Deno.env.get("NOTIFY_SECRET");
+      if (notifySecret) {
+        const requestSecret = req.headers.get("x-notify-secret");
+        if (!requestSecret || requestSecret !== notifySecret) {
+          console.error("[notify] Unauthorized: invalid or missing x-notify-secret header");
+          return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
