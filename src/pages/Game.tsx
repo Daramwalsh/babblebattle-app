@@ -1157,34 +1157,40 @@ const Game = () => {
     // Prefer unsolved words when available
     const unsolvedWords = matchingWords.filter(w => !w.is_solved);
     const preferredWords = unsolvedWords.length > 0 ? unsolvedWords : matchingWords;
-    if (matchingWords.length === 1) {
-      const word = matchingWords[0];
+    if (preferredWords.length === 1) {
+      const word = preferredWords[0];
       setActiveWordIdSafe(word.id);
-      const prefilled = getPrefilledGuess(word, latestWords);
-      const existing = guessesRef.current.get(word.id) || prefilled;
-      const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-      setGuessEnforced(word.id, merged);
+      if (!word.is_solved) {
+        const prefilled = getPrefilledGuess(word, latestWords);
+        const existing = guessesRef.current.get(word.id) || prefilled;
+        const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+        setGuessEnforced(word.id, merged);
+      }
       return;
     }
     // Multiple words at this cell — toggle between them
     const currentActive = activeWordIdRef.current;
-    if (currentActive && matchingWords.some(w => w.id === currentActive)) {
-      const otherWord = matchingWords.find(w => w.id !== currentActive);
+    if (currentActive && preferredWords.some(w => w.id === currentActive)) {
+      const otherWord = preferredWords.find(w => w.id !== currentActive);
       if (otherWord) {
         setActiveWordIdSafe(otherWord.id);
-        const prefilled = getPrefilledGuess(otherWord, latestWords);
-        const existing = guessesRef.current.get(otherWord.id) || prefilled;
-        const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-        setGuessEnforced(otherWord.id, merged);
+        if (!otherWord.is_solved) {
+          const prefilled = getPrefilledGuess(otherWord, latestWords);
+          const existing = guessesRef.current.get(otherWord.id) || prefilled;
+          const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+          setGuessEnforced(otherWord.id, merged);
+        }
         return;
       }
     }
-    const selectedWord = matchingWords[0];
+    const selectedWord = preferredWords[0];
     setActiveWordIdSafe(selectedWord.id);
-    const prefilled = getPrefilledGuess(selectedWord, latestWords);
-    const existing = guessesRef.current.get(selectedWord.id) || prefilled;
-    const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-    setGuessEnforced(selectedWord.id, merged);
+    if (!selectedWord.is_solved) {
+      const prefilled = getPrefilledGuess(selectedWord, latestWords);
+      const existing = guessesRef.current.get(selectedWord.id) || prefilled;
+      const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+      setGuessEnforced(selectedWord.id, merged);
+    }
   };
 
   const handleKeyPress = (key: string) => {
