@@ -1199,7 +1199,7 @@ const Game = () => {
     const latestWords = wordsRef.current;
     const latestGuesses = guessesRef.current;
     const activeWord = latestWords.find(w => w.id === currentActiveId);
-    if (!activeWord) return;
+    if (!activeWord || activeWord.is_solved) return;
     const currentGuess = latestGuesses.get(currentActiveId) || '';
     const guessArray = currentGuess.split('');
     while (guessArray.length < getWordLen(activeWord)) guessArray.push(' ');
