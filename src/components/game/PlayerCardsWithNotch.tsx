@@ -235,19 +235,20 @@ const PlayerCardsWithNotch = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
-                  <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                    {showPoke && pokeIsLeft && (
+                      <button
+                        onClick={handlePoke}
+                        disabled={poking}
+                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary hover:bg-primary/30 border border-primary/40 transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
+                      >
+                        {poking ? "..." : "👉 Poke"}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-              {/* Poke button for left-side opponent */}
-              {showPoke && pokeIsLeft && (
-                <button
-                  onClick={handlePoke}
-                  disabled={poking}
-                  className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/80 transition-all animate-in fade-in slide-in-from-bottom-1 duration-300 disabled:opacity-50 z-40"
-                >
-                  {poking ? "..." : "👉 Poke"}
-                </button>
-              )}
             </div>
           );
         })()}
@@ -275,19 +276,20 @@ const PlayerCardsWithNotch = ({
                 </div>
                 <div className="flex-1 min-w-0 text-right">
                   <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
-                  <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    {showPoke && !pokeIsLeft && (
+                      <button
+                        onClick={handlePoke}
+                        disabled={poking}
+                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary hover:bg-primary/30 border border-primary/40 transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
+                      >
+                        {poking ? "..." : "Poke 👈"}
+                      </button>
+                    )}
+                    <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                  </div>
                 </div>
               </div>
-              {/* Poke button for right-side opponent */}
-              {showPoke && !pokeIsLeft && (
-                <button
-                  onClick={handlePoke}
-                  disabled={poking}
-                  className="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/80 transition-all animate-in fade-in slide-in-from-bottom-1 duration-300 disabled:opacity-50 z-40"
-                >
-                  {poking ? "..." : "👉 Poke"}
-                </button>
-              )}
             </div>
           );
         })()}
