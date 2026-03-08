@@ -912,6 +912,9 @@ const Game = () => {
               }
             }
 
+            // Re-derive all board state to clean up stale keyboard colors on crossing words
+            syncBoardFromServer('opponent_crossover');
+
             // Apply crossover_feedback from the realtime payload
             const realtimeCf = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
             if (realtimeCf && Array.isArray(realtimeCf) && g.user_id !== userIdRef.current) {
