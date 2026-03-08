@@ -1236,6 +1236,9 @@ const Game = () => {
   const handleEnter = async () => {
     const currentActiveId = activeWordIdRef.current;
     if (!currentActiveId) return;
+    // Block submission for solved words
+    const activeW = wordsRef.current.find(w => w.id === currentActiveId);
+    if (activeW?.is_solved) return;
     const currentGame = gameRef.current;
     const currentUserId = userIdRef.current;
     const currentDict = dictionaryRef.current;
