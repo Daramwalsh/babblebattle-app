@@ -1148,12 +1148,15 @@ const Game = () => {
     if (currentGame?.status === 'resigned' || currentGame?.status === 'completed') return;
     const latestWords = wordsRef.current;
     const cellKey = `${row}-${col}`;
+    // Include solved words so players can tap them to view guess history
     const matchingWords = latestWords.filter(word => {
-      if (word.is_solved) return false;
       const cells = getCellsForWord(word.start_row, word.start_col, wordOrLen(word), word.direction);
       return cells.some(c => `${c.row}-${c.col}` === cellKey);
     });
     if (matchingWords.length === 0) return;
+    // Prefer unsolved words when available
+    const unsolvedWords = matchingWords.filter(w => !w.is_solved);
+    const preferredWords = unsolvedWords.length > 0 ? unsolvedWords : matchingWords;
     if (matchingWords.length === 1) {
       const word = matchingWords[0];
       setActiveWordIdSafe(word.id);
