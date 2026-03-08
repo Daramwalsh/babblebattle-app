@@ -1215,7 +1215,7 @@ const Game = () => {
     const latestWords = wordsRef.current;
     const latestGuesses = guessesRef.current;
     const activeWord = latestWords.find(w => w.id === currentActiveId);
-    if (!activeWord) return;
+    if (!activeWord || activeWord.is_solved) return;
     const currentGuess = latestGuesses.get(currentActiveId) || '';
     const prefilledGuess = getPrefilledGuess(activeWord, latestWords);
     const guessArray = currentGuess.split('');
