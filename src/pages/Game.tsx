@@ -1148,40 +1148,49 @@ const Game = () => {
     if (currentGame?.status === 'resigned' || currentGame?.status === 'completed') return;
     const latestWords = wordsRef.current;
     const cellKey = `${row}-${col}`;
+    // Include solved words so players can tap them to view guess history
     const matchingWords = latestWords.filter(word => {
-      if (word.is_solved) return false;
       const cells = getCellsForWord(word.start_row, word.start_col, wordOrLen(word), word.direction);
       return cells.some(c => `${c.row}-${c.col}` === cellKey);
     });
     if (matchingWords.length === 0) return;
-    if (matchingWords.length === 1) {
-      const word = matchingWords[0];
+    // Prefer unsolved words when available
+    const unsolvedWords = matchingWords.filter(w => !w.is_solved);
+    const preferredWords = unsolvedWords.length > 0 ? unsolvedWords : matchingWords;
+    if (preferredWords.length === 1) {
+      const word = preferredWords[0];
       setActiveWordIdSafe(word.id);
-      const prefilled = getPrefilledGuess(word, latestWords);
-      const existing = guessesRef.current.get(word.id) || prefilled;
-      const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-      setGuessEnforced(word.id, merged);
+      if (!word.is_solved) {
+        const prefilled = getPrefilledGuess(word, latestWords);
+        const existing = guessesRef.current.get(word.id) || prefilled;
+        const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+        setGuessEnforced(word.id, merged);
+      }
       return;
     }
     // Multiple words at this cell — toggle between them
     const currentActive = activeWordIdRef.current;
-    if (currentActive && matchingWords.some(w => w.id === currentActive)) {
-      const otherWord = matchingWords.find(w => w.id !== currentActive);
+    if (currentActive && preferredWords.some(w => w.id === currentActive)) {
+      const otherWord = preferredWords.find(w => w.id !== currentActive);
       if (otherWord) {
         setActiveWordIdSafe(otherWord.id);
-        const prefilled = getPrefilledGuess(otherWord, latestWords);
-        const existing = guessesRef.current.get(otherWord.id) || prefilled;
-        const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-        setGuessEnforced(otherWord.id, merged);
+        if (!otherWord.is_solved) {
+          const prefilled = getPrefilledGuess(otherWord, latestWords);
+          const existing = guessesRef.current.get(otherWord.id) || prefilled;
+          const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+          setGuessEnforced(otherWord.id, merged);
+        }
         return;
       }
     }
-    const selectedWord = matchingWords[0];
+    const selectedWord = preferredWords[0];
     setActiveWordIdSafe(selectedWord.id);
-    const prefilled = getPrefilledGuess(selectedWord, latestWords);
-    const existing = guessesRef.current.get(selectedWord.id) || prefilled;
-    const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
-    setGuessEnforced(selectedWord.id, merged);
+    if (!selectedWord.is_solved) {
+      const prefilled = getPrefilledGuess(selectedWord, latestWords);
+      const existing = guessesRef.current.get(selectedWord.id) || prefilled;
+      const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+      setGuessEnforced(selectedWord.id, merged);
+    }
   };
 
   const handleKeyPress = (key: string) => {
@@ -1190,7 +1199,7 @@ const Game = () => {
     const latestWords = wordsRef.current;
     const latestGuesses = guessesRef.current;
     const activeWord = latestWords.find(w => w.id === currentActiveId);
-    if (!activeWord) return;
+    if (!activeWord || activeWord.is_solved) return;
     const currentGuess = latestGuesses.get(currentActiveId) || '';
     const guessArray = currentGuess.split('');
     while (guessArray.length < getWordLen(activeWord)) guessArray.push(' ');
@@ -1206,7 +1215,7 @@ const Game = () => {
     const latestWords = wordsRef.current;
     const latestGuesses = guessesRef.current;
     const activeWord = latestWords.find(w => w.id === currentActiveId);
-    if (!activeWord) return;
+    if (!activeWord || activeWord.is_solved) return;
     const currentGuess = latestGuesses.get(currentActiveId) || '';
     const prefilledGuess = getPrefilledGuess(activeWord, latestWords);
     const guessArray = currentGuess.split('');
@@ -1227,6 +1236,9 @@ const Game = () => {
   const handleEnter = async () => {
     const currentActiveId = activeWordIdRef.current;
     if (!currentActiveId) return;
+    // Block submission for solved words
+    const activeW = wordsRef.current.find(w => w.id === currentActiveId);
+    if (activeW?.is_solved) return;
     const currentGame = gameRef.current;
     const currentUserId = userIdRef.current;
     const currentDict = dictionaryRef.current;
