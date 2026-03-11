@@ -1,21 +1,19 @@
 
 
-## Revised Gazumped Logic
+## Problem
 
-**Current behavior**: Triggers if *you* had >50% correct positions when the opponent solves a word.
+When you solve a word, the `previousFeedback` stored for adjacent unsolved words can become stale. For example, a tile might show as 'present' (orange) or 'absent' (grey) in a crossing word, but now that the solved word's letters are fully known, those color indicators may be misleading. The current code cleans up state for the solved word itself (lines 1352-1356 in Game.tsx) and applies crossover updates, but does **not** re-evaluate the feedback of other adjacent unsolved words.
 
-**New behavior**: Triggers when both players have guessed at a word, and the solver had *fewer* correct positions than the other player before solving it. The player who was "ahead" gets gazumped.
+## Solution
 
-### Changes
+After solving a word (including chain-solved words), trigger `syncBoardFromServer('word_solved')` to re-derive all board state from the server. The `deriveGuessState` function already correctly skips solved words during crossover propagation and feedback computation, so a full re-sync will produce accurate, up-to-date color coding for all remaining unsolved words.
 
-**File: `src/pages/Game.tsx`** (lines 761-785) — Replace the gazumped detection block:
+## Technical Details
 
-1. From `allGuessHistoryRef`, count unique correct positions for **each player** on the solved word (filtering by `userId`)
-2. The solver is `g.user_id`. The other player is the current user (since this runs in the opponent's Realtime handler, `g.user_id` is the opponent/solver)
-3. Compare: if `myCorrectPositions.size > opponentCorrectPositions.size` (i.e., the current user had more progress but the opponent solved it), trigger gazumped
-4. Also require that the current user had at least 1 correct position (they were actually working on it)
-5. Keep the existing game-ending suppression check
-6. Remove the crossover-based inflation from `confirmedCorrectRef` — only count direct guess feedback to make the comparison fair (both players measured the same way)
+**File: `src/pages/Game.tsx`** — In the word-solved branch (around line 1416-1418, after crossover updates are applied and before `setActiveWordIdSafe(null)`), add a call to `syncBoardFromServer('word_solved')`. This re-fetches the guess history and words from the server and re-runs `deriveGuessState` with the updated solved status, ensuring no stale feedback persists on adjacent words.
 
-This means: "You had more green letters than your opponent on this word, but they solved it first — you've been gazumped!"
+This approach is safe because:
+- `syncBoardFromServer` already handles concurrent calls via the sync guard (`isSyncingRef`)
+- The word-solved animation takes ~1-2 seconds, providing natural delay for the network round-trip
+- `deriveGuessState` already filters solved words from crossover propagation (line 147: `if (w.is_solved) continue`)
 
