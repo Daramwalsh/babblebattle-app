@@ -758,29 +758,26 @@ const Game = () => {
                 const wordObj = wordsRef.current.find(w => w.id === g.word_id);
                 setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName: opponentName });
 
-                // ─── Gazumped detection: did current user have >50% of this word's letters correct? ───
-                const wordLen = wordObj ? getWordLen(wordObj) : g.guess.length;
-                // Count unique correct positions from ONLY the current user's guesses for this word
-                const myHistory = allGuessHistoryRef.current.get(g.word_id) || [];
+                // ─── Gazumped detection: did current user have more progress than the solver? ───
+                const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
                 const myCorrectPositions = new Set<number>();
-                for (const entry of myHistory) {
-                  if (entry.userId !== userIdRef.current) continue;
+                const opponentCorrectPositions = new Set<number>();
+                for (const entry of wordHistory) {
                   entry.feedback.forEach((fb, idx) => {
-                    if (fb === 'correct') myCorrectPositions.add(idx);
+                    if (fb === 'correct') {
+                      if (entry.userId === userIdRef.current) {
+                        myCorrectPositions.add(idx);
+                      } else {
+                        opponentCorrectPositions.add(idx);
+                      }
+                    }
                   });
                 }
-                // Also count confirmed correct positions from crossover feedback
-                const myConfirmed = confirmedCorrectRef.current.get(g.word_id);
-                if (myConfirmed) {
-                  for (const [pos] of myConfirmed) {
-                    myCorrectPositions.add(pos);
-                  }
-                }
-                console.log('[Gazumped check]', { wordId: g.word_id, wordLen, myCorrectPositions: myCorrectPositions.size, threshold: wordLen / 2 });
+                console.log('[Gazumped check]', { wordId: g.word_id, myCorrect: myCorrectPositions.size, opponentCorrect: opponentCorrectPositions.size });
                 // Skip gazumped if this solve ends the game (all words will be solved)
                 const remainingUnsolved = wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
                 const isGameEnding = remainingUnsolved.length === 0;
-                if (myCorrectPositions.size > Math.floor(wordLen / 2) && !isGameEnding) {
+                if (myCorrectPositions.size > 0 && myCorrectPositions.size > opponentCorrectPositions.size && !isGameEnding) {
                   setTimeout(() => setShowGazumped(true), 1200);
                 }
               } else {
