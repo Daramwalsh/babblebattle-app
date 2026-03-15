@@ -488,7 +488,7 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label */}
                 {!showTile && premiumLabel && (
-                  <span className={cn("text-[6px] xs:text-[8px] sm:text-xs font-extrabold text-center leading-tight", premiumLabelColor)}>
+                  <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
                     {premiumLabel}
                   </span>
                 )}
