@@ -427,27 +427,27 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-rose-400/70";
+                  premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-rose-500/80";
+                  premiumTileLabelColor = "text-rose-500";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-emerald-400/70";
+                  premiumBorderClass = "border-emerald-400";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-emerald-500/80";
+                  premiumTileLabelColor = "text-emerald-500";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-cyan-400/70";
+                  premiumBorderClass = "border-cyan-400";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-cyan-500/80";
+                  premiumTileLabelColor = "text-cyan-500";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-yellow-400/70";
+                  premiumBorderClass = "border-yellow-400";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-yellow-500/80";
+                  premiumTileLabelColor = "text-yellow-500";
                   break;
                 case 'center':
-                  premiumBorderClass = "border-rose-500/70";
+                  premiumBorderClass = "border-rose-500";
                   break;
               }
             }
