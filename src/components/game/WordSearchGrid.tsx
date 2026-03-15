@@ -408,9 +408,9 @@ export const WordSearchGrid = ({
                 premiumLabelColor = "text-cyan-300/70";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-amber-300/40 to-amber-400/25";
+                boardBgColor = "bg-gradient-to-br from-orange-300/40 to-orange-400/25";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-amber-300/70";
+                premiumLabelColor = "text-orange-300/70";
                 break;
             }
 
