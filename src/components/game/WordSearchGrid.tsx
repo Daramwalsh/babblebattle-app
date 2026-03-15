@@ -584,7 +584,7 @@ export const WordSearchGrid = ({
                   >
                     {activeWord.points}
                   </div>
-                  {/* History badge - bottom right (opposite corner) */}
+                  {/* History badge - bottom left for vertical, top right for horizontal */}
                   {wordGuesses.length > 0 && (
                     <button
                       onClick={(e) => { e.stopPropagation(); setShowHistory(true); }}
@@ -592,8 +592,9 @@ export const WordSearchGrid = ({
                       style={{
                         width: 22,
                         height: 22,
-                        bottom: -11,
-                        right: -11,
+                        ...(activeWord.direction === 'horizontal' || activeWord.direction === 'diagonal-down'
+                          ? { top: -11, right: -11 }
+                          : { bottom: -11, left: -11 }),
                         zIndex: 21,
                         pointerEvents: 'auto',
                       }}
