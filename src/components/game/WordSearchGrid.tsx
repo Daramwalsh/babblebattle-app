@@ -408,9 +408,9 @@ export const WordSearchGrid = ({
                 premiumLabelColor = "text-blue-300/50";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-pink-400/35 to-pink-500/35";
+                boardBgColor = "bg-gradient-to-br from-rose-500/35 to-rose-600/35";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-pink-200/50";
+                premiumLabelColor = "text-rose-300/50";
                 break;
             }
 
@@ -442,9 +442,9 @@ export const WordSearchGrid = ({
                   premiumTileLabelColor = "text-blue-600/80";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-pink-400/70";
+                  premiumBorderClass = "border-rose-500/70";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-pink-400/80";
+                  premiumTileLabelColor = "text-rose-500/80";
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-500/70";
