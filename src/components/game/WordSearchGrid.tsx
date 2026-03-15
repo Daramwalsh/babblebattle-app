@@ -393,24 +393,24 @@ export const WordSearchGrid = ({
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 break;
               case 'triple-word':
-                boardBgColor = "bg-gradient-to-br from-rose-300 to-rose-400";
+                boardBgColor = "bg-gradient-to-br from-rose-300/40 to-rose-400/25";
                 premiumLabel = "3W";
-                premiumLabelColor = "text-rose-50";
+                premiumLabelColor = "text-rose-300/70";
                 break;
               case 'double-word':
-                boardBgColor = "bg-gradient-to-br from-emerald-300 to-emerald-400";
+                boardBgColor = "bg-gradient-to-br from-emerald-300/40 to-emerald-400/25";
                 premiumLabel = "2W";
-                premiumLabelColor = "text-emerald-50";
+                premiumLabelColor = "text-emerald-300/70";
                 break;
               case 'triple-letter':
-                boardBgColor = "bg-gradient-to-br from-cyan-300 to-cyan-400";
+                boardBgColor = "bg-gradient-to-br from-cyan-300/40 to-cyan-400/25";
                 premiumLabel = "3L";
-                premiumLabelColor = "text-cyan-50";
+                premiumLabelColor = "text-cyan-300/70";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-yellow-300 to-yellow-400";
+                boardBgColor = "bg-gradient-to-br from-yellow-300/40 to-yellow-400/25";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-yellow-50";
+                premiumLabelColor = "text-yellow-300/70";
                 break;
             }
 
