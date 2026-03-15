@@ -393,24 +393,24 @@ export const WordSearchGrid = ({
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 break;
               case 'triple-word':
-                boardBgColor = "bg-gradient-to-br from-rose-400 to-rose-500";
+                boardBgColor = "bg-gradient-to-br from-rose-300 to-rose-400";
                 premiumLabel = "3W";
-                premiumLabelColor = "text-rose-100";
+                premiumLabelColor = "text-rose-50";
                 break;
               case 'double-word':
-                boardBgColor = "bg-gradient-to-br from-emerald-400 to-emerald-500";
+                boardBgColor = "bg-gradient-to-br from-emerald-300 to-emerald-400";
                 premiumLabel = "2W";
-                premiumLabelColor = "text-emerald-100";
+                premiumLabelColor = "text-emerald-50";
                 break;
               case 'triple-letter':
-                boardBgColor = "bg-gradient-to-br from-cyan-400 to-cyan-500";
+                boardBgColor = "bg-gradient-to-br from-cyan-300 to-cyan-400";
                 premiumLabel = "3L";
-                premiumLabelColor = "text-cyan-100";
+                premiumLabelColor = "text-cyan-50";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-yellow-400 to-yellow-500";
+                boardBgColor = "bg-gradient-to-br from-yellow-300 to-yellow-400";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-yellow-100";
+                premiumLabelColor = "text-yellow-50";
                 break;
             }
 
@@ -427,27 +427,27 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-rose-400";
+                  premiumBorderClass = "border-rose-300";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-rose-500";
+                  premiumTileLabelColor = "text-rose-400";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-emerald-400";
+                  premiumBorderClass = "border-emerald-300";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-emerald-500";
+                  premiumTileLabelColor = "text-emerald-400";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-cyan-400";
+                  premiumBorderClass = "border-cyan-300";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-cyan-500";
+                  premiumTileLabelColor = "text-cyan-400";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-yellow-400";
+                  premiumBorderClass = "border-yellow-300";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-yellow-500";
+                  premiumTileLabelColor = "text-yellow-400";
                   break;
                 case 'center':
-                  premiumBorderClass = "border-rose-500";
+                  premiumBorderClass = "border-rose-400";
                   break;
               }
             }
