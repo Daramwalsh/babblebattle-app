@@ -1,25 +1,19 @@
 
 
-## Plan: Update Premium Square Colors to Option 2
+## Problem
 
-**One file to edit:** `src/components/game/WordSearchGrid.tsx`
+When you solve a word, the `previousFeedback` stored for adjacent unsolved words can become stale. For example, a tile might show as 'present' (orange) or 'absent' (grey) in a crossing word, but now that the solved word's letters are fully known, those color indicators may be misleading. The current code cleans up state for the solved word itself (lines 1352-1356 in Game.tsx) and applies crossover updates, but does **not** re-evaluate the feedback of other adjacent unsolved words.
 
-### New Color Palette
+## Solution
 
-| Square | Color | Board Background | Board Label | Tile Border | Tile Label |
-|--------|-------|-----------------|-------------|-------------|------------|
-| **3W** | Coral | `rose-400/50` → `rose-500/50` | `rose-200/60` | `rose-400/70` | `rose-500/80` |
-| **2W** | Mint | `emerald-400/50` → `emerald-500/50` | `emerald-200/60` | `emerald-400/70` | `emerald-500/80` |
-| **3L** | Cyan | `cyan-400/50` → `cyan-500/50` | `cyan-200/60` | `cyan-400/70` | `cyan-500/80` |
-| **2L** | Yellow | `yellow-400/50` → `yellow-500/50` | `yellow-200/60` | `yellow-400/70` | `yellow-500/80` |
+After solving a word (including chain-solved words), trigger `syncBoardFromServer('word_solved')` to re-derive all board state from the server. The `deriveGuessState` function already correctly skips solved words during crossover propagation and feedback computation, so a full re-sync will produce accurate, up-to-date color coding for all remaining unsolved words.
 
-### Changes
+## Technical Details
 
-Two switch blocks (~lines 391–414 and ~lines 428–452):
+**File: `src/pages/Game.tsx`** — In the word-solved branch (around line 1416-1418, after crossover updates are applied and before `setActiveWordIdSafe(null)`), add a call to `syncBoardFromServer('word_solved')`. This re-fetches the guess history and words from the server and re-runs `deriveGuessState` with the updated solved status, ensuring no stale feedback persists on adjacent words.
 
-1. **Board backgrounds** — Replace red/amber/blue/rose gradients with coral/mint/cyan/yellow at ~50% opacity for vibrant pastel feel
-2. **Board labels** — Use lighter shades (200) at 60% opacity for subtle labeling
-3. **Tile borders & labels** — Update to matching color families so premium indicators persist on tiles
-
-Center square stays as-is (rose-800).
+This approach is safe because:
+- `syncBoardFromServer` already handles concurrent calls via the sync guard (`isSyncingRef`)
+- The word-solved animation takes ~1-2 seconds, providing natural delay for the network round-trip
+- `deriveGuessState` already filters solved words from crossover propagation (line 147: `if (w.is_solved) continue`)
 

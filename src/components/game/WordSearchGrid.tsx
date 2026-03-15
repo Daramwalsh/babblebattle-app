@@ -393,24 +393,24 @@ export const WordSearchGrid = ({
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 break;
               case 'triple-word':
-                boardBgColor = "bg-gradient-to-br from-red-600/60 to-red-700/60";
+                boardBgColor = "bg-gradient-to-br from-rose-400/50 to-rose-500/50";
                 premiumLabel = "3W";
-                premiumLabelColor = "text-red-300/50";
+                premiumLabelColor = "text-rose-200/60";
                 break;
               case 'double-word':
-                boardBgColor = "bg-gradient-to-br from-amber-700/40 to-amber-800/40";
+                boardBgColor = "bg-gradient-to-br from-emerald-400/50 to-emerald-500/50";
                 premiumLabel = "2W";
-                premiumLabelColor = "text-amber-400/50";
+                premiumLabelColor = "text-emerald-200/60";
                 break;
               case 'triple-letter':
-                boardBgColor = "bg-gradient-to-br from-blue-600/55 to-blue-700/55";
+                boardBgColor = "bg-gradient-to-br from-cyan-400/50 to-cyan-500/50";
                 premiumLabel = "3L";
-                premiumLabelColor = "text-blue-300/50";
+                premiumLabelColor = "text-cyan-200/60";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-rose-400/45 to-rose-500/45";
+                boardBgColor = "bg-gradient-to-br from-yellow-400/50 to-yellow-500/50";
                 premiumLabel = "2L";
-                premiumLabelColor = "text-rose-300/60";
+                premiumLabelColor = "text-yellow-200/60";
                 break;
             }
 
@@ -427,24 +427,24 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-red-500/70";
+                  premiumBorderClass = "border-rose-400/70";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-red-500/80";
+                  premiumTileLabelColor = "text-rose-500/80";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-amber-500/70";
+                  premiumBorderClass = "border-emerald-400/70";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-amber-600/80";
+                  premiumTileLabelColor = "text-emerald-500/80";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-blue-500/70";
+                  premiumBorderClass = "border-cyan-400/70";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-blue-600/80";
+                  premiumTileLabelColor = "text-cyan-500/80";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-rose-500/70";
+                  premiumBorderClass = "border-yellow-400/70";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-rose-500/80";
+                  premiumTileLabelColor = "text-yellow-500/80";
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-500/70";
