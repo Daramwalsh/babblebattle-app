@@ -442,9 +442,9 @@ export const WordSearchGrid = ({
                   premiumTileLabelColor = "text-blue-600/80";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-teal-500/70";
+                  premiumBorderClass = "border-pink-500/70";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-teal-600/80";
+                  premiumTileLabelColor = "text-pink-600/80";
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-500/70";
