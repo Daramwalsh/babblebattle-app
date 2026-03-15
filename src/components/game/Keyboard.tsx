@@ -99,7 +99,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 boxShadow: pressedKey === key ? '0 0 12px 3px rgba(239, 68, 68, 0.5)' : 'none',
               }}
               className={`
-                font-semibold text-xs sm:text-sm relative flex-1 min-w-0 rounded-sm p-0 select-none
+                font-bold text-sm sm:text-base relative flex-1 min-w-0 rounded-sm p-0 select-none
                 ${key === 'ENTER' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : key === 'BACK' ? 'flex-[1.5] rounded-md' : ''} ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
                 active:scale-90
               `}
