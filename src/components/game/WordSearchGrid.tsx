@@ -644,8 +644,8 @@ export const WordSearchGrid = ({
                           })}
                         </div>
                         {profiles && (
-                          <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
-                            <span className="text-[8px] font-bold text-muted-foreground">
+                          <div className="w-6 h-6 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
+                            <span className="text-[10px] font-bold text-muted-foreground">
                               {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
                             </span>
                           </div>
