@@ -631,21 +631,21 @@ export const WordSearchGrid = ({
                   <div className="flex flex-col gap-1.5 items-center">
                     {wordGuesses.map((g, i) => (
                       <div key={i} className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
-                        <div className="flex gap-0.5">
+                        <span className="text-xs font-mono text-muted-foreground w-4 text-right">{i + 1}</span>
+                        <div className="flex gap-1">
                           {g.guess.split('').map((letter, j) => {
                             const fb = g.feedback[j];
                             const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
                             return (
-                              <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-[2px]`}>
+                              <div key={j} className={`${bg} text-white font-bold text-sm w-8 h-8 flex items-center justify-center rounded`}>
                                 {letter.toUpperCase()}
                               </div>
                             );
                           })}
                         </div>
                         {profiles && (
-                          <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
-                            <span className="text-[8px] font-bold text-muted-foreground">
+                          <div className="w-6 h-6 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
+                            <span className="text-[10px] font-bold text-muted-foreground">
                               {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
                             </span>
                           </div>
