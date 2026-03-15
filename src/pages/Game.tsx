@@ -760,9 +760,11 @@ const Game = () => {
 
                 // ─── Gazumped detection: did current user have more progress than the solver? ───
                 const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
+                // Exclude the solving guess (last entry) — it has all-correct feedback and skews the comparison
+                const priorHistory = wordHistory.slice(0, -1);
                 const myCorrectPositions = new Set<number>();
                 const opponentCorrectPositions = new Set<number>();
-                for (const entry of wordHistory) {
+                for (const entry of priorHistory) {
                   entry.feedback.forEach((fb, idx) => {
                     if (fb === 'correct') {
                       if (entry.userId === userIdRef.current) {
