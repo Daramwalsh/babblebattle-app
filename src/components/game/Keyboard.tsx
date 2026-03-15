@@ -49,7 +49,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
 
   const getKeyStyle = (key: string) => {
     const status = usedKeys.get(key);
-    if (!status) return "bg-white hover:bg-white/90 text-foreground";
+    if (!status) return "bg-white hover:bg-white/90 text-black";
 
     switch (status) {
       case 'correct':
