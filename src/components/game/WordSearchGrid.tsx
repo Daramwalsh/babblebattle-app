@@ -532,7 +532,7 @@ export const WordSearchGrid = ({
                     {/* Premium label on tile */}
                     {premiumTileLabel && !feedback && (
                       <span className={cn(
-                        "absolute bottom-0 right-0.5 text-[5px] xs:text-[7px] sm:text-[9px] font-black leading-none drop-shadow-sm",
+                        "absolute bottom-0 right-0.5 text-[7px] xs:text-[9px] sm:text-[11px] font-black leading-none drop-shadow-sm",
                         premiumTileLabelColor
                       )}>
                         {premiumTileLabel}
