@@ -427,24 +427,24 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-red-500/70";
+                  premiumBorderClass = "border-rose-400/70";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-red-500/80";
+                  premiumTileLabelColor = "text-rose-500/80";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-amber-500/70";
+                  premiumBorderClass = "border-emerald-400/70";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-amber-600/80";
+                  premiumTileLabelColor = "text-emerald-500/80";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-blue-500/70";
+                  premiumBorderClass = "border-cyan-400/70";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-blue-600/80";
+                  premiumTileLabelColor = "text-cyan-500/80";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-rose-500/70";
+                  premiumBorderClass = "border-yellow-400/70";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-rose-500/80";
+                  premiumTileLabelColor = "text-yellow-500/80";
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-500/70";
