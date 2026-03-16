@@ -263,24 +263,33 @@ export const WordSearchGrid = ({
           let activeFb = prevFeedbackMap?.get(cellIndex);
           // Server feedback is authoritative — check crossover for purple
           // Purple = 'present' in exactly one direction at a crossover tile
-          if (activeFb === 'present' || activeFb === 'absent') {
+          if (activeFb === 'present' || activeFb === 'absent' || activeFb === undefined) {
             const crossingEntries = cellEntries.filter(e => !e.word.is_solved && e.word.id !== activeWordId);
             if (crossingEntries.length > 0) {
               let crossHasPresent = false;
               let crossHasCorrect = false;
+              let crossHasAbsent = false;
               for (const { word: crossWord, cellIndex: crossIdx } of crossingEntries) {
                 const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
                 if (crossFb === 'correct') { crossHasCorrect = true; break; }
                 if (crossFb === 'present') crossHasPresent = true;
+                if (crossFb === 'absent') crossHasAbsent = true;
               }
               if (!crossHasCorrect) {
                 if (activeFb === 'present' && !crossHasPresent) {
-                  // Present in active word only → purple
                   activeFb = 'both-present' as any;
                 } else if (activeFb === 'absent' && crossHasPresent) {
-                  // Present in crossing word only → purple
                   activeFb = 'both-present' as any;
+                } else if (activeFb === undefined && crossHasPresent) {
+                  // No feedback in active word but crossing word says present → purple
+                  activeFb = 'both-present' as any;
+                } else if (activeFb === undefined && crossHasAbsent) {
+                  // No feedback in active word but crossing word says absent → adopt absent
+                  activeFb = 'absent';
                 }
+              } else if (activeFb === undefined) {
+                // Crossing word has correct → adopt correct
+                activeFb = 'correct';
               }
             }
           }

@@ -188,14 +188,17 @@ function deriveGuessState(
         let existing = prevGuessMap.get(entry.wordId) || '';
         if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
         const arr = existing.split('');
+        const oldLetter = arr[entry.cellIndex];
         arr[entry.cellIndex] = guessUpper[i];
         prevGuessMap.set(entry.wordId, arr.join(''));
-        // Clear feedback at this crossover position (it belongs to another word's guess)
-        const fb = prevFbMap.get(entry.wordId);
-        if (fb?.has(entry.cellIndex)) {
-          const fbCopy = new Map(fb);
-          fbCopy.delete(entry.cellIndex);
-          prevFbMap.set(entry.wordId, fbCopy);
+        // Only clear feedback if the letter actually changed — preserving valid feedback
+        if (oldLetter !== guessUpper[i]) {
+          const fb = prevFbMap.get(entry.wordId);
+          if (fb?.has(entry.cellIndex)) {
+            const fbCopy = new Map(fb);
+            fbCopy.delete(entry.cellIndex);
+            prevFbMap.set(entry.wordId, fbCopy);
+          }
         }
       }
     }
