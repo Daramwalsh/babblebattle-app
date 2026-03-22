@@ -459,6 +459,8 @@ export const WordSearchGrid = ({
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-400";
+                  premiumTileLabel = "2W";
+                  premiumTileLabelColor = "text-rose-400";
                   break;
               }
             }
