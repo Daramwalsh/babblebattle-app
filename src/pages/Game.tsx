@@ -1409,9 +1409,40 @@ const Game = () => {
 
         // Trigger tile-pop and word score animation on the solved word
         setLastPlayedWordId(currentActiveId);
-        setWordScoreAnim({ wordId: currentActiveId, points: totalPoints + totalBonusPoints, delay: 0.6 });
-        // Auto-clear word score animation
-        setTimeout(() => setWordScoreAnim(null), 3500);
+        setWordScoreAnim({ wordId: currentActiveId, points: totalPoints, delay: 0.6 });
+
+        // Sequentially animate chain-solved words after primary word animation
+        if (result.chain_solved && result.chain_solved.length > 0) {
+          const primaryWordLen = finalGuess.length;
+          // Primary animation duration: 0.5s base + stagger + ~2s of visible pops
+          const primaryDuration = 500 + primaryWordLen * 100 + 1800;
+          
+          result.chain_solved.forEach((cs: { word_id: string; word: string; points: number }, chainIdx: number) => {
+            const chainWordLen = cs.word.length;
+            // Each chain word gets ~2s of animation time
+            const chainDelay = primaryDuration + chainIdx * (chainWordLen * 100 + 2000);
+            
+            setTimeout(() => {
+              setLastPlayedWordId(cs.word_id);
+              setWordScoreAnim({ wordId: cs.word_id, points: cs.points, delay: 0.6 });
+            }, chainDelay);
+          });
+
+          // Clear all animations after everything finishes
+          const lastChain = result.chain_solved[result.chain_solved.length - 1];
+          const lastChainLen = lastChain.word.length;
+          const totalAnimDuration = primaryDuration + (result.chain_solved.length - 1) * (lastChainLen * 100 + 2000) + lastChainLen * 100 + 3500;
+          setTimeout(() => {
+            setWordScoreAnim(null);
+            setLastPlayedWordId(null);
+          }, totalAnimDuration);
+        } else {
+          // Auto-clear animation for single word solve
+          setTimeout(() => {
+            setWordScoreAnim(null);
+            setLastPlayedWordId(null);
+          }, 3500);
+        }
 
         // Clean up state for all solved words
         setGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); guessesRef.current = next; return next; });
