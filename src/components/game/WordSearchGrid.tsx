@@ -400,6 +400,8 @@ export const WordSearchGrid = ({
             switch (premiumSquare) {
               case 'center':
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
+                premiumLabel = "2W";
+                premiumLabelColor = "text-rose-200/60";
                 break;
               case 'triple-word':
                 boardBgColor = "bg-gradient-to-br from-rose-400/40 to-rose-500/25";
