@@ -41,6 +41,7 @@ const Dashboard = () => {
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
+  const [pendingFriendRequests, setPendingFriendRequests] = useState<any[]>([]);
 
   const handleDeleteFinishedGame = async (game: Game) => {
     try {
