@@ -208,6 +208,27 @@ export const FriendsList = ({ userId }: { userId: string }) => {
         return;
       }
 
+      // Check if a friendship already exists in either direction
+      const { data: existing } = await supabase
+        .from("friendships")
+        .select("id, status")
+        .or(
+          `and(user_id.eq.${userId},friend_id.eq.${profileId}),and(user_id.eq.${profileId},friend_id.eq.${userId})`
+        )
+        .limit(1);
+
+      if (existing && existing.length > 0) {
+        const f = existing[0];
+        if (f.status === "pending") {
+          // The other person already sent us a request — auto-accept it
+          await supabase.from("friendships").update({ status: "accepted" }).eq("id", f.id);
+          setSearchUsername("");
+          fetchFriends();
+        }
+        // Already friends or pending — do nothing
+        return;
+      }
+
       const { error } = await supabase.from("friendships").insert({
         user_id: userId,
         friend_id: profileId,
