@@ -1,7 +1,15 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute } from "workbox-precaching";
+import { precacheAndRoute, cleanupOutdatedCaches } from "workbox-precaching";
+import { clientsClaim } from "workbox-core";
 
 declare const self: ServiceWorkerGlobalScope;
+
+// Activate new SW immediately without waiting for tabs to close
+self.skipWaiting();
+clientsClaim();
+
+// Clean up old precache entries
+cleanupOutdatedCaches();
 
 // Workbox will inject the precache manifest here
 precacheAndRoute(self.__WB_MANIFEST);
