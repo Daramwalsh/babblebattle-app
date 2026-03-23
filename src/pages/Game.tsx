@@ -65,7 +65,7 @@ interface DerivedGuessState {
 }
 
 function deriveGuessState(
-  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any }>,
+  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string }>,
   words: GameWord[],
   localUserId: string
 ): DerivedGuessState {
