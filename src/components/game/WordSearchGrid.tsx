@@ -434,33 +434,33 @@ export const WordSearchGrid = ({
             // Premium border and label colors for tiles on bonus squares
             let premiumBorderClass = "";
             let premiumTileLabel = "";
-            let premiumTileLabelColor = "";
+            let premiumTriangleColor = "";
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-rose-500";
+                  premiumTriangleColor = "rgb(251 113 133)"; // rose-400
                   break;
                 case 'double-word':
                   premiumBorderClass = "border-rose-300";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-rose-400";
+                  premiumTriangleColor = "rgb(253 164 175)"; // rose-300
                   break;
                 case 'triple-letter':
                   premiumBorderClass = "border-cyan-400";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-cyan-500";
+                  premiumTriangleColor = "rgb(34 211 238)"; // cyan-400
                   break;
                 case 'double-letter':
                   premiumBorderClass = "border-cyan-300";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-cyan-400";
+                  premiumTriangleColor = "rgb(103 232 249)"; // cyan-300
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-rose-400";
+                  premiumTriangleColor = "rgb(251 113 133)"; // rose-400
                   break;
               }
             }
@@ -542,14 +542,19 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium label on tile */}
+                    {/* Premium corner triangle with label */}
                     {premiumTileLabel && (
-                      <span className={cn(
-                        "absolute bottom-0 right-0 text-[7px] xs:text-[9px] sm:text-[11px] font-black leading-none drop-shadow-sm",
-                        feedback ? "text-white/50" : premiumTileLabelColor
-                      )}>
-                        {premiumTileLabel}
-                      </span>
+                      <div className="absolute bottom-0 right-0 overflow-hidden" style={{ width: '55%', height: '55%' }}>
+                        <div
+                          className="absolute bottom-0 right-0 w-full h-full"
+                          style={{
+                            background: `linear-gradient(to top left, ${feedback ? 'rgba(255,255,255,0.35)' : premiumTriangleColor} 50%, transparent 50%)`,
+                          }}
+                        />
+                        <span className="absolute bottom-[0px] right-[1px] text-[6px] xs:text-[7px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
+                          {premiumTileLabel}
+                        </span>
+                      </div>
                     )}
                   </div>
                 )}
