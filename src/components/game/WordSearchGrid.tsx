@@ -552,8 +552,7 @@ export const WordSearchGrid = ({
                             opacity: feedback ? 0.5 : 1,
                           }}
                         />
-                        <span className="absolute text-[5.5px] xs:text-[6.5px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]"
-                          style={{ bottom: '1px', right: '1px' }}>
+                        <span className="absolute bottom-0 right-0 text-[5.5px] xs:text-[6.5px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">
                           {premiumTileLabel}
                         </span>
                       </div>
