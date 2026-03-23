@@ -434,33 +434,33 @@ export const WordSearchGrid = ({
             // Premium border and label colors for tiles on bonus squares
             let premiumBorderClass = "";
             let premiumTileLabel = "";
-            let premiumTileLabelColor = "";
+            let premiumTriangleColor = "";
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "3W";
-                  premiumTileLabelColor = "text-rose-500";
+                  premiumTriangleColor = "rgb(251 113 133)"; // rose-400
                   break;
                 case 'double-word':
                   premiumBorderClass = "border-rose-300";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-rose-400";
+                  premiumTriangleColor = "rgb(253 164 175)"; // rose-300
                   break;
                 case 'triple-letter':
                   premiumBorderClass = "border-cyan-400";
                   premiumTileLabel = "3L";
-                  premiumTileLabelColor = "text-cyan-500";
+                  premiumTriangleColor = "rgb(34 211 238)"; // cyan-400
                   break;
                 case 'double-letter':
                   premiumBorderClass = "border-cyan-300";
                   premiumTileLabel = "2L";
-                  premiumTileLabelColor = "text-cyan-400";
+                  premiumTriangleColor = "rgb(103 232 249)"; // cyan-300
                   break;
                 case 'center':
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "2W";
-                  premiumTileLabelColor = "text-rose-400";
+                  premiumTriangleColor = "rgb(251 113 133)"; // rose-400
                   break;
               }
             }
