@@ -99,7 +99,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 boxShadow: pressedKey === key ? '0 0 12px 3px rgba(239, 68, 68, 0.5)' : 'none',
               }}
               className={`
-                font-bold text-sm sm:text-base relative flex-1 min-w-0 rounded-sm p-0 select-none
+                font-bold text-base sm:text-lg relative flex-1 min-w-0 rounded-sm p-0 select-none
                 ${key === 'ENTER' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : key === 'BACK' ? 'flex-[1.5] rounded-md' : ''} ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
                 active:scale-90
               `}
@@ -108,7 +108,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none text-primary" /> : 
                key === 'ENTER' ? <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 pointer-events-none" /> : key}
               {LETTER_POINTS[key] !== undefined && (
-                <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[9px] sm:text-[11px] font-bold opacity-70 leading-none pointer-events-none">
+                <span className="absolute top-[2px] right-[2px] sm:top-1 sm:right-1 text-[11px] sm:text-[13px] font-bold opacity-70 leading-none pointer-events-none">
                   {LETTER_POINTS[key]}
                 </span>
               )}
