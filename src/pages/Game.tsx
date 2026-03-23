@@ -763,9 +763,15 @@ const Game = () => {
             if (g.user_id !== userIdRef.current) {
               // Eagerly update ref so gazumped check below sees it
               const updatedHistory = new Map(allGuessHistoryRef.current);
-              const arr = [...(updatedHistory.get(g.word_id) || [])];
-              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-              updatedHistory.set(g.word_id, arr);
+              const existingArr = updatedHistory.get(g.word_id) || [];
+              const isDuplicate = existingArr.some(
+                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+              );
+              if (!isDuplicate) {
+                const arr = [...existingArr];
+                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+                updatedHistory.set(g.word_id, arr);
+              }
               allGuessHistoryRef.current = updatedHistory;
               setAllGuessHistory(updatedHistory);
             }
