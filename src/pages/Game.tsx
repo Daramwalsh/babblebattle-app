@@ -60,12 +60,12 @@ interface DerivedGuessState {
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
   confirmedCorrect: Map<string, Map<number, string>>;
-  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
-  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
+  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
+  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
 }
 
 function deriveGuessState(
-  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any }>,
+  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string }>,
   words: GameWord[],
   localUserId: string
 ): DerivedGuessState {
@@ -257,6 +257,25 @@ function deriveGuessState(
     lastOpponentGuess,
     lastGuessOverall,
   };
+}
+
+/** Calculate chain-solved bonus points for a correct guess by finding other correct guesses
+ *  by the same user at the same timestamp (chain-solved words inserted simultaneously by DB) */
+function getChainBonusPoints(
+  bannerGuess: { word_id: string; user_id: string; created_at?: string; is_correct: boolean },
+  allGuesses: Array<{ word_id: string; is_correct: boolean; user_id: string; created_at?: string }>,
+  words: GameWord[]
+): number {
+  if (!bannerGuess.is_correct || !bannerGuess.created_at) return 0;
+  let bonus = 0;
+  for (const g of allGuesses) {
+    if (g.word_id === bannerGuess.word_id) continue;
+    if (!g.is_correct || g.user_id !== bannerGuess.user_id) continue;
+    if (g.created_at !== bannerGuess.created_at) continue;
+    const w = words.find(w => w.id === g.word_id);
+    if (w) bonus += w.points;
+  }
+  return bonus;
 }
 
 const Game = () => {
@@ -493,7 +512,7 @@ const Game = () => {
         supabase.from("games").select("current_turn_user_id, status, updated_at").eq("id", gameId).single(),
         supabase.from("game_words_safe").select("*").eq("game_id", gameId),
         (supabase.from("game_participants").select("user_id, score, status, profiles(display_name, avatar_url)") as any).eq("game_id", gameId),
-        supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
+        supabase.from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at")
           .eq("game_id", gameId).order("created_at", { ascending: false }),
       ]);
 
@@ -565,7 +584,8 @@ const Game = () => {
         const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
         if (g.is_correct) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
-          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName });
+          const chainBonus = getChainBonusPoints(g, savedGuesses, finalWords);
+          setLastGuess({ word: g.guess.toUpperCase(), points: (wordObj?.points ?? 0) + chainBonus, feedback: enrichedFb, playerName });
         } else {
           setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
         setLastPlayedWordId(bannerGuess.word_id);
@@ -672,7 +692,7 @@ const Game = () => {
 
       // ─── Hydrate guess state using the shared pure transformer ───
       const { data: savedGuesses } = await supabase
-        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
+        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at")
         .eq("game_id", gameId).order("created_at", { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {
@@ -701,7 +721,8 @@ const Game = () => {
           const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
           if (g.is_correct) {
             const wordObj = finalWords.find(w => w.id === g.word_id);
-            setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName });
+            const chainBonus = getChainBonusPoints(g, savedGuesses || [], finalWords);
+            setLastGuess({ word: g.guess.toUpperCase(), points: (wordObj?.points ?? 0) + chainBonus, feedback: enrichedFb, playerName });
           } else {
             setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
           }
