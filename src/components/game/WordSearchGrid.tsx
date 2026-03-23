@@ -553,7 +553,7 @@ export const WordSearchGrid = ({
                           }}
                         />
                         <span className="absolute text-[5.5px] xs:text-[6.5px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]"
-                          style={{ bottom: '8%', right: '6%' }}>
+                          style={{ bottom: '1px', right: '1px' }}>
                           {premiumTileLabel}
                         </span>
                       </div>
