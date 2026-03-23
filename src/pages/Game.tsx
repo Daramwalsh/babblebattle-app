@@ -672,7 +672,7 @@ const Game = () => {
 
       // ─── Hydrate guess state using the shared pure transformer ───
       const { data: savedGuesses } = await supabase
-        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback")
+        .from("game_guesses").select("word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at")
         .eq("game_id", gameId).order("created_at", { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {
