@@ -259,6 +259,25 @@ function deriveGuessState(
   };
 }
 
+/** Calculate chain-solved bonus points for a correct guess by finding other correct guesses
+ *  by the same user at the same timestamp (chain-solved words inserted simultaneously by DB) */
+function getChainBonusPoints(
+  bannerGuess: { word_id: string; user_id: string; created_at?: string; is_correct: boolean },
+  allGuesses: Array<{ word_id: string; is_correct: boolean; user_id: string; created_at?: string }>,
+  words: GameWord[]
+): number {
+  if (!bannerGuess.is_correct || !bannerGuess.created_at) return 0;
+  let bonus = 0;
+  for (const g of allGuesses) {
+    if (g.word_id === bannerGuess.word_id) continue;
+    if (!g.is_correct || g.user_id !== bannerGuess.user_id) continue;
+    if (g.created_at !== bannerGuess.created_at) continue;
+    const w = words.find(w => w.id === g.word_id);
+    if (w) bonus += w.points;
+  }
+  return bonus;
+}
+
 const Game = () => {
   const { gameId } = useParams();
   const navigate = useNavigate();
