@@ -33,6 +33,7 @@ interface GameMenuProps {
 const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles, channelRef }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
