@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, SkipForward, CircleMinus, User, LogOut, Share2 } from "lucide-react";
+import { Menu, X, SkipForward, CircleMinus, User, LogOut, Share2, HelpCircle } from "lucide-react";
+import HowToPlayContent from "@/components/HowToPlayContent";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
