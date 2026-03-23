@@ -763,9 +763,15 @@ const Game = () => {
             if (g.user_id !== userIdRef.current) {
               // Eagerly update ref so gazumped check below sees it
               const updatedHistory = new Map(allGuessHistoryRef.current);
-              const arr = [...(updatedHistory.get(g.word_id) || [])];
-              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-              updatedHistory.set(g.word_id, arr);
+              const existingArr = updatedHistory.get(g.word_id) || [];
+              const isDuplicate = existingArr.some(
+                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+              );
+              if (!isDuplicate) {
+                const arr = [...existingArr];
+                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+                updatedHistory.set(g.word_id, arr);
+              }
               allGuessHistoryRef.current = updatedHistory;
               setAllGuessHistory(updatedHistory);
             }
@@ -784,8 +790,15 @@ const Game = () => {
 
                 // ─── Gazumped detection: did current user have more progress than the solver? ───
                 const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
-                // Exclude the solving guess (last entry) — it has all-correct feedback and skews the comparison
-                const priorHistory = wordHistory.slice(0, -1);
+                // Deduplicate by (guess, userId) to handle race conditions, then exclude the solving guess
+                const seen = new Set<string>();
+                const deduped = wordHistory.filter(e => {
+                  const key = `${e.guess.toUpperCase()}:${e.userId}`;
+                  if (seen.has(key)) return false;
+                  seen.add(key);
+                  return true;
+                });
+                const priorHistory = deduped.slice(0, -1);
                 const myCorrectPositions = new Set<number>();
                 const opponentCorrectPositions = new Set<number>();
                 for (const entry of priorHistory) {
