@@ -584,7 +584,8 @@ const Game = () => {
         const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
         if (g.is_correct) {
           const wordObj = finalWords.find(w => w.id === g.word_id);
-          setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName });
+          const chainBonus = getChainBonusPoints(g, savedGuesses, finalWords);
+          setLastGuess({ word: g.guess.toUpperCase(), points: (wordObj?.points ?? 0) + chainBonus, feedback: enrichedFb, playerName });
         } else {
           setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
         setLastPlayedWordId(bannerGuess.word_id);
