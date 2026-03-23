@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GamesList, Game, SwipeableGameCard } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon, Bell, ChevronDown } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X } from "lucide-react";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -41,6 +41,7 @@ const Dashboard = () => {
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
+  const [pendingFriendRequests, setPendingFriendRequests] = useState<any[]>([]);
 
   const handleDeleteFinishedGame = async (game: Game) => {
     try {
@@ -80,6 +81,33 @@ const Dashboard = () => {
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  // Fetch pending friend requests for dashboard display
+  const fetchPendingFriendRequests = async (uid: string) => {
+    const { data } = await supabase
+      .from("friendships")
+      .select(`
+        *,
+        sender_profile:profiles!friendships_user_id_fkey(display_name, username, avatar_url)
+      `)
+      .eq("friend_id", uid)
+      .eq("status", "pending");
+    setPendingFriendRequests(data || []);
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    fetchPendingFriendRequests(user.id);
+
+    const channel = supabase
+      .channel("dashboard-friend-requests")
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
+        fetchPendingFriendRequests(user.id);
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id]);
 
   const processInviteToken = async (currentUserId: string) => {
     const token = localStorage.getItem("babble_invite_token");
@@ -172,6 +200,46 @@ const Dashboard = () => {
           </TabsList>
 
           <TabsContent value="games" className="space-y-4">
+            {/* Pending Friend Requests on Dashboard */}
+            {pendingFriendRequests.length > 0 && (
+              <Card className="border-primary/30 bg-primary/5">
+                <CardHeader className="pb-2 pt-3 px-4">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <UserPlus className="h-4 w-4 text-primary" />
+                    Friend Requests ({pendingFriendRequests.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-4 pb-3 space-y-2">
+                  {pendingFriendRequests.map((req) => (
+                    <div key={req.id} className="flex items-center justify-between p-2 rounded-lg border border-border bg-card">
+                      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(`/profile/${req.user_id}`)}>
+                        <Avatar className="h-7 w-7 ring-2 ring-primary">
+                          <AvatarImage src={req.sender_profile?.avatar_url || undefined} />
+                          <AvatarFallback>{req.sender_profile?.username?.[0]?.toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm font-medium">{req.sender_profile?.username}</span>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <Button size="sm" className="h-7 px-2" onClick={async () => {
+                          await supabase.from("friendships").update({ status: "accepted" }).eq("id", req.id);
+                          fetchPendingFriendRequests(user!.id);
+                          navigate(`/new-game?invite=${req.user_id}`);
+                        }}>
+                          <Check className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={async () => {
+                          await supabase.from("friendships").delete().eq("id", req.id);
+                          fetchPendingFriendRequests(user!.id);
+                        }}>
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
