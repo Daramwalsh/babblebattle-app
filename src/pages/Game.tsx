@@ -60,8 +60,8 @@ interface DerivedGuessState {
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
   confirmedCorrect: Map<string, Map<number, string>>;
-  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
-  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any } | null;
+  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
+  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
 }
 
 function deriveGuessState(
