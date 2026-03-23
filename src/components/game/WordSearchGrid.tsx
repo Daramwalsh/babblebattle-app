@@ -538,7 +538,7 @@ export const WordSearchGrid = ({
                     } : undefined}
                   >
                     <span
-                      className="text-[min(5vw,1.5rem)] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none"
+                      className="text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none"
                     >
                       {letter}
                     </span>
