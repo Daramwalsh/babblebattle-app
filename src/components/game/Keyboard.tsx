@@ -108,7 +108,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none text-primary" /> : 
                key === 'ENTER' ? <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 pointer-events-none" /> : key}
               {LETTER_POINTS[key] !== undefined && (
-                <span className="absolute top-[3px] right-[3px] sm:top-1 sm:right-1 text-[9px] sm:text-[11px] font-bold opacity-70 leading-none pointer-events-none">
+                <span className="absolute top-[2px] right-[2px] sm:top-1 sm:right-1 text-[11px] sm:text-[13px] font-bold opacity-70 leading-none pointer-events-none">
                   {LETTER_POINTS[key]}
                 </span>
               )}
