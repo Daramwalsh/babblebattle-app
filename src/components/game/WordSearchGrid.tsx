@@ -544,14 +544,16 @@ export const WordSearchGrid = ({
                     </span>
                     {/* Premium corner triangle with label */}
                     {premiumTileLabel && (
-                      <div className="absolute bottom-0 right-0 overflow-hidden" style={{ width: '55%', height: '55%' }}>
+                      <div className="absolute bottom-0 right-0 overflow-hidden rounded-br" style={{ width: '60%', height: '60%' }}>
                         <div
                           className="absolute bottom-0 right-0 w-full h-full"
                           style={{
-                            background: `linear-gradient(to top left, ${feedback ? 'rgba(255,255,255,0.35)' : premiumTriangleColor} 50%, transparent 50%)`,
+                            background: `linear-gradient(to top left, ${premiumTriangleColor} 50%, transparent 50%)`,
+                            opacity: feedback ? 0.5 : 1,
                           }}
                         />
-                        <span className="absolute bottom-[0px] right-[1px] text-[6px] xs:text-[7px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]">
+                        <span className="absolute text-[5.5px] xs:text-[6.5px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]"
+                          style={{ bottom: '8%', right: '6%' }}>
                           {premiumTileLabel}
                         </span>
                       </div>
