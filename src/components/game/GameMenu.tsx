@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Menu, X, SkipForward, CircleMinus, User, LogOut, Share2 } from "lucide-react";
+import { Menu, X, SkipForward, CircleMinus, User, LogOut, Share2, HelpCircle } from "lucide-react";
+import HowToPlayContent from "@/components/HowToPlayContent";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -32,6 +33,7 @@ interface GameMenuProps {
 const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles, channelRef }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -204,6 +206,13 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
             <div className="flex flex-col items-center gap-3 px-8 pb-8">
               <Separator className="mb-2 bg-border/40" />
               <button
+                onClick={() => setShowHowToPlay(true)}
+                className="w-full max-w-xs flex items-center gap-4 px-6 py-3 rounded-xl text-muted-foreground text-base font-medium transition-colors hover:text-foreground hover:bg-card"
+              >
+                <HelpCircle className="h-5 w-5" />
+                How to Play
+              </button>
+              <button
                 onClick={async () => {
                   const shareData = {
                     title: "BabbleBattle",
@@ -236,6 +245,24 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                 <LogOut className="h-5 w-5" />
                 Logout
               </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* How to Play Overlay */}
+      {showHowToPlay && (
+        <>
+          <div className="fixed inset-0 z-[110] bg-black/60" onClick={() => setShowHowToPlay(false)} />
+          <div className="fixed inset-0 z-[111] flex items-center justify-center p-4">
+            <div className="bg-background rounded-2xl border border-border w-full max-w-md max-h-[85vh] overflow-y-auto p-6 animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-primary">How to Play</h2>
+                <button onClick={() => setShowHowToPlay(false)} className="text-muted-foreground hover:text-foreground h-8 w-8 flex items-center justify-center">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <HowToPlayContent />
             </div>
           </div>
         </>
