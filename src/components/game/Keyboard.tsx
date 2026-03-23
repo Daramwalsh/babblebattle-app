@@ -96,11 +96,21 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 minHeight: '2rem',
                 transition: 'transform 0.08s ease-out, box-shadow 0.15s ease-out',
                 transform: pressedKey === key ? 'scale(0.9)' : 'scale(1)',
-                boxShadow: pressedKey === key ? '0 0 12px 3px rgba(239, 68, 68, 0.5)' : 'none',
+                boxShadow: pressedKey === key
+                  ? '0 0 12px 3px rgba(239, 68, 68, 0.5)'
+                  : key !== 'ENTER' && key !== 'BACK'
+                    ? '0 2px 3px rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.6)'
+                    : 'none',
               }}
               className={`
-                font-bold text-base sm:text-lg relative flex-1 min-w-0 rounded-sm p-0 select-none
-                ${key === 'ENTER' ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground' : key === 'BACK' ? 'flex-[1.5] rounded-md' : ''} ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
+                font-bold text-base sm:text-lg relative flex-1 min-w-0 p-0 select-none
+                ${key === 'ENTER'
+                  ? 'flex-[1.5] rounded-md bg-primary hover:bg-primary/90 text-primary-foreground'
+                  : key === 'BACK'
+                    ? 'flex-[1.5] rounded-md'
+                    : 'rounded-[3px] border-2 border-t-white/90 border-l-white/80 border-b-gray-300 border-r-gray-300'
+                }
+                ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
                 active:scale-90
               `}
               variant="secondary"
