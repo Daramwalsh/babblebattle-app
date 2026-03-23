@@ -82,6 +82,33 @@ const Dashboard = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Fetch pending friend requests for dashboard display
+  const fetchPendingFriendRequests = async (uid: string) => {
+    const { data } = await supabase
+      .from("friendships")
+      .select(`
+        *,
+        sender_profile:profiles!friendships_user_id_fkey(display_name, username, avatar_url)
+      `)
+      .eq("friend_id", uid)
+      .eq("status", "pending");
+    setPendingFriendRequests(data || []);
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    fetchPendingFriendRequests(user.id);
+
+    const channel = supabase
+      .channel("dashboard-friend-requests")
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
+        fetchPendingFriendRequests(user.id);
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id]);
+
   const processInviteToken = async (currentUserId: string) => {
     const token = localStorage.getItem("babble_invite_token");
     if (!token) return;
