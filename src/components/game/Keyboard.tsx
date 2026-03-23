@@ -102,7 +102,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
               }}
               className={`
                 font-bold text-base sm:text-lg relative flex-1 min-w-0 p-0 select-none
-                rounded-[3px] border-2
+                rounded-md border-2
                 ${key === 'ENTER'
                   ? 'flex-[1.5] bg-primary hover:bg-primary/90 text-primary-foreground border-t-primary/70 border-l-primary/60 border-b-primary/120 border-r-primary/120'
                   : key === 'BACK'
