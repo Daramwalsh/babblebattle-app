@@ -788,36 +788,31 @@ const Game = () => {
                 const wordObj = wordsRef.current.find(w => w.id === g.word_id);
                 setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName: opponentName });
 
-                // ─── Gazumped detection: did current user have more progress than the solver? ───
-                const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
-                // Deduplicate by (guess, userId) to handle race conditions, then exclude the solving guess
-                const seen = new Set<string>();
-                const deduped = wordHistory.filter(e => {
-                  const key = `${e.guess.toUpperCase()}:${e.userId}`;
-                  if (seen.has(key)) return false;
-                  seen.add(key);
-                  return true;
-                });
-                const priorHistory = deduped.slice(0, -1);
-                const myCorrectPositions = new Set<number>();
-                const opponentCorrectPositions = new Set<number>();
-                for (const entry of priorHistory) {
-                  entry.feedback.forEach((fb, idx) => {
-                    if (fb === 'correct') {
-                      if (entry.userId === userIdRef.current) {
-                        myCorrectPositions.add(idx);
-                      } else {
-                        opponentCorrectPositions.add(idx);
-                      }
-                    }
+                // ─── Gazumped detection: near-miss check ───
+                const gazumpWordObj = wordsRef.current.find(w => w.id === g.word_id);
+                const gazumpWordLength = gazumpWordObj?.word?.length || 0;
+
+                if (gazumpWordLength > 2) {
+                  const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
+                  const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
+                  const hadNearMiss = myGuesses.some(entry => {
+                    const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
+                    const correctCount = fb.filter(f => f === 'correct').length;
+                    return correctCount === gazumpWordLength - 1;
                   });
-                }
-                console.log('[Gazumped check]', { wordId: g.word_id, myCorrect: myCorrectPositions.size, opponentCorrect: opponentCorrectPositions.size });
-                // Skip gazumped if this solve ends the game (all words will be solved)
-                const remainingUnsolved = wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
-                const isGameEnding = remainingUnsolved.length === 0;
-                if (myCorrectPositions.size > 0 && myCorrectPositions.size > opponentCorrectPositions.size && !isGameEnding) {
-                  setTimeout(() => setShowGazumped(true), 1200);
+
+                  const remainingUnsolved = wordsRef.current.filter(
+                    w => !w.is_solved && w.id !== g.word_id
+                  );
+                  const isGameEnding = remainingUnsolved.length === 0;
+
+                  console.log('[Gazumped check]', {
+                    wordId: g.word_id, wordLength: gazumpWordLength, hadNearMiss, isGameEnding
+                  });
+
+                  if (hadNearMiss && !isGameEnding) {
+                    setTimeout(() => setShowGazumped(true), 1200);
+                  }
                 }
               } else {
                 setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName: opponentName });
