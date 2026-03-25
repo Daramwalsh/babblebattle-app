@@ -9,6 +9,13 @@ import type {
   GameWord, DerivedGuessState, GuessRecord, CrossoverFeedbackEntry, LastGuessBanner,
 } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
+import {
+  mergeKeyboardFeedback,
+  enrichBannerFeedbackWithPurple as _enrichBannerFeedbackWithPurple,
+} from '@/lib/feedbackEngine';
+
+// Re-export from feedbackEngine for backward compatibility
+export { enrichBannerFeedbackWithPurple } from '@/lib/feedbackEngine';
 
 /**
  * Pure transformer: derives all guess-related UI state from raw DB rows.
