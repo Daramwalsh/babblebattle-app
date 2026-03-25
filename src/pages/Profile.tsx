@@ -131,8 +131,9 @@ const Profile = () => {
         .eq("id", user.id);
 
       if (error) throw error;
+      toast({ title: "Profile updated" });
     } catch (err: any) {
-      console.error(err.message || "Failed to update profile");
+      toast({ title: "Update failed", description: err.message || "Failed to update profile", variant: "destructive" });
     } finally {
       setSaving(false);
     }
