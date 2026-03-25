@@ -158,11 +158,12 @@ const Profile = () => {
 
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
+      toast({ title: "Password updated", description: "Your password has been changed." });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      console.error(err.message || "Failed to change password");
+      toast({ title: "Failed to change password", description: err.message || "An error occurred", variant: "destructive" });
     } finally {
       setChangingPassword(false);
     }
