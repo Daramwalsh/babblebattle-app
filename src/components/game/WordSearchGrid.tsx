@@ -8,6 +8,7 @@ import type { ScoreAnimData } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
 import type { GameWord } from "@/types/game";
+import { resolveGridCellCrossoverColor, resolveInactiveCrossoverColor } from "@/lib/feedbackEngine";
 
 interface WordSearchGridProps {
   board: BoardCell[][];
