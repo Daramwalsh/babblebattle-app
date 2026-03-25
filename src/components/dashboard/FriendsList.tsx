@@ -1,3 +1,8 @@
+/**
+ * Friends list component — manages friend requests, accepted friends,
+ * invite sharing, and friend removal/blocking.
+ * @module components/dashboard/FriendsList
+ */
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
+import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 
 interface Friend {
@@ -123,6 +128,7 @@ const SwipeableFriendCard = ({
 
 export const FriendsList = ({ userId }: { userId: string }) => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [searchUsername, setSearchUsername] = useState("");
   const [loading, setLoading] = useState(true);
@@ -199,12 +205,14 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       );
 
       if (lookupError || !foundUserId) {
+        toast({ title: "User not found", description: "No user with that username exists.", variant: "destructive" });
         return;
       }
 
       const profileId = foundUserId as string;
 
       if (profileId === userId) {
+        toast({ title: "Can't add yourself", description: "You cannot send a friend request to yourself.", variant: "destructive" });
         return;
       }
 
@@ -220,12 +228,13 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       if (existing && existing.length > 0) {
         const f = existing[0];
         if (f.status === "pending") {
-          // The other person already sent us a request — auto-accept it
           await supabase.from("friendships").update({ status: "accepted" }).eq("id", f.id);
+          toast({ title: "Friend added!", description: "You are now friends." });
           setSearchUsername("");
           fetchFriends();
+        } else {
+          toast({ title: "Already friends", description: "You are already friends with this user." });
         }
-        // Already friends or pending — do nothing
         return;
       }
 
@@ -237,16 +246,17 @@ export const FriendsList = ({ userId }: { userId: string }) => {
 
       if (error) {
         if (error.code === "23505") {
-          console.error("Friend request already sent");
+          toast({ title: "Request already sent", description: "You already sent a friend request to this user." });
         } else {
           throw error;
         }
       } else {
+        toast({ title: "Request sent!", description: "Friend request sent successfully." });
         setSearchUsername("");
         fetchFriends();
       }
     } catch (error: any) {
-      console.error(error.message || "Failed to send friend request");
+      toast({ title: "Error", description: error.message || "Failed to send friend request", variant: "destructive" });
     }
   };
 

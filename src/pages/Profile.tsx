@@ -18,7 +18,7 @@ const Profile = () => {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Record<string, any> | null>(null);
+  const [profile, setProfile] = useState<import('@/types/game').ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -115,7 +115,7 @@ const Profile = () => {
 
       setProfile((p: any) => ({ ...p, avatar_url: publicUrl }));
     } catch (err: any) {
-      console.error(err.message || "Failed to upload avatar");
+      toast({ title: "Upload failed", description: err.message || "Failed to upload avatar", variant: "destructive" });
     } finally {
       setUploadingAvatar(false);
     }
@@ -131,8 +131,9 @@ const Profile = () => {
         .eq("id", user.id);
 
       if (error) throw error;
+      toast({ title: "Profile updated" });
     } catch (err: any) {
-      console.error(err.message || "Failed to update profile");
+      toast({ title: "Update failed", description: err.message || "Failed to update profile", variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -157,11 +158,12 @@ const Profile = () => {
 
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
+      toast({ title: "Password updated", description: "Your password has been changed." });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      console.error(err.message || "Failed to change password");
+      toast({ title: "Failed to change password", description: err.message || "An error occurred", variant: "destructive" });
     } finally {
       setChangingPassword(false);
     }
@@ -174,8 +176,8 @@ const Profile = () => {
         "lookup_user_by_username",
         { p_username: blockUsername.trim() }
       );
-      if (lookupError || !foundUserId) { return; }
-      if (foundUserId === user.id) { return; }
+      if (lookupError || !foundUserId) { toast({ title: "User not found", variant: "destructive" }); return; }
+      if (foundUserId === user.id) { toast({ title: "Can't block yourself", variant: "destructive" }); return; }
 
       const { error } = await supabase.from("blocked_users").insert({
         user_id: user.id,

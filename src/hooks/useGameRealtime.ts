@@ -1,0 +1,418 @@
+/**
+ * Manages the Supabase Realtime channel lifecycle for the game:
+ * - game_guesses INSERT handler (opponent guess processing, gazumped detection)
+ * - game_words UPDATE handler (word solved events)
+ * - games UPDATE handler (turn/status changes)
+ * - Broadcast handlers (turn_taken, emoji_reaction, pass_turn)
+ * - Visibility/foreground refetch and push notification sync
+ * - Auto-reconnect with exponential backoff
+ *
+ * @module hooks/useGameRealtime
+ */
+import { useEffect, useRef } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { getCellsForWord } from '@/lib/wordSearchGenerator';
+import type { GameData, GameWord } from '@/types/game';
+import { getWordLen, wordOrLen } from '@/types/game';
+import { enrichBannerFeedbackWithPurple } from '@/lib/gameLogic';
+import type { useGameGuessState } from './useGameGuessState';
+import type { useGameLoader } from './useGameLoader';
+
+export interface UseGameRealtimeParams {
+  gameId: string | undefined;
+  loader: ReturnType<typeof useGameLoader>;
+  guessState: ReturnType<typeof useGameGuessState>;
+  /** Callback to trigger the "gazumped" overlay when opponent steals a near-miss word */
+  onGazumped: () => void;
+  /** Callback to trigger emoji rain animation */
+  onEmojiRain: (emoji: string) => void;
+}
+
+export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain }: UseGameRealtimeParams) {
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+
+  const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
+
+  // Create sync callbacks object for syncBoardFromServer
+  const syncCallbacks = useRef({
+    setGame,
+    setWords: (w: GameWord[]) => setWords(w),
+    updateSolvedCells,
+    setActiveWordIdSafe,
+  });
+  // Keep callbacks ref current
+  syncCallbacks.current = { setGame, setWords: (w: GameWord[]) => setWords(w), updateSolvedCells, setActiveWordIdSafe };
+
+  // ─── Realtime subscription with auto-reconnect ───
+  useEffect(() => {
+    if (!gameId) return;
+    let isActive = true;
+    let reconnectTimeout: ReturnType<typeof setTimeout>;
+    let currentChannel: ReturnType<typeof supabase.channel> | null = null;
+    let intentionalRemoval = false;
+    let backoff = 5000;
+
+    const createChannel = () => {
+      if (!isActive) return;
+      if (currentChannel) {
+        intentionalRemoval = true;
+        supabase.removeChannel(currentChannel);
+        currentChannel = null;
+      }
+
+      const channel = supabase
+        .channel(`game-${gameId}`)
+        // ─── Live guess INSERT ───
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
+          (payload) => {
+            console.log('[RT] game_guesses INSERT received');
+            const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
+
+            // Append to history for opponent guesses
+            if (g.user_id !== guessState.userIdRef.current) {
+              const updatedHistory = new Map(guessState.allGuessHistoryRef.current);
+              const existingArr = updatedHistory.get(g.word_id) || [];
+              const isDuplicate = existingArr.some(
+                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+              );
+              if (!isDuplicate) {
+                const arr = [...existingArr];
+                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+                updatedHistory.set(g.word_id, arr);
+              }
+              guessState.allGuessHistoryRef.current = updatedHistory;
+              guessState.setAllGuessHistory(updatedHistory);
+            }
+
+            // Update lastGuess banner for opponent
+            if (g.user_id !== guessState.userIdRef.current) {
+              const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+              const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+              fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+              const realtimeCfBanner = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+              const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, realtimeCfBanner, guessState.wordsRef.current);
+              const opponentName = guessState.gameRef.current?.game_participants.find(p => p.user_id === g.user_id)?.profiles.display_name || 'Opponent';
+
+              if (g.is_correct) {
+                const wordObj = guessState.wordsRef.current.find(w => w.id === g.word_id);
+                guessState.setLastGuess({ word: g.guess.toUpperCase(), points: wordObj?.points, feedback: enrichedFb, playerName: opponentName });
+
+                // ─── Gazumped detection: near-miss check ───
+                const gazumpWordObj = guessState.wordsRef.current.find(w => w.id === g.word_id);
+                const wordHistory = guessState.allGuessHistoryRef.current.get(g.word_id) || [];
+                const gazumpWordLength =
+                  (gazumpWordObj ? getWordLen(gazumpWordObj) : 0) ||
+                  (Array.isArray(wordHistory[0]?.feedback) ? wordHistory[0].feedback.length : 0) ||
+                  g.guess.length;
+
+                if (gazumpWordLength > 2) {
+                  const myGuesses = wordHistory.filter(e => e.userId === guessState.userIdRef.current);
+                  const hadNearMiss = myGuesses.some(entry => {
+                    const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
+                    const correctCount = fb.filter(f => f === 'correct').length;
+                    return correctCount === gazumpWordLength - 1;
+                  });
+                  const remainingUnsolved = guessState.wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
+                  const isGameEnding = remainingUnsolved.length === 0;
+
+                  if (hadNearMiss && !isGameEnding) {
+                    setTimeout(() => onGazumped(), 1200);
+                  }
+                }
+              } else {
+                guessState.setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName: opponentName });
+              }
+            }
+
+            // Apply opponent's incorrect guess to board overlays
+            if (!g.is_correct && g.user_id !== guessState.userIdRef.current) {
+              const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
+              const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+              fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
+              guessState.setPreviousGuesses(prev => { const next = new Map(prev); next.set(g.word_id, g.guess); guessState.previousGuessesRef.current = next; return next; });
+              guessState.setPreviousFeedback(prev => { const next = new Map(prev); next.set(g.word_id, fbMap); guessState.previousFeedbackRef.current = next; return next; });
+              const guessUpper = g.guess.toUpperCase();
+              guessState.setPerWordUsedKeys(prev => {
+                const next = new Map(prev);
+                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>());
+                fbArray.forEach((fb, idx) => {
+                  const letter = guessUpper[idx];
+                  if (!letter) return;
+                  const existing = usedKeysForWord.get(letter);
+                  if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
+                  else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
+                  else if (!existing) usedKeysForWord.set(letter, 'absent');
+                });
+                next.set(g.word_id, usedKeysForWord);
+                return next;
+              });
+              guessState.setConfirmedCorrect(prev => {
+                const next = new Map(prev);
+                const existing = next.get(g.word_id) || new Map<number, string>();
+                const copy = new Map(existing);
+                fbArray.forEach((fb, idx) => { if (fb === 'correct') copy.set(idx, guessUpper[idx]); });
+                next.set(g.word_id, copy);
+                guessState.confirmedCorrectRef.current = next;
+                return next;
+              });
+            }
+
+            // Update crossover cells in OTHER words when opponent guesses
+            if (g.user_id !== guessState.userIdRef.current) {
+              const guessedWord = guessState.wordsRef.current.find(w => w.id === g.word_id);
+              if (guessedWord) {
+                const guessedCells = getCellsForWord(guessedWord.start_row, guessedWord.start_col, wordOrLen(guessedWord), guessedWord.direction);
+                const guessUpper = g.guess.toUpperCase();
+                const guessedCellMap = new Map<string, { guessIdx: number; letter: string }>();
+                guessedCells.forEach((cell, idx) => {
+                  guessedCellMap.set(`${cell.row}-${cell.col}`, { guessIdx: idx, letter: guessUpper[idx] || '' });
+                });
+
+                for (const otherWord of guessState.wordsRef.current) {
+                  if (otherWord.id === g.word_id || otherWord.is_solved) continue;
+                  const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
+                  const overlaps: Array<{ otherIdx: number; letter: string }> = [];
+                  otherCells.forEach((cell, idx) => {
+                    const hit = guessedCellMap.get(`${cell.row}-${cell.col}`);
+                    if (hit) overlaps.push({ otherIdx: idx, letter: hit.letter });
+                  });
+                  if (overlaps.length === 0) continue;
+
+                  guessState.setGuesses(prev => {
+                    const currentGuess = prev.get(otherWord.id);
+                    if (!currentGuess) return prev;
+                    const arr = currentGuess.split('');
+                    overlaps.forEach(o => { if (o.otherIdx < arr.length) arr[o.otherIdx] = ' '; });
+                    const next = new Map(prev);
+                    next.set(otherWord.id, arr.join(''));
+                    guessState.guessesRef.current = next;
+                    return next;
+                  });
+
+                  guessState.setPreviousGuesses(prev => {
+                    const next = new Map(prev);
+                    const wLen = getWordLen(otherWord);
+                    let existing = next.get(otherWord.id) || '';
+                    if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
+                    const arr = existing.split('');
+                    overlaps.forEach(o => { arr[o.otherIdx] = o.letter; });
+                    next.set(otherWord.id, arr.join(''));
+                    guessState.previousGuessesRef.current = next;
+                    return next;
+                  });
+
+                  guessState.setPreviousFeedback(prev => {
+                    const prevFb = prev.get(otherWord.id);
+                    if (!prevFb) return prev;
+                    const copy = new Map(prevFb);
+                    let changed = false;
+                    overlaps.forEach(o => {
+                      if (copy.has(o.otherIdx) && copy.get(o.otherIdx) !== 'correct') {
+                        copy.delete(o.otherIdx);
+                        changed = true;
+                      }
+                    });
+                    if (!changed) return prev;
+                    const next = new Map(prev);
+                    next.set(otherWord.id, copy);
+                    guessState.previousFeedbackRef.current = next;
+                    return next;
+                  });
+
+                  guessState.setConfirmedCorrect(prev => {
+                    const existing = prev.get(otherWord.id);
+                    if (!existing) return prev;
+                    const copy = new Map(existing);
+                    let changed = false;
+                    overlaps.forEach(o => {
+                      const confirmedLetter = copy.get(o.otherIdx);
+                      if (confirmedLetter && confirmedLetter !== o.letter) {
+                        copy.delete(o.otherIdx);
+                        changed = true;
+                      }
+                    });
+                    if (!changed) return prev;
+                    const next = new Map(prev);
+                    next.set(otherWord.id, copy);
+                    guessState.confirmedCorrectRef.current = next;
+                    return next;
+                  });
+                }
+              }
+            }
+
+            // Re-derive all board state
+            guessState.syncBoardFromServer('opponent_crossover', syncCallbacks.current);
+
+            // Apply crossover_feedback from realtime payload
+            const realtimeCf = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+            if (realtimeCf && Array.isArray(realtimeCf) && g.user_id !== guessState.userIdRef.current) {
+              for (const entry of realtimeCf) {
+                const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
+                if (!targetWord || targetWord.is_solved) continue;
+                if (entry.feedback === 'correct') {
+                  guessState.setConfirmedCorrect(prev => {
+                    const next = new Map(prev);
+                    const existing = next.get(entry.word_id) || new Map<number, string>();
+                    const copy = new Map(existing);
+                    copy.set(entry.index, entry.letter);
+                    next.set(entry.word_id, copy);
+                    guessState.confirmedCorrectRef.current = next;
+                    return next;
+                  });
+                }
+                guessState.setPreviousFeedback(prev => {
+                  const next = new Map(prev);
+                  const existing = next.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+                  const fbCopy = new Map(existing);
+                  if (fbCopy.get(entry.index) !== 'correct') {
+                    fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
+                  }
+                  next.set(entry.word_id, fbCopy);
+                  guessState.previousFeedbackRef.current = next;
+                  return next;
+                });
+              }
+              guessState.setPerWordUsedKeys(prev => {
+                const next = new Map(prev);
+                for (const entry of realtimeCf) {
+                  const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
+                  if (!targetWord || targetWord.is_solved) continue;
+                  const letterUpper = entry.letter.toUpperCase();
+                  const existing = next.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+                  const copy = new Map(existing);
+                  const existingFb = copy.get(letterUpper);
+                  const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
+                  if (crossFb === 'correct') {
+                    copy.set(letterUpper, 'correct');
+                  } else if (crossFb === 'present' && existingFb !== 'correct') {
+                    copy.set(letterUpper, 'present');
+                  } else if (crossFb === 'absent' && !existingFb) {
+                    copy.set(letterUpper, 'absent');
+                  }
+                  next.set(entry.word_id, copy);
+                }
+                return next;
+              });
+            }
+          })
+
+        // ─── Word solved events ───
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_words', filter: `game_id=eq.${gameId}` },
+          (payload) => {
+            console.log('[RT] game_words UPDATE received');
+            const rawWord = payload.new as any;
+            const updatedWord: GameWord = {
+              ...rawWord,
+              word_length: rawWord.word?.length ?? rawWord.word_length ?? 0,
+              word: rawWord.is_solved ? rawWord.word : null,
+            };
+            setWords((prev: GameWord[]) => {
+              const newWords = prev.map(w => w.id === updatedWord.id ? updatedWord : w);
+              guessState.wordsRef.current = newWords;
+              updateSolvedCells(newWords);
+              if (newWords.every(w => w.is_solved)) {
+                guessState.syncBoardFromServer('all_words_solved', syncCallbacks.current);
+              }
+              return newWords;
+            });
+            if (updatedWord.is_solved && updatedWord.solved_by_user_id && updatedWord.solved_by_user_id !== guessState.userIdRef.current) {
+              setGame(prev => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  game_participants: prev.game_participants.map(p =>
+                    p.user_id === updatedWord.solved_by_user_id
+                      ? { ...p, score: p.score + updatedWord.points }
+                      : p
+                  )
+                };
+              });
+            }
+          })
+
+        // ─── Game status/turn changes ───
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
+          (payload) => {
+            console.log('[RT] games UPDATE received');
+            const updated = payload.new as any;
+            if (updated.status === 'resigned' || updated.status === 'completed') {
+              guessState.syncBoardFromServer('game_over', syncCallbacks.current);
+            } else if (updated.current_turn_user_id === guessState.userIdRef.current) {
+              guessState.syncBoardFromServer('turn_to_me', syncCallbacks.current);
+            }
+          })
+
+        // ─── Broadcast handlers ───
+        .on('broadcast', { event: 'turn_taken' }, (payload) => {
+          console.log('[RT] Broadcast turn_taken received');
+          guessState.syncBoardFromServer('broadcast_turn', syncCallbacks.current);
+        })
+        .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
+          const emoji = payload.payload?.emoji;
+          if (emoji && payload.payload?.user_id !== guessState.userIdRef.current) {
+            onEmojiRain(emoji);
+          }
+        })
+        .on('broadcast', { event: 'pass_turn' }, () => {
+          console.log('[RT] Broadcast pass_turn received');
+          guessState.syncBoardFromServer('broadcast_pass', syncCallbacks.current);
+        })
+
+        .subscribe((status, err) => {
+          if (status === 'SUBSCRIBED') {
+            console.log('[RT] Game channel subscribed');
+            backoff = 5000;
+            guessState.syncBoardFromServer('subscribed', syncCallbacks.current);
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (intentionalRemoval) { intentionalRemoval = false; return; }
+            console.warn(`[RT] Game channel ${status}, reconnecting in ${backoff / 1000}s`, err || '');
+            if (isActive) {
+              reconnectTimeout = setTimeout(createChannel, backoff);
+              backoff = Math.min(backoff * 2, 30000);
+            }
+          }
+        });
+
+      currentChannel = channel;
+      channelRef.current = channel;
+    };
+
+    createChannel();
+
+    return () => {
+      isActive = false;
+      clearTimeout(reconnectTimeout);
+      if (currentChannel) {
+        intentionalRemoval = true;
+        supabase.removeChannel(currentChannel);
+      }
+      channelRef.current = null;
+    };
+  }, [gameId, guessState, setGame, setWords, updateSolvedCells, setActiveWordIdSafe, loader]);
+
+  // ─── Foreground refetch ───
+  useEffect(() => {
+    if (!gameId) return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('[sync] App returned to foreground — syncing');
+        guessState.syncBoardFromServer('visibility', syncCallbacks.current);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'PUSH_RECEIVED') {
+        console.log('[sync] Push notification received in foreground — syncing');
+        guessState.syncBoardFromServer('push_received', syncCallbacks.current);
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', onSwMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+    };
+  }, [gameId, guessState]);
+
+  return { channelRef };
+}
