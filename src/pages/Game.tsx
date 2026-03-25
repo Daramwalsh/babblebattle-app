@@ -50,6 +50,13 @@ const Game = () => {
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Keep auth token warm so RPC calls never stall on an implicit refresh
+  useEffect(() => {
+    supabase.auth.getSession();
+    const interval = setInterval(() => { supabase.auth.getSession(); }, 4 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   // ─── Hook composition ───
   const guessState = useGameGuessState({ gameId });
   const loader = useGameLoader({ gameId, guessState });
