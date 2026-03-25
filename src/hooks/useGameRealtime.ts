@@ -352,7 +352,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
           const emoji = payload.payload?.emoji;
           if (emoji && payload.payload?.user_id !== guessState.userIdRef.current) {
-            loader.setEmojiRainEmoji?.(emoji);
+            onEmojiRain(emoji);
           }
         })
         .on('broadcast', { event: 'pass_turn' }, () => {
