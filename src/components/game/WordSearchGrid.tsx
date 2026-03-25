@@ -426,7 +426,7 @@ export const WordSearchGrid = ({
             if (feedback === 'correct') {
               tileBgColor = "bg-green-500";
               tileTextColor = "text-white";
-            } else if (feedback === 'both-present') {
+            } else if (feedback === 'purple') {
               tileBgColor = "bg-purple-500";
               tileTextColor = "text-white";
             } else if (feedback === 'present') {
