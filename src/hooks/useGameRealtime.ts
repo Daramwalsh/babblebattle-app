@@ -307,9 +307,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               word_length: rawWord.word?.length ?? rawWord.word_length ?? 0,
               word: rawWord.is_solved ? rawWord.word : null,
             };
-            setWords(prev => {
-              const updated = typeof prev === 'function' ? prev : prev;
-              const newWords = (Array.isArray(updated) ? updated : []).map(w => w.id === updatedWord.id ? updatedWord : w);
+            setWords((prev: GameWord[]) => {
+              const newWords = prev.map(w => w.id === updatedWord.id ? updatedWord : w);
               guessState.wordsRef.current = newWords;
               updateSolvedCells(newWords);
               if (newWords.every(w => w.is_solved)) {
