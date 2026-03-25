@@ -219,7 +219,7 @@ export function useGameGuessState({ gameId }: UseGameGuessStateParams) {
       // Restore last guess banner
       if (derived.lastGuessOverall) {
         const participants = participantsRes.data || gameRef.current?.game_participants || [];
-        const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, userIdRef.current, participants, savedGuesses);
+        const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, userIdRef.current, participants, savedGuesses as GuessRecord[]);
         setLastGuess(banner.lastGuess);
         setLastPlayedWordId(banner.lastPlayedWordId);
       }
