@@ -201,41 +201,71 @@ export function buildKeyboardStateForWord(
   );
   const activePrevFb = previousFeedback.get(wordId);
   const activePrevGuess = previousGuesses.get(wordId);
-  if (!activePrevFb || !activePrevGuess) return base;
 
-  activeCells.forEach((cell, idx) => {
-    const fb = activePrevFb.get(idx);
-    if (fb !== 'present') return;
+  // Forward pass: active word has 'present' at crossover → check if crossing word also has 'present'
+  if (activePrevFb && activePrevGuess) {
+    activeCells.forEach((cell, idx) => {
+      const fb = activePrevFb.get(idx);
+      if (fb !== 'present') return;
 
-    const letter = (activePrevGuess[idx] || '').toUpperCase();
-    if (!letter || letter === ' ') return;
+      const letter = (activePrevGuess[idx] || '').toUpperCase();
+      if (!letter || letter === ' ') return;
+      if (base.get(letter) === 'correct') return;
 
-    // Already correct → don't downgrade
-    if (base.get(letter) === 'correct') return;
+      const cellKey = `${cell.row}-${cell.col}`;
 
-    const cellKey = `${cell.row}-${cell.col}`;
+      for (const otherWord of words) {
+        if (otherWord.id === wordId || otherWord.is_solved) continue;
+        const otherCells = getCellsForWord(
+          otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction
+        );
+        const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
+        if (otherIdx === -1) continue;
 
-    // Find crossing unsolved words at this cell
-    for (const otherWord of words) {
-      if (otherWord.id === wordId || otherWord.is_solved) continue;
-      const otherCells = getCellsForWord(
-        otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction
-      );
-      const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-      if (otherIdx === -1) continue;
-
-      // Found a crossing word — check if it also has 'present' at this position
-      const crossFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
-      if (crossFb === 'present') {
-        // Both present → orange (stays as 'present' in keyboard)
-        // No change needed
-      } else {
-        // Present in active word only → purple in keyboard for both words
-        base.set(letter, 'purple');
+        const crossFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
+        if (crossFb === 'present') {
+          // Both present → orange (stays as 'present')
+        } else {
+          // Present in active word only → purple
+          base.set(letter, 'purple');
+        }
+        break;
       }
-      break; // Only one crossing word per cell
-    }
-  });
+    });
+  }
+
+  // Reverse pass: crossing words have 'present' at intersection where active word does NOT
+  // This ensures purple propagates to the active word's keyboard when switching words
+  for (const otherWord of words) {
+    if (otherWord.id === wordId || otherWord.is_solved) continue;
+    const otherPrevFb = previousFeedback.get(otherWord.id);
+    const otherPrevGuess = previousGuesses.get(otherWord.id);
+    if (!otherPrevFb || !otherPrevGuess) continue;
+
+    const otherCells = getCellsForWord(
+      otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction
+    );
+
+    otherCells.forEach((otherCell, otherIdx) => {
+      if (otherPrevFb.get(otherIdx) !== 'present') return;
+
+      // Find matching cell in active word
+      const activeIdx = activeCells.findIndex(
+        c => c.row === otherCell.row && c.col === otherCell.col
+      );
+      if (activeIdx === -1) return;
+
+      // If active word also has 'present' at this position → orange, not purple
+      const activeFbAtPos = activePrevFb?.get(activeIdx);
+      if (activeFbAtPos === 'present') return;
+
+      const letter = (otherPrevGuess[otherIdx] || '').toUpperCase();
+      if (!letter || letter === ' ') return;
+      if (base.get(letter) === 'correct') return;
+
+      base.set(letter, 'purple');
+    });
+  }
 
   return base;
 }
