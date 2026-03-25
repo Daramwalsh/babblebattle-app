@@ -91,53 +91,13 @@ const Game = () => {
   const dictionaryRef = useRef<Set<string>>(dictionary);
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
 
-  /** Derived keyboard state — memoized to avoid recomputing nested loops on every render. */
+  /** Derived keyboard state — uses centralized engine for purple propagation at crossover tiles. */
   const usedKeys = useMemo(() => {
-    if (!activeWordId) return new Map<string, 'correct' | 'present' | 'absent' | 'purple'>();
-    const base = new Map<string, 'correct' | 'present' | 'absent' | 'purple'>(
-      perWordUsedKeys.get(activeWordId) || new Map()
-    );
+    if (!activeWordId) return new Map<string, FeedbackStatus>();
     const activeWord = words.find(w => w.id === activeWordId);
-    if (activeWord && board.length > 0) {
-      const prefilled = getPrefilledGuess(activeWord, words);
-      for (let i = 0; i < prefilled.length; i++) {
-        if (prefilled[i] !== ' ') {
-          base.set(prefilled[i].toUpperCase(), 'correct');
-        }
-      }
-      // Check for purple: letter is 'present' in active word but not in crossing word
-      const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, wordOrLen(activeWord), activeWord.direction);
-      const activePrevFb = previousFeedback.get(activeWordId);
-      const activePrevGuess = previousGuesses.get(activeWordId);
-      if (activePrevFb && activePrevGuess) {
-        activeCells.forEach((cell, idx) => {
-          const fb = activePrevFb.get(idx);
-          if (fb !== 'present') return;
-          const cellKey = `${cell.row}-${cell.col}`;
-          const letter = (activePrevGuess[idx] || '').toUpperCase();
-          if (!letter) return;
-          let crossHasPresent = false;
-          let hasUnsolvedCross = false;
-          for (const otherWord of words) {
-            if (otherWord.id === activeWordId) continue;
-            if (otherWord.is_solved) continue;
-            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
-            const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-            if (otherIdx !== -1) {
-              hasUnsolvedCross = true;
-              const otherFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
-              if (otherFb === 'present') crossHasPresent = true;
-              break;
-            }
-          }
-          if (hasUnsolvedCross && !crossHasPresent && base.get(letter) !== 'correct') {
-            base.set(letter, 'purple');
-          }
-        });
-      }
-    }
-    return base;
-  }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, confirmedCorrect, getPrefilledGuess]);
+    const prefilled = activeWord && board.length > 0 ? getPrefilledGuess(activeWord, words) : '';
+    return buildKeyboardStateForWord(activeWordId, words, perWordUsedKeys, previousFeedback, previousGuesses, prefilled);
+  }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, getPrefilledGuess]);
 
   // Merge prefilled letters into guesses when words change
   useEffect(() => {
