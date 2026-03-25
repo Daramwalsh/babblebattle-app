@@ -98,15 +98,12 @@ export function deriveGuessState(
       }
     });
 
-    // Accumulate keyboard state from ALL guesses (correct > present > absent priority)
+    // Accumulate keyboard state from ALL guesses using centralized priority merge
     const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
     fbArray.forEach((fb, idx) => {
       const letter = guessUpper[idx];
       if (!letter) return;
-      const existing = usedKeysForWord.get(letter);
-      if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
-      else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
-      else if (!existing) usedKeysForWord.set(letter, 'absent');
+      usedKeysForWord.set(letter, mergeKeyboardFeedback(usedKeysForWord.get(letter), fb) as 'correct' | 'present' | 'absent');
     });
     keyboardMap.set(g.word_id, usedKeysForWord);
   }
