@@ -28,7 +28,7 @@ export interface UseGameRealtimeParams {
   onEmojiRain: (emoji: string) => void;
 }
 
-export function useGameRealtime({ gameId, loader, guessState }: UseGameRealtimeParams) {
+export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
