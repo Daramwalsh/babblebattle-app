@@ -1,3 +1,8 @@
+/**
+ * Friends list component — manages friend requests, accepted friends,
+ * invite sharing, and friend removal/blocking.
+ * @module components/dashboard/FriendsList
+ */
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,7 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
+import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 
 interface Friend {
