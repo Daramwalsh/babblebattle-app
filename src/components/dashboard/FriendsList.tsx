@@ -369,7 +369,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
           placeholder="Enter username..."
           value={searchUsername}
           onChange={(e) => setSearchUsername(e.target.value)}
-          onKeyPress={(e) => e.key === "Enter" && sendFriendRequest()}
+          onKeyDown={(e) => e.key === "Enter" && sendFriendRequest()}
         />
         <Button onClick={sendFriendRequest}>
           <UserPlus className="h-4 w-4" />

@@ -1,4 +1,15 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+/**
+ * Game page component — the main gameplay interface.
+ * Manages game state, realtime subscriptions, guess submission, and board rendering.
+ *
+ * Architecture: Uses ref-mirroring pattern (useState + useRef pairs) so that
+ * realtime handlers and the global keydown listener always access current values
+ * without re-subscribing to channels.
+ *
+ * @see deriveGuessState in gameLogic.ts for the pure state transformer
+ * @see buildBannerGuess in gameLogic.ts for banner construction
+ */
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -15,268 +26,11 @@ import { loadDictionary, loadWordPool, isWordInDictionary, type DictionaryType }
 import { WordSearchGrid } from "@/components/game/WordSearchGrid";
 import { Keyboard } from "@/components/game/Keyboard";
 import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from "@/lib/scrabbleValues";
-
-interface GameData {
-  id: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  board_seed: string;
-  current_turn_user_id: string | null;
-  game_participants: {
-    user_id: string;
-    score: number;
-    status: string;
-    profiles: {
-      display_name: string;
-      avatar_url: string | null;
-    };
-  }[];
-}
-
-interface GameWord {
-  id: string;
-  word: string | null;
-  word_length: number;
-  start_row: number;
-  start_col: number;
-  direction: string;
-  is_solved: boolean;
-  solved_by_user_id: string | null;
-  points: number;
-}
-
-// Helper to get word length whether word string is available or not
-const getWordLen = (w: GameWord) => w.word?.length ?? w.word_length ?? 0;
-// Helper for getCellsForWord — pass word string if available, otherwise length
-const wordOrLen = (w: GameWord): string | number => w.word ?? w.word_length ?? 0;
-
-// ─── Pure transformer: derives all guess-related state from raw DB rows ───
-// This is the SINGLE SOURCE OF TRUTH for board guess state.
-// Used by: initial load, turn-handoff sync, channel (re)subscribe sync.
-interface DerivedGuessState {
-  allGuessHistory: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
-  previousGuesses: Map<string, string>;
-  previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
-  perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
-  confirmedCorrect: Map<string, Map<number, string>>;
-  lastOpponentGuess: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
-  lastGuessOverall: { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string } | null;
-}
-
-function deriveGuessState(
-  savedGuesses: Array<{ word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any; created_at?: string }>,
-  words: GameWord[],
-  localUserId: string
-): DerivedGuessState {
-  const prevGuessMap = new Map<string, string>();
-  const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
-  const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
-  const confirmedMap = new Map<string, Map<number, string>>();
-  const historyMap = new Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>();
-
-  // savedGuesses arrive in desc created_at order; build history chronologically
-  for (const g of [...savedGuesses].reverse()) {
-    const arr = historyMap.get(g.word_id) || [];
-    arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-    historyMap.set(g.word_id, arr);
-  }
-
-  // Find latest opponent guess and latest guess overall (first in desc order)
-  let lastOpponentGuess: DerivedGuessState['lastOpponentGuess'] = null;
-  const lastGuessOverall: DerivedGuessState['lastGuessOverall'] = savedGuesses.length > 0 ? savedGuesses[0] : null;
-  for (const g of savedGuesses) {
-    if (g.user_id !== localUserId) { lastOpponentGuess = g; break; }
-  }
-
-  // Derive per-word display + keyboard state from ALL guesses (desc order)
-  for (const g of savedGuesses) {
-    const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj || wordObj.is_solved) continue;
-
-    const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-
-    // Skip display/keyboard for correct guesses (word is about to be solved)
-    if (g.is_correct) {
-      // Still accumulate confirmed correct positions
-      const guessUpper = g.guess.toUpperCase();
-      fbArray.forEach((fb, idx) => {
-        if (fb === 'correct') {
-          const wc = confirmedMap.get(g.word_id) || new Map<number, string>();
-          wc.set(idx, guessUpper[idx]);
-          confirmedMap.set(g.word_id, wc);
-        }
-      });
-      continue;
-    }
-
-    // Most recent guess per word for display (first seen in desc = most recent)
-    if (!prevGuessMap.has(g.word_id)) {
-      prevGuessMap.set(g.word_id, g.guess);
-      const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-      fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-      prevFbMap.set(g.word_id, fbMap);
-    }
-
-    // Accumulate confirmed correct positions from ALL guesses
-    const guessUpper = g.guess.toUpperCase();
-    fbArray.forEach((fb, idx) => {
-      if (fb === 'correct') {
-        const wc = confirmedMap.get(g.word_id) || new Map<number, string>();
-        wc.set(idx, guessUpper[idx]);
-        confirmedMap.set(g.word_id, wc);
-      }
-    });
-
-    // Accumulate keyboard state from ALL guesses (correct > present > absent)
-    const usedKeysForWord = keyboardMap.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-    fbArray.forEach((fb, idx) => {
-      const letter = guessUpper[idx];
-      if (!letter) return;
-      const existing = usedKeysForWord.get(letter);
-      if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
-      else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
-      else if (!existing) usedKeysForWord.set(letter, 'absent');
-    });
-    keyboardMap.set(g.word_id, usedKeysForWord);
-  }
-
-  // ─── Crossover propagation: ensure most recent letter wins at intersection cells ───
-  // Build a cell→word index map for quick crossover lookup
-  const cellToWordIndex = new Map<string, Array<{ wordId: string; cellIndex: number }>>();
-  for (const w of words) {
-    if (w.is_solved) continue;
-    const cells = getCellsForWord(w.start_row, w.start_col, w.word?.length ?? w.word_length ?? 0, w.direction);
-    cells.forEach((cell, idx) => {
-      const key = `${cell.row}-${cell.col}`;
-      const arr = cellToWordIndex.get(key) || [];
-      arr.push({ wordId: w.id, cellIndex: idx });
-      cellToWordIndex.set(key, arr);
-    });
-  }
-
-  // Process guesses in chronological order (oldest→newest) so newest letter wins
-  const chronological = [...savedGuesses].reverse();
-
-  // Pre-compute each word's latest direct-guess index in chronological order
-  // so we can avoid overwriting a word's own newer guess with an older crossing propagation
-  const latestDirectGuessIdx = new Map<string, number>();
-  for (let i = 0; i < chronological.length; i++) {
-    latestDirectGuessIdx.set(chronological[i].word_id, i); // last write = most recent
-  }
-
-  for (let gIdx = 0; gIdx < chronological.length; gIdx++) {
-    const g = chronological[gIdx];
-    const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj) continue;
-    // Allow solved words to propagate their letters to unsolved crossing words
-    const guessUpper = g.guess.toUpperCase();
-    const cells = getCellsForWord(wordObj.start_row, wordObj.start_col, wordObj.word?.length ?? wordObj.word_length ?? 0, wordObj.direction);
-    for (let i = 0; i < cells.length; i++) {
-      const cellKey = `${cells[i].row}-${cells[i].col}`;
-      const entries = cellToWordIndex.get(cellKey);
-      if (!entries || entries.length < 2) continue; // not a crossover
-      // Write this guess's letter into all OTHER words at this cell
-      for (const entry of entries) {
-        if (entry.wordId === g.word_id) continue;
-        const otherWord = words.find(w => w.id === entry.wordId);
-        if (!otherWord || otherWord.is_solved) continue;
-        // Don't overwrite if the target word has a MORE RECENT direct guess
-        const targetLatestIdx = latestDirectGuessIdx.get(entry.wordId);
-        if (targetLatestIdx !== undefined && targetLatestIdx > gIdx) continue;
-        const wLen = otherWord.word?.length ?? otherWord.word_length ?? 0;
-        let existing = prevGuessMap.get(entry.wordId) || '';
-        if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
-        const arr = existing.split('');
-        const oldLetter = arr[entry.cellIndex];
-        arr[entry.cellIndex] = guessUpper[i];
-        prevGuessMap.set(entry.wordId, arr.join(''));
-        // Only clear feedback if the letter actually changed — preserving valid feedback
-        if (oldLetter !== guessUpper[i]) {
-          const fb = prevFbMap.get(entry.wordId);
-          if (fb?.has(entry.cellIndex)) {
-            const fbCopy = new Map(fb);
-            fbCopy.delete(entry.cellIndex);
-            prevFbMap.set(entry.wordId, fbCopy);
-          }
-        }
-      }
-    }
-  }
-
-  // ─── Apply persisted crossover_feedback from each guess ───
-  for (const g of chronological) {
-    const cf = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
-    if (!cf || !Array.isArray(cf)) continue;
-    for (const entry of cf) {
-      const targetWord = words.find(w => w.id === entry.word_id);
-      if (!targetWord || targetWord.is_solved) continue;
-      // Skip stale feedback -- letter at this position was overwritten by a newer guess
-      const currentPrevGuess = prevGuessMap.get(entry.word_id) || '';
-      const currentLetter = currentPrevGuess[entry.index];
-      if (currentLetter && currentLetter !== ' ' && 
-          currentLetter.toUpperCase() !== entry.letter.toUpperCase()) {
-        continue;
-      }
-      // Apply feedback to prevFbMap
-      const fb = prevFbMap.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
-      const fbCopy = new Map(fb);
-      const existingFb = fbCopy.get(entry.index);
-      if (existingFb !== 'correct') {
-        fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
-      }
-      prevFbMap.set(entry.word_id, fbCopy);
-      // If correct, also write to confirmedMap
-      if (entry.feedback === 'correct') {
-        const wc = confirmedMap.get(entry.word_id) || new Map<number, string>();
-        wc.set(entry.index, entry.letter);
-        confirmedMap.set(entry.word_id, wc);
-      }
-      // Propagate crossover feedback to keyboard state for the target word
-      const letterUpper = entry.letter.toUpperCase();
-      const usedKeysForTarget = keyboardMap.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-      const existingKeyFb = usedKeysForTarget.get(letterUpper);
-      const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
-      if (crossFb === 'correct') {
-        usedKeysForTarget.set(letterUpper, 'correct');
-      } else if (crossFb === 'present' && existingKeyFb !== 'correct') {
-        usedKeysForTarget.set(letterUpper, 'present');
-      } else if (crossFb === 'absent' && !existingKeyFb) {
-        usedKeysForTarget.set(letterUpper, 'absent');
-      }
-      keyboardMap.set(entry.word_id, usedKeysForTarget);
-    }
-  }
-
-  return {
-    allGuessHistory: historyMap,
-    previousGuesses: prevGuessMap,
-    previousFeedback: prevFbMap,
-    perWordUsedKeys: keyboardMap,
-    confirmedCorrect: confirmedMap,
-    lastOpponentGuess,
-    lastGuessOverall,
-  };
-}
-
-/** Calculate chain-solved bonus points for a correct guess by finding other correct guesses
- *  by the same user at the same timestamp (chain-solved words inserted simultaneously by DB) */
-function getChainBonusPoints(
-  bannerGuess: { word_id: string; user_id: string; created_at?: string; is_correct: boolean },
-  allGuesses: Array<{ word_id: string; is_correct: boolean; user_id: string; created_at?: string }>,
-  words: GameWord[]
-): number {
-  if (!bannerGuess.is_correct || !bannerGuess.created_at) return 0;
-  let bonus = 0;
-  for (const g of allGuesses) {
-    if (g.word_id === bannerGuess.word_id) continue;
-    if (!g.is_correct || g.user_id !== bannerGuess.user_id) continue;
-    if (g.created_at !== bannerGuess.created_at) continue;
-    const w = words.find(w => w.id === g.word_id);
-    if (w) bonus += w.points;
-  }
-  return bonus;
-}
+import type { GameData, GameWord, GuessRecord } from "@/types/game";
+import { getWordLen, wordOrLen } from "@/types/game";
+import {
+  deriveGuessState, getChainBonusPoints, enrichBannerFeedbackWithPurple, buildBannerGuess,
+} from "@/lib/gameLogic";
 
 const Game = () => {
   const { gameId } = useParams();
@@ -297,52 +51,7 @@ const Game = () => {
   const [perWordUsedKeys, setPerWordUsedKeys] = useState<Map<string, Map<string, 'correct' | 'present' | 'absent'>>>(new Map());
   const [lastGuess, setLastGuess] = useState<{ word: string; points?: number; feedback: Map<number, 'correct' | 'present' | 'absent' | 'purple'>; playerName?: string } | null>(null);
 
-  // Helper: enrich banner feedback with purple for letters 'present' in only one direction at crossover tiles
-  const enrichBannerFeedbackWithPurple = useCallback((
-    fbMap: Map<number, 'correct' | 'present' | 'absent'>,
-    wordId: string,
-    crossoverFb: Array<{ word_id: string; index: number; letter: string; feedback: string }> | null | undefined,
-    currentWords: typeof words,
-  ): Map<number, 'correct' | 'present' | 'absent' | 'purple'> => {
-    const enriched = new Map<number, 'correct' | 'present' | 'absent' | 'purple'>(fbMap);
-    const wordObj = currentWords.find(w => w.id === wordId);
-    if (!wordObj) return enriched;
-    const wLen = wordOrLen(wordObj);
-    const activeCells = getCellsForWord(wordObj.start_row, wordObj.start_col, wLen, wordObj.direction);
-
-    fbMap.forEach((fb, idx) => {
-      if (fb !== 'present') return;
-      const cell = activeCells[idx];
-      if (!cell) return;
-      const cellKey = `${cell.row}-${cell.col}`;
-
-      // Check if this position has a crossing unsolved word
-      let hasUnsolvedCross = false;
-      let crossHasPresent = false;
-      for (const otherWord of currentWords) {
-        if (otherWord.id === wordId || otherWord.is_solved) continue;
-        const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
-        const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-        if (otherIdx !== -1) {
-          hasUnsolvedCross = true;
-          // Check crossover_feedback for this crossing word at this position
-          if (crossoverFb) {
-            for (const cf of crossoverFb) {
-              if (cf.word_id === otherWord.id && cf.index === otherIdx && cf.feedback === 'present') {
-                crossHasPresent = true;
-                break;
-              }
-            }
-          }
-          break;
-        }
-      }
-      if (hasUnsolvedCross && !crossHasPresent) {
-        enriched.set(idx, 'purple');
-      }
-    });
-    return enriched;
-  }, [words]);
+  // enrichBannerFeedbackWithPurple is now imported from @/lib/gameLogic
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
   const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
@@ -438,7 +147,8 @@ const Game = () => {
     return prefilledArray.join('');
   };
 
-  const usedKeys = (() => {
+  /** Derived keyboard state — memoized to avoid recomputing nested loops on every render. */
+  const usedKeys = useMemo(() => {
     if (!activeWordId) return new Map<string, 'correct' | 'present' | 'absent' | 'purple'>();
     const base = new Map<string, 'correct' | 'present' | 'absent' | 'purple'>(
       perWordUsedKeys.get(activeWordId) || new Map()
@@ -483,7 +193,7 @@ const Game = () => {
       }
     }
     return base;
-  })();
+  }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, confirmedCorrect]);
 
   const updateSolvedCells = useCallback((wordsList: GameWord[]) => {
     const solved = new Set<string>();
@@ -570,26 +280,12 @@ const Game = () => {
       setConfirmedCorrect(derived.confirmedCorrect);
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
-      // Restore last guess banner (opponent or own)
-      const bannerGuess = derived.lastGuessOverall;
-      if (bannerGuess) {
-        const g = bannerGuess;
-        const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-        const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-        fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-        const crossoverFb = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
-        const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, crossoverFb, finalWords);
-        const isOwn = g.user_id === userIdRef.current;
+      // Restore last guess banner (opponent or own) — uses shared buildBannerGuess helper
+      if (derived.lastGuessOverall) {
         const participants = participantsRes.data || gameRef.current?.game_participants || [];
-        const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
-        if (g.is_correct) {
-          const wordObj = finalWords.find(w => w.id === g.word_id);
-          const chainBonus = getChainBonusPoints(g, savedGuesses, finalWords);
-          setLastGuess({ word: g.guess.toUpperCase(), points: (wordObj?.points ?? 0) + chainBonus, feedback: enrichedFb, playerName });
-        } else {
-          setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
-        setLastPlayedWordId(bannerGuess.word_id);
-      }
+        const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, userIdRef.current, participants, savedGuesses);
+        setLastGuess(banner.lastGuess);
+        setLastPlayedWordId(banner.lastPlayedWordId);
       }
 
       // Clear stale local typing buffer on turn handoff — server state is authoritative
@@ -707,26 +403,11 @@ const Game = () => {
         setConfirmedCorrect(derived.confirmedCorrect);
         confirmedCorrectRef.current = derived.confirmedCorrect;
 
-        // Restore last guess banner on initial load
-        const bannerGuess = derived.lastGuessOverall;
-        if (bannerGuess) {
-          const g = bannerGuess;
-          const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
-          const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
-          fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
-          const crossoverFb = g.crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
-          const enrichedFb = enrichBannerFeedbackWithPurple(fbMap, g.word_id, crossoverFb, finalWords);
-          const isOwn = g.user_id === user.id;
-          const participants = data.game_participants || [];
-          const playerName = isOwn ? undefined : (participants.find((p: any) => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
-          if (g.is_correct) {
-            const wordObj = finalWords.find(w => w.id === g.word_id);
-            const chainBonus = getChainBonusPoints(g, savedGuesses || [], finalWords);
-            setLastGuess({ word: g.guess.toUpperCase(), points: (wordObj?.points ?? 0) + chainBonus, feedback: enrichedFb, playerName });
-          } else {
-            setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName });
-          }
-          setLastPlayedWordId(bannerGuess.word_id);
+        // Restore last guess banner on initial load — uses shared buildBannerGuess helper
+        if (derived.lastGuessOverall) {
+          const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, user.id, data.game_participants || [], savedGuesses || []);
+          setLastGuess(banner.lastGuess);
+          setLastPlayedWordId(banner.lastPlayedWordId);
         }
       }
       setLoading(false);
