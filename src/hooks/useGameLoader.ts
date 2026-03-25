@@ -165,7 +165,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
         guessState.confirmedCorrectRef.current = derived.confirmedCorrect;
 
         if (derived.lastGuessOverall) {
-          const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, user.id, data.game_participants || [], savedGuesses || []);
+          const banner = buildBannerGuess(derived.lastGuessOverall, finalWords, user.id, data.game_participants || [], typedGuesses);
           guessState.setLastGuess(banner.lastGuess);
           guessState.setLastPlayedWordId(banner.lastPlayedWordId);
         }
