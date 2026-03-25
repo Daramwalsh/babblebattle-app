@@ -176,8 +176,8 @@ const Profile = () => {
         "lookup_user_by_username",
         { p_username: blockUsername.trim() }
       );
-      if (lookupError || !foundUserId) { return; }
-      if (foundUserId === user.id) { return; }
+      if (lookupError || !foundUserId) { toast({ title: "User not found", variant: "destructive" }); return; }
+      if (foundUserId === user.id) { toast({ title: "Can't block yourself", variant: "destructive" }); return; }
 
       const { error } = await supabase.from("blocked_users").insert({
         user_id: user.id,
