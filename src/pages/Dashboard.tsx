@@ -34,7 +34,7 @@ import {
 const Dashboard = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<import('@/types/game').ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
