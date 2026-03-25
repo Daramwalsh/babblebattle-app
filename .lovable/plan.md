@@ -1,116 +1,137 @@
 
 
-# Technical Audit & Refactor Plan
+# Technical Audit & Refactor Plan (Iteration 3)
 
-## Prioritized Audit
+## What Was Already Fixed
+
+The previous iteration successfully addressed:
+- Centralized shared types in `src/types/game.ts` (GameWord, GameData, etc.)
+- Extracted `deriveGuessState`, `buildBannerGuess`, `enrichBannerFeedbackWithPurple` to `src/lib/gameLogic.ts`
+- Memoized `usedKeys` with `useMemo`
+- Fixed `gamesWon` to use `player_stats` table
+- Added toasts for login/signup errors in Index.tsx
+- Added toasts for password validation in Profile.tsx
+- Fixed `onKeyPress` -> `onKeyDown` in FriendsList.tsx and NewGame.tsx
+- Gated test user code behind `import.meta.env.DEV`
+- WordSearchGrid.tsx now imports `GameWord` from shared types
+
+## Remaining Issues
 
 ### Critical
 
-1. **Game.tsx is a 2,000-line god component** with 30+ useState, 15+ useRef mirrors, and all game logic (fetch, realtime, guess submission, keyboard, gazumped, animations, crossover propagation) in one file. Unmaintainable and untestable.
-
-2. **Duplicated `GameWord` interface** — identical definition in `Game.tsx` (line 37) and `WordSearchGrid.tsx` (line 11). `getWordLen` and `wordOrLen` helpers also duplicated.
-
-3. **Duplicated banner-guess restoration logic** — the same ~20-line block building the `lastGuess` banner appears in `syncBoardFromServer` (lines 574-593) AND the initial `fetchGame` effect (lines 711-730).
-
-4. **`gamesWon` stat is incorrect** — Profile.tsx line 70 counts games where `p.score > 0` instead of comparing against the opponent's score. A player who scores 5 but loses 5-20 is counted as a "win".
+1. **Game.tsx is still 1,683 lines** — the god component was not decomposed into hooks. All realtime subscription logic (~400 lines), guess submission (~430 lines), keyboard handling, and initial load remain in one file. This was the #1 item from prior audits and remains unaddressed.
 
 ### High
 
-5. **Silent error handling everywhere** — Profile.tsx password change silently returns on validation failure (lines 141-144) with no user feedback. Login/signup errors in Index.tsx go to `console.error`. FriendsList operations ("User not found", "Already friends", self-add) silently return.
+2. **Silent error handling in FriendsList.tsx** — `sendFriendRequest` silently returns on "User not found" (line 201), "Can't add yourself" (line 207), and "Already friends" (line 220-229). No toast or user feedback.
 
-6. **Pervasive `any` typing** — `profile` state in Dashboard (line 37) and Profile (line 19) is `any`. RPC calls cast through `(supabase.rpc as any)`. `pendingFriendRequests` (line 44) and `blockedUsers` (line 35) are `any[]`.
+3. **Silent error handling in Profile.tsx** — `handleAvatarUpload` (line 118), `handleUpdateProfile` (line 135), `handleBlockUser` (lines 177-178) all `console.error` without user feedback. `handleChangePassword` success has no toast confirmation.
 
-7. **`usedKeys` recomputes every render** — The 45-line IIFE (lines 441-486) runs nested loops over all words and cells on every render cycle, even when unrelated state changes. Should be memoized.
+4. **Dashboard.tsx `profile` is still `any`** (line 37) — was flagged previously but not fixed.
 
-8. **Deprecated `onKeyPress`** — Used in FriendsList.tsx (line 372) and NewGame.tsx (line 380). Should be `onKeyDown`.
+5. **`pendingFriendRequests` is still `any[]`** in Dashboard.tsx (line 44).
 
-9. **Test user code bundled in production** — Index.tsx contains `ensureFriendshipAfterLogin`, `loginAsTestUser`, `handleTestLogin` (lines 97-151) with hardcoded test credentials. Bundled into production even though gated behind `?debug=1`.
+6. **Pervasive `(supabase.rpc as any)` and `(supabase.from(...) as any)` casts** — 15+ occurrences across Game.tsx, Dashboard.tsx, NewGame.tsx, FriendsList.tsx, GameInvites.tsx. These defeat type safety. The Supabase generated types in `src/integrations/supabase/types.ts` should be leveraged or extended.
+
+7. **`GuessRecord.feedback` is typed as `any`** in `src/types/game.ts` (line 79) — should be `Array<'correct' | 'present' | 'absent'>`.
 
 ### Medium
 
-10. **No JSDoc/TSDoc comments** on any component, hook, or utility function.
-11. **Realtime reconnect pattern duplicated 4 times** (Game.tsx, GamesList.tsx, FriendsList.tsx, GameInvites.tsx).
-12. **`deriveGuessState` is a 200-line function** with no inline documentation.
+8. **No JSDoc on any component** — Game.tsx header comment was added, but FriendsList, GamesList, GameInvites, Dashboard, Profile, NewGame, WordSearchGrid, Keyboard, and all sub-components lack documentation.
+
+9. **Realtime reconnect pattern duplicated** across Game.tsx, GamesList.tsx, FriendsList.tsx, GameInvites.tsx — identical backoff logic in each.
+
+10. **Premium square sets duplicated** between WordSearchGrid.tsx (lines 31-55) and scrabbleValues.ts — should be a single source.
 
 ### Low
 
-13. **Module-level mutable state** in `wordSearchGenerator.ts` (`ACTIVE_DICTIONARY`).
-14. **Premium square sets duplicated** between `WordSearchGrid.tsx` and `scrabbleValues.ts`.
+11. **`profile` in Profile.tsx is `Record<string, any>`** (line 21) — should use `ProfileData` from types/game.ts.
 
 ---
 
-## Implementation Plan (Critical + High items)
+## Implementation Plan (Critical + High)
 
-### Step 1: Extract shared types to `src/types/game.ts`
+### Step 1: Extract Game.tsx into custom hooks
 
-Create a single `GameWord` interface, `getWordLen`, and `wordOrLen` helpers. Update imports in `Game.tsx` and `WordSearchGrid.tsx` to eliminate duplication.
+Split the 1,683-line component into five focused hooks:
 
-### Step 2: Extract `buildBannerGuess` helper
+**`src/hooks/useGameLoader.ts`** (~150 lines)
+- Auth check, initial game fetch, dictionary/word pool loading, board generation/reconstruction
+- Word insertion for new games
+- Initial guess hydration via `deriveGuessState`
+- Returns: `{ game, setGame, words, setWords, board, userId, dictionary, loading, ... }`
 
-Create `src/lib/buildBannerGuess.ts` — a pure function that takes a guess record, words, userId, participants, and the `enrichBannerFeedbackWithPurple` callback, and returns the `lastGuess` object. Used by both `syncBoardFromServer` and the initial load effect to eliminate the duplicated 20-line block.
+**`src/hooks/useGameRealtime.ts`** (~250 lines)
+- Full realtime channel lifecycle: create, subscribe, reconnect with backoff
+- Handlers for: game_guesses INSERT, game_words UPDATE, games UPDATE, broadcast events
+- Gazumped detection logic
+- Crossover propagation from opponent guesses
+- Returns: `channelRef`
 
-### Step 3: Extract Game.tsx into custom hooks
+**`src/hooks/useGameGuessState.ts`** (~100 lines)
+- Owns all guess-related state: guesses, letterFeedback, previousGuesses, previousFeedback, perWordUsedKeys, confirmedCorrect, allGuessHistory
+- Owns all corresponding refs
+- Exposes `syncBoardFromServer` (the authoritative sync function)
+- Exposes state setters and `getPrefilledGuess`
 
-Split the 2,000-line component into focused hooks. The component itself becomes ~250 lines of composition and JSX.
+**`src/hooks/useGameSubmission.ts`** (~300 lines)
+- `handleEnter`: validation, bidirectional cross-word dictionary check, RPC call, optimistic updates, crossover propagation, chain-solve handling, score animations, turn switching
+- Returns: `{ handleEnter, isSubmitting }`
 
-```text
-src/hooks/
-├── useGameLoader.ts       # Auth check, initial fetch, dictionary, board generation
-├── useGameRealtime.ts     # RT channel setup, reconnect, INSERT/UPDATE/broadcast handlers
-├── useGameGuessState.ts   # All guess Maps + refs, deriveGuessState, syncBoardFromServer
-├── useGameSubmission.ts   # handleEnter with RPC, optimistic updates, crossover propagation
-└── useGameKeyboard.ts     # handleKeyPress, handleBackspace, global keydown listener
-```
+**`src/hooks/useGameKeyboard.ts`** (~50 lines)
+- `handleKeyPress`, `handleBackspace`, global `keydown` listener
+- Ref-based forwarding pattern for stale-closure safety
 
-Each hook receives refs to shared mutable state (preserving the existing ref-based architecture for stale-closure safety). The Game component composes them:
+The Game.tsx component becomes ~200 lines: hook composition + JSX rendering.
 
-```typescript
-const { game, words, board, userId, dictionary, loading, ... } = useGameLoader(gameId);
-const { syncBoardFromServer, ... } = useGameGuessState(gameId, userId, words, ...);
-useGameRealtime(gameId, userId, gameRef, wordsRef, syncBoardFromServer, ...);
-const { handleEnter } = useGameSubmission(...);
-useGameKeyboard(handleKeyPress, handleBackspace, handleEnter);
-```
+### Step 2: Add user-facing error toasts to FriendsList.tsx
 
-### Step 4: Memoize `usedKeys`
+- Line 201: `toast({ title: "User not found", description: "No user with that username exists." })`
+- Line 207: `toast({ title: "Can't add yourself", variant: "destructive" })`
+- Lines 220-229: `toast({ title: "Already friends" })` or `toast({ title: "Request sent!" })` on success
+- Line 240: `toast({ title: "Request already sent" })`
+- Line 249: `toast({ title: "Error", description: error.message, variant: "destructive" })`
 
-Wrap the current IIFE in `useMemo` with dependencies on `activeWordId`, `perWordUsedKeys`, `words`, `previousFeedback`, `previousGuesses`, `board`.
+### Step 3: Add user-facing error toasts to Profile.tsx
 
-### Step 5: Fix `gamesWon` calculation in Profile.tsx
+- Line 118 (avatar upload failure): `toast({ title: "Upload failed", description: err.message, variant: "destructive" })`
+- Line 135 (profile update failure): `toast({ title: "Update failed", description: err.message, variant: "destructive" })`
+- Line 135 (profile update success): `toast({ title: "Profile updated" })`
+- Line 163 (password change success): `toast({ title: "Password updated" })`
+- Line 164 (password change failure): `toast({ title: "Failed to change password", description: err.message, variant: "destructive" })`
+- Lines 177-178 (block user not found / self-block): Add toasts
 
-Query opponent scores from `game_participants` for completed games and compare. A game is "won" only if the player's score exceeds all opponents' scores.
+### Step 4: Fix remaining `any` types
 
-### Step 6: Add user-facing error toasts
+- **Dashboard.tsx line 37**: `profile: ProfileData | null` (import from types/game.ts)
+- **Dashboard.tsx line 44**: Type `pendingFriendRequests` with a proper interface
+- **types/game.ts line 79**: Change `feedback: any` to `feedback: Array<'correct' | 'present' | 'absent'>`
+- **types/game.ts line 82**: Change `crossover_feedback?: any` to `crossover_feedback?: CrossoverFeedbackEntry[] | null`
+- **Profile.tsx line 21**: Use `ProfileData` instead of `Record<string, any>`
 
-- **Profile.tsx**: Toast for "Current password required", "Password must be 6+ characters", "Passwords don't match", "Current password incorrect", upload failures, block failures.
-- **Index.tsx**: Toast for login/signup errors instead of `console.error`.
-- **FriendsList.tsx**: Toast for "User not found", "Already friends", "Can't add yourself".
+### Step 5: Add JSDoc to all components and hooks
 
-### Step 7: Replace `any` with proper types
-
-- Create `ProfileData` interface for profiles table rows.
-- Type `pendingFriendRequests` and `blockedUsers` arrays.
-- Type RPC return values explicitly instead of casting through `(supabase.rpc as any)`.
-
-### Step 8: Fix deprecated `onKeyPress`
-
-Replace with `onKeyDown` + `e.key === 'Enter'` filter in FriendsList.tsx and NewGame.tsx.
-
-### Step 9: Isolate test user code
-
-Move test login functions behind a lazy-loaded component or `import()` so they're tree-shaken from production bundles, or gate them behind `import.meta.env.DEV`.
-
-### Step 10: Add JSDoc/TSDoc documentation
-
-Add JSDoc to all exported components, hooks, utility functions, and the `deriveGuessState` transformer. Add inline "why" comments for the crossover propagation algorithm and the ref-mirroring pattern.
+Add JSDoc headers to every exported component and hook:
+- All new hooks from Step 1
+- FriendsList, GamesList, GameInvites, GameChat, GameMenu
+- WordSearchGrid, Keyboard, PlayerCardsWithNotch
+- Dashboard, Profile, NewGame, Auth, Index
+- All utility functions in gameLogic.ts, dictionaryLoader.ts, wordSearchGenerator.ts
 
 ---
 
 ## Technical Details
 
-The ref-mirroring pattern (useState + useRef pairs) is preserved because realtime handlers and the global keydown listener need access to current values without re-subscribing. The hooks will encapsulate these pairs internally, exposing only the state values and setter functions needed by the component.
+The hook decomposition preserves the existing ref-mirroring pattern. Each hook owns its own `useState`/`useRef` pairs internally and exposes only what the parent component needs. Hooks communicate through shared refs passed as parameters — this is the existing architecture, just organized into separate files.
 
-Each hook will be a standalone file with full TSDoc, accepting typed parameters rather than relying on component-level closures. This makes them independently testable.
+```text
+Game.tsx (composition + JSX)
+  ├── useGameLoader()        → game, words, board, userId, dictionary
+  ├── useGameGuessState()    → guess Maps, syncBoardFromServer
+  ├── useGameRealtime()      → channelRef (side-effect only)
+  ├── useGameSubmission()    → handleEnter, isSubmitting
+  └── useGameKeyboard()      → (side-effect only: global listener)
+```
 
-The `syncBoardFromServer` function stays in `useGameGuessState` since it primarily mutates guess-related state, but receives callbacks for game/word updates from the parent.
+The hooks will receive refs to each other's state where cross-cutting access is needed (e.g., `useGameRealtime` needs `wordsRef`, `guessesRef`). This avoids circular dependencies while maintaining the stale-closure safety that the ref pattern provides.
 
