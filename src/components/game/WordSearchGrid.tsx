@@ -8,6 +8,7 @@ import type { ScoreAnimData } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
 import type { GameWord } from "@/types/game";
+import { resolveGridCellCrossoverColor, resolveInactiveCrossoverColor } from "@/lib/feedbackEngine";
 
 interface WordSearchGridProps {
   board: BoardCell[][];
@@ -249,37 +250,13 @@ export const WordSearchGrid = ({
         const prevFeedbackMap = previousFeedback.get(activeWord.id);
         if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
           let activeFb = prevFeedbackMap?.get(cellIndex);
-          // Server feedback is authoritative — check crossover for purple
-          // Purple = 'present' in exactly one direction at a crossover tile
+          // Resolve crossover color using centralized engine
           if (activeFb === 'present' || activeFb === 'absent' || activeFb === undefined) {
-            const crossingEntries = cellEntries.filter(e => !e.word.is_solved && e.word.id !== activeWordId);
-            if (crossingEntries.length > 0) {
-              let crossHasPresent = false;
-              let crossHasCorrect = false;
-              let crossHasAbsent = false;
-              for (const { word: crossWord, cellIndex: crossIdx } of crossingEntries) {
-                const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
-                if (crossFb === 'correct') { crossHasCorrect = true; break; }
-                if (crossFb === 'present') crossHasPresent = true;
-                if (crossFb === 'absent') crossHasAbsent = true;
-              }
-              if (!crossHasCorrect) {
-                if (activeFb === 'present' && !crossHasPresent) {
-                  activeFb = 'both-present' as any;
-                } else if (activeFb === 'absent' && crossHasPresent) {
-                  activeFb = 'both-present' as any;
-                } else if (activeFb === undefined && crossHasPresent) {
-                  // No feedback in active word but crossing word says present → purple
-                  activeFb = 'both-present' as any;
-                } else if (activeFb === undefined && crossHasAbsent) {
-                  // No feedback in active word but crossing word says absent → adopt absent
-                  activeFb = 'absent';
-                }
-              } else if (activeFb === undefined) {
-                // Crossing word has correct → adopt correct
-                activeFb = 'correct';
-              }
-            }
+            const crossoverEntries = cellEntries
+              .filter(e => !e.word.is_solved && e.word.id !== activeWordId)
+              .map(e => ({ wordId: e.word.id, cellIndex: e.cellIndex, isSolved: e.word.is_solved }));
+            const resolved = resolveGridCellCrossoverColor(activeFb, crossoverEntries, previousFeedback, activeWordId);
+            if (resolved !== undefined) activeFb = resolved as any;
           }
           return {
             letter: prevGuessStr[cellIndex],
@@ -332,18 +309,11 @@ export const WordSearchGrid = ({
         }
       }
 
-      // Crossover color from stored feedback maps (server-authoritative)
+      // Crossover color resolution using centralized engine
       if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
-        let correctFound = false;
-        let presentCount = 0;
-        for (const { word: crossWord, cellIndex: crossIdx } of intersecting) {
-          const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
-          if (crossFb === 'correct') { correctFound = true; break; }
-          if (crossFb === 'present') presentCount++;
-        }
-        if (correctFound) bestFeedback = 'correct';
-        else if (presentCount >= 2) bestFeedback = 'present'; // Orange
-        else if (presentCount === 1) bestFeedback = 'both-present'; // Purple
+        const entries = intersecting.map(e => ({ wordId: e.word.id, cellIndex: e.cellIndex }));
+        const resolved = resolveInactiveCrossoverColor(entries, previousFeedback);
+        if (resolved) bestFeedback = resolved;
       }
 
       if (bestLetter) {
@@ -456,7 +426,7 @@ export const WordSearchGrid = ({
             if (feedback === 'correct') {
               tileBgColor = "bg-green-500";
               tileTextColor = "text-white";
-            } else if (feedback === 'both-present') {
+            } else if (feedback === 'purple') {
               tileBgColor = "bg-purple-500";
               tileTextColor = "text-white";
             } else if (feedback === 'present') {

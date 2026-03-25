@@ -66,7 +66,7 @@ export interface DerivedGuessState {
   allGuessHistory: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
-  perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent'>>;
+  perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent' | 'purple'>>;
   confirmedCorrect: Map<string, Map<number, string>>;
   lastOpponentGuess: GuessRecord | null;
   lastGuessOverall: GuessRecord | null;

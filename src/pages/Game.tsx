@@ -32,7 +32,8 @@ import { Keyboard } from '@/components/game/Keyboard';
 import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
-import { enrichBannerFeedbackWithPurple } from '@/lib/gameLogic';
+import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
+import type { FeedbackStatus } from '@/lib/feedbackEngine';
 
 // Hooks
 import { useGameGuessState } from '@/hooks/useGameGuessState';
@@ -90,53 +91,13 @@ const Game = () => {
   const dictionaryRef = useRef<Set<string>>(dictionary);
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
 
-  /** Derived keyboard state — memoized to avoid recomputing nested loops on every render. */
+  /** Derived keyboard state — uses centralized engine for purple propagation at crossover tiles. */
   const usedKeys = useMemo(() => {
-    if (!activeWordId) return new Map<string, 'correct' | 'present' | 'absent' | 'purple'>();
-    const base = new Map<string, 'correct' | 'present' | 'absent' | 'purple'>(
-      perWordUsedKeys.get(activeWordId) || new Map()
-    );
+    if (!activeWordId) return new Map<string, FeedbackStatus>();
     const activeWord = words.find(w => w.id === activeWordId);
-    if (activeWord && board.length > 0) {
-      const prefilled = getPrefilledGuess(activeWord, words);
-      for (let i = 0; i < prefilled.length; i++) {
-        if (prefilled[i] !== ' ') {
-          base.set(prefilled[i].toUpperCase(), 'correct');
-        }
-      }
-      // Check for purple: letter is 'present' in active word but not in crossing word
-      const activeCells = getCellsForWord(activeWord.start_row, activeWord.start_col, wordOrLen(activeWord), activeWord.direction);
-      const activePrevFb = previousFeedback.get(activeWordId);
-      const activePrevGuess = previousGuesses.get(activeWordId);
-      if (activePrevFb && activePrevGuess) {
-        activeCells.forEach((cell, idx) => {
-          const fb = activePrevFb.get(idx);
-          if (fb !== 'present') return;
-          const cellKey = `${cell.row}-${cell.col}`;
-          const letter = (activePrevGuess[idx] || '').toUpperCase();
-          if (!letter) return;
-          let crossHasPresent = false;
-          let hasUnsolvedCross = false;
-          for (const otherWord of words) {
-            if (otherWord.id === activeWordId) continue;
-            if (otherWord.is_solved) continue;
-            const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
-            const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-            if (otherIdx !== -1) {
-              hasUnsolvedCross = true;
-              const otherFb = previousFeedback.get(otherWord.id)?.get(otherIdx);
-              if (otherFb === 'present') crossHasPresent = true;
-              break;
-            }
-          }
-          if (hasUnsolvedCross && !crossHasPresent && base.get(letter) !== 'correct') {
-            base.set(letter, 'purple');
-          }
-        });
-      }
-    }
-    return base;
-  }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, confirmedCorrect, getPrefilledGuess]);
+    const prefilled = activeWord && board.length > 0 ? getPrefilledGuess(activeWord, words) : '';
+    return buildKeyboardStateForWord(activeWordId, words, perWordUsedKeys, previousFeedback, previousGuesses, prefilled);
+  }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, getPrefilledGuess]);
 
   // Merge prefilled letters into guesses when words change
   useEffect(() => {
@@ -424,57 +385,18 @@ const Game = () => {
         setPerWordUsedKeys(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); return next; });
         setConfirmedCorrect(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); confirmedCorrectRef.current = next; return next; });
 
-        // Apply crossover updates for correct guesses
+        // Apply crossover updates for correct guesses using centralized engine
         const correctCrossoverUpdates = result.crossover_updates || [];
         if (correctCrossoverUpdates.length > 0) {
-          for (const cu of correctCrossoverUpdates) {
-            if (cu.feedback === 'correct') {
-              setConfirmedCorrect(prev => {
-                const next = new Map(prev);
-                const existing = next.get(cu.word_id) || new Map<number, string>();
-                const copy = new Map(existing);
-                copy.set(cu.index, cu.letter);
-                next.set(cu.word_id, copy);
-                confirmedCorrectRef.current = next;
-                return next;
-              });
-            }
-            setPreviousFeedback(prev => {
-              const next = new Map(prev);
-              const existing = next.get(cu.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
-              const fbCopy = new Map(existing);
-              if (fbCopy.get(cu.index) !== 'correct') fbCopy.set(cu.index, cu.feedback);
-              next.set(cu.word_id, fbCopy);
-              previousFeedbackRef.current = next;
-              return next;
-            });
-            setPreviousGuesses(prev => {
-              const next = new Map(prev);
-              const otherWord = wordsRef.current.find(w => w.id === cu.word_id);
-              const wLen = otherWord ? getWordLen(otherWord) : cu.index + 1;
-              let existing = next.get(cu.word_id) || '';
-              if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
-              const arr = existing.split('');
-              arr[cu.index] = cu.letter;
-              next.set(cu.word_id, arr.join(''));
-              previousGuessesRef.current = next;
-              return next;
-            });
-          }
-          setPerWordUsedKeys(prev => {
-            const next = new Map(prev);
-            for (const cu of correctCrossoverUpdates) {
-              const letterUpper = cu.letter.toUpperCase();
-              const existing = next.get(cu.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-              const copy = new Map(existing);
-              const existingFb = copy.get(letterUpper);
-              if (cu.feedback === 'correct') copy.set(letterUpper, 'correct');
-              else if (cu.feedback === 'present' && existingFb !== 'correct') copy.set(letterUpper, 'present');
-              else if (cu.feedback === 'absent' && !existingFb) copy.set(letterUpper, 'absent');
-              next.set(cu.word_id, copy);
-            }
-            return next;
-          });
+          const deltas = applyCrossoverUpdates(
+            correctCrossoverUpdates, wordsRef.current,
+            previousGuessesRef.current, previousFeedbackRef.current,
+            confirmedCorrectRef.current, perWordUsedKeys,
+          );
+          setPreviousGuesses(() => { previousGuessesRef.current = deltas.previousGuesses; return deltas.previousGuesses; });
+          setPreviousFeedback(() => { previousFeedbackRef.current = deltas.previousFeedback; return deltas.previousFeedback; });
+          setConfirmedCorrect(() => { confirmedCorrectRef.current = deltas.confirmedCorrect; return deltas.confirmedCorrect; });
+          setPerWordUsedKeys(() => deltas.perWordUsedKeys);
         }
 
         setActiveWordIdSafe(null);
@@ -515,14 +437,14 @@ const Game = () => {
         setTimeout(() => setScoreAnims([]), (animCumulativeDelay + 1) * 1000);
       }
 
-      const existingKeys = perWordUsedKeys.get(currentActiveId) || new Map<string, 'correct' | 'present' | 'absent'>();
+      // Build keyboard + confirmed state for this guess using centralized merge
+      const existingKeys = perWordUsedKeys.get(currentActiveId) || new Map<string, FeedbackStatus>();
       const newUsedKeys = new Map(existingKeys);
       const wordConfirmed = new Map(confirmedCorrectRef.current.get(currentActiveId) || new Map<number, string>());
       fbArray.forEach((fb, idx) => {
         const letter = guessWord[idx];
-        if (fb === 'correct') { newUsedKeys.set(letter, 'correct'); wordConfirmed.set(idx, letter); }
-        else if (fb === 'present') { if (newUsedKeys.get(letter) !== 'correct') newUsedKeys.set(letter, 'present'); }
-        else { if (!newUsedKeys.has(letter)) newUsedKeys.set(letter, 'absent'); }
+        newUsedKeys.set(letter, mergeKeyboardFeedback(newUsedKeys.get(letter), fb));
+        if (fb === 'correct') wordConfirmed.set(idx, letter);
       });
 
       setPreviousGuesses(prev => { const next = new Map(prev); next.set(currentActiveId, finalGuess); previousGuessesRef.current = next; return next; });
@@ -531,94 +453,29 @@ const Game = () => {
       setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(currentActiveId, newUsedKeys); return next; });
       setConfirmedCorrect(prev => { const next = new Map(prev); next.set(currentActiveId, wordConfirmed); confirmedCorrectRef.current = next; return next; });
 
-      // Apply crossover updates from server
+      // Apply crossover updates from server using centralized engine
       const crossoverUpdates = result.crossover_updates || [];
       if (crossoverUpdates.length > 0) {
-        const correctUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
-        const displayUpdates: Array<{ wordId: string; index: number; letter: string }> = [];
-        const letterUpdates: Array<{ wordId: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }> = [];
-
-        for (const cu of crossoverUpdates) {
-          displayUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
-          letterUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter, feedback: cu.feedback });
-          if (cu.feedback === 'correct') correctUpdates.push({ wordId: cu.word_id, index: cu.index, letter: cu.letter });
-        }
-
-        setPerWordUsedKeys(prev => {
-          const next = new Map(prev);
-          for (const cu of crossoverUpdates) {
-            const letterUpper = cu.letter.toUpperCase();
-            const existing = next.get(cu.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-            const copy = new Map(existing);
-            const existingFb = copy.get(letterUpper);
-            if (cu.feedback === 'correct') copy.set(letterUpper, 'correct');
-            else if (cu.feedback === 'present' && existingFb !== 'correct') copy.set(letterUpper, 'present');
-            else if (cu.feedback === 'absent' && !existingFb) copy.set(letterUpper, 'absent');
-            next.set(cu.word_id, copy);
-          }
-          return next;
-        });
-        setPreviousGuesses(prev => {
-          const next = new Map(prev);
-          for (const upd of displayUpdates) {
-            const otherWord = wordsRef.current.find(w => w.id === upd.wordId);
-            const wLen = otherWord ? getWordLen(otherWord) : upd.index + 1;
-            let existing = next.get(upd.wordId) || '';
-            if (existing.length < wLen) existing = existing.padEnd(wLen, ' ');
-            const arr = existing.split(''); arr[upd.index] = upd.letter; next.set(upd.wordId, arr.join(''));
-          }
-          previousGuessesRef.current = next; return next;
-        });
-        setPreviousFeedback(prev => {
-          const next = new Map(prev);
-          for (const upd of letterUpdates) {
-            const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
-            const fbCopy = new Map(existing);
-            if (fbCopy.get(upd.index) !== 'correct') fbCopy.set(upd.index, upd.feedback);
-            next.set(upd.wordId, fbCopy);
-          }
-          const letterUpdateKeys = new Set(letterUpdates.map(u => `${u.wordId}-${u.index}`));
-          for (const upd of displayUpdates) {
-            const key = `${upd.wordId}-${upd.index}`;
-            if (!letterUpdateKeys.has(key)) {
-              const existing = next.get(upd.wordId);
-              if (existing?.has(upd.index) && existing.get(upd.index) !== 'correct') {
-                const fbCopy = new Map(existing); fbCopy.delete(upd.index); next.set(upd.wordId, fbCopy);
-              }
-            }
-          }
-          previousFeedbackRef.current = next; return next;
-        });
+        const deltas = applyCrossoverUpdates(
+          crossoverUpdates, wordsRef.current,
+          previousGuessesRef.current, previousFeedbackRef.current,
+          confirmedCorrectRef.current, perWordUsedKeys,
+        );
+        setPreviousGuesses(() => { previousGuessesRef.current = deltas.previousGuesses; return deltas.previousGuesses; });
+        setPreviousFeedback(() => { previousFeedbackRef.current = deltas.previousFeedback; return deltas.previousFeedback; });
+        setConfirmedCorrect(() => { confirmedCorrectRef.current = deltas.confirmedCorrect; return deltas.confirmedCorrect; });
+        setPerWordUsedKeys(() => deltas.perWordUsedKeys);
+        // Also sync letterFeedback for crossover positions
         setLetterFeedback(prev => {
           const next = new Map(prev);
-          for (const upd of letterUpdates) {
-            const existing = next.get(upd.wordId) || new Map<number, 'correct' | 'present' | 'absent'>();
+          for (const cu of crossoverUpdates) {
+            const existing = next.get(cu.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
             const fbCopy = new Map(existing);
-            if (fbCopy.get(upd.index) !== 'correct') fbCopy.set(upd.index, upd.feedback);
-            next.set(upd.wordId, fbCopy);
-          }
-          const letterUpdateKeys = new Set(letterUpdates.map(u => `${u.wordId}-${u.index}`));
-          for (const upd of displayUpdates) {
-            const key = `${upd.wordId}-${upd.index}`;
-            if (!letterUpdateKeys.has(key)) {
-              const existing = next.get(upd.wordId);
-              if (existing?.has(upd.index) && existing.get(upd.index) !== 'correct') {
-                const fbCopy = new Map(existing); fbCopy.delete(upd.index); next.set(upd.wordId, fbCopy);
-              }
-            }
+            if (fbCopy.get(cu.index) !== 'correct') fbCopy.set(cu.index, cu.feedback);
+            next.set(cu.word_id, fbCopy);
           }
           return next;
         });
-        if (correctUpdates.length > 0) {
-          setConfirmedCorrect(prev => {
-            const next = new Map(prev);
-            for (const upd of correctUpdates) {
-              const existing = next.get(upd.wordId) || new Map<number, string>();
-              const copy = new Map(existing); copy.set(upd.index, upd.letter); next.set(upd.wordId, copy);
-            }
-            confirmedCorrectRef.current = next; return next;
-          });
-        }
       }
 
       // Handle chain-solved words from crossover completions

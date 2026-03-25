@@ -14,7 +14,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { getCellsForWord } from '@/lib/wordSearchGenerator';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
-import { enrichBannerFeedbackWithPurple } from '@/lib/gameLogic';
+import { enrichBannerFeedbackWithPurple, mergeKeyboardFeedback, applyCrossoverUpdates } from '@/lib/feedbackEngine';
+import type { FeedbackStatus } from '@/lib/feedbackEngine';
 import type { useGameGuessState } from './useGameGuessState';
 import type { useGameLoader } from './useGameLoader';
 
@@ -134,14 +135,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               const guessUpper = g.guess.toUpperCase();
               guessState.setPerWordUsedKeys(prev => {
                 const next = new Map(prev);
-                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>());
+                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, FeedbackStatus>());
                 fbArray.forEach((fb, idx) => {
                   const letter = guessUpper[idx];
                   if (!letter) return;
-                  const existing = usedKeysForWord.get(letter);
-                  if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
-                  else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
-                  else if (!existing) usedKeysForWord.set(letter, 'absent');
+                  usedKeysForWord.set(letter, mergeKeyboardFeedback(usedKeysForWord.get(letter), fb));
                 });
                 next.set(g.word_id, usedKeysForWord);
                 return next;
@@ -279,17 +277,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
                   if (!targetWord || targetWord.is_solved) continue;
                   const letterUpper = entry.letter.toUpperCase();
-                  const existing = next.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+                  const existing = next.get(entry.word_id) || new Map<string, FeedbackStatus>();
                   const copy = new Map(existing);
-                  const existingFb = copy.get(letterUpper);
-                  const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
-                  if (crossFb === 'correct') {
-                    copy.set(letterUpper, 'correct');
-                  } else if (crossFb === 'present' && existingFb !== 'correct') {
-                    copy.set(letterUpper, 'present');
-                  } else if (crossFb === 'absent' && !existingFb) {
-                    copy.set(letterUpper, 'absent');
-                  }
+                  copy.set(letterUpper, mergeKeyboardFeedback(copy.get(letterUpper), entry.feedback as 'correct' | 'present' | 'absent'));
                   next.set(entry.word_id, copy);
                 }
                 return next;
