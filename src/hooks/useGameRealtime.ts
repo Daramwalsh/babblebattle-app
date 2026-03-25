@@ -135,14 +135,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               const guessUpper = g.guess.toUpperCase();
               guessState.setPerWordUsedKeys(prev => {
                 const next = new Map(prev);
-                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, 'correct' | 'present' | 'absent'>());
+                const usedKeysForWord = new Map(next.get(g.word_id) || new Map<string, FeedbackStatus>());
                 fbArray.forEach((fb, idx) => {
                   const letter = guessUpper[idx];
                   if (!letter) return;
-                  const existing = usedKeysForWord.get(letter);
-                  if (fb === 'correct') usedKeysForWord.set(letter, 'correct');
-                  else if (fb === 'present' && existing !== 'correct') usedKeysForWord.set(letter, 'present');
-                  else if (!existing) usedKeysForWord.set(letter, 'absent');
+                  usedKeysForWord.set(letter, mergeKeyboardFeedback(usedKeysForWord.get(letter), fb));
                 });
                 next.set(g.word_id, usedKeysForWord);
                 return next;
