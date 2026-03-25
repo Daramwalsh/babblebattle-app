@@ -7,11 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import HowToPlayContent from "@/components/HowToPlayContent";
+import { useToast } from "@/hooks/use-toast";
 
 import logo from "@/assets/babble-battle-logo.png";
 
 const Index = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get("invite");
   const [authReady, setAuthReady] = useState(false);
@@ -59,7 +61,7 @@ const Index = () => {
       if (error) throw error;
       navigate("/dashboard");
     } catch (error: any) {
-      console.error(error.message || "Failed to login");
+      toast({ title: "Login failed", description: error.message || "Check your credentials and try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -70,7 +72,7 @@ const Index = () => {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!usernamePattern.test(signupUsername)) {
-      console.error("Username must be 3-20 characters and contain only letters, numbers, underscores, or dashes.");
+      toast({ title: "Invalid username", description: "3-20 characters: letters, numbers, underscores, or dashes.", variant: "destructive" });
       return;
     }
     setIsLoading(true);
@@ -88,12 +90,13 @@ const Index = () => {
       if (error) throw error;
       navigate("/dashboard");
     } catch (error: any) {
-      console.error(error.message || "Failed to sign up");
+      toast({ title: "Sign up failed", description: error.message || "Please try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
   };
 
+  /** @internal Development-only: ensures test users are friends for QA. Gated behind import.meta.env.DEV. */
   const ensureFriendshipAfterLogin = async () => {
     try {
       const { data: profiles } = await supabase
@@ -200,7 +203,7 @@ const Index = () => {
             </TabsContent>
           </Tabs>
 
-          {searchParams.get("debug") === "1" && (
+          {import.meta.env.DEV && searchParams.get("debug") === "1" && (
             <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
               <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
               <div className="space-y-2">

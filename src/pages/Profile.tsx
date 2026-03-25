@@ -8,15 +8,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const Profile = () => {
   const navigate = useNavigate();
   const { profileId } = useParams<{ profileId?: string }>();
+  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<Record<string, any> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -32,7 +34,7 @@ const Profile = () => {
   const [changingPassword, setChangingPassword] = useState(false);
 
   // Blocked users
-  const [blockedUsers, setBlockedUsers] = useState<any[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; blocked_user_id: string; profiles?: { display_name: string | null; username: string } | null }>>([]);
   const [blockUsername, setBlockUsername] = useState("");
 
   // Stats
@@ -59,16 +61,15 @@ const Profile = () => {
       }
 
       // Fetch stats
-      const { data: participants } = await supabase
-        .from("game_participants")
-        .select("score, game_id, games(status)")
-        .eq("user_id", targetId);
+      // Use player_stats table for accurate win/loss data (server-computed via record_game_stats)
+      const { data: statsData } = await supabase
+        .from("player_stats")
+        .select("games_played, wins, total_points")
+        .eq("user_id", targetId)
+        .single();
 
-      if (participants) {
-        const completed = participants.filter((p: any) => p.games?.status === "completed");
-        const totalScore = participants.reduce((sum: number, p: any) => sum + (p.score || 0), 0);
-        const gamesWon = completed.filter((p: any) => p.score > 0).length;
-        setStats({ gamesPlayed: participants.length, gamesWon, totalScore });
+      if (statsData) {
+        setStats({ gamesPlayed: statsData.games_played, gamesWon: statsData.wins, totalScore: statsData.total_points });
       }
 
       // Fetch blocked users only for own profile
@@ -138,9 +139,9 @@ const Profile = () => {
   };
 
   const handleChangePassword = async () => {
-    if (!currentPassword) { return; }
-    if (newPassword.length < 6) { return; }
-    if (newPassword !== confirmPassword) { return; }
+    if (!currentPassword) { toast({ title: "Current password required", variant: "destructive" }); return; }
+    if (newPassword.length < 6) { toast({ title: "Password too short", description: "Must be at least 6 characters.", variant: "destructive" }); return; }
+    if (newPassword !== confirmPassword) { toast({ title: "Passwords don't match", variant: "destructive" }); return; }
     if (!user?.email) { return; }
 
     setChangingPassword(true);
@@ -150,7 +151,7 @@ const Profile = () => {
         password: currentPassword,
       });
       if (verifyError) {
-        console.error("Current password incorrect");
+        toast({ title: "Current password incorrect", variant: "destructive" });
         return;
       }
 

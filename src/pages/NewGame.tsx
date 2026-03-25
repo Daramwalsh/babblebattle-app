@@ -377,7 +377,7 @@ const NewGame = () => {
                       placeholder="Look up by username..."
                       value={inviteUsername}
                       onChange={(e) => setInviteUsername(e.target.value)}
-                      onKeyPress={(e) => e.key === "Enter" && handleSendFriendRequest()}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendFriendRequest()}
                     />
                     <Button onClick={handleSendFriendRequest} disabled={!inviteUsername.trim()}>
                       <UserPlus className="h-4 w-4" />

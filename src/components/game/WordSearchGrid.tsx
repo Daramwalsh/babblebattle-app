@@ -7,18 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import type { ScoreAnimData } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
-
-interface GameWord {
-  id: string;
-  word: string | null;
-  word_length: number;
-  start_row: number;
-  start_col: number;
-  direction: string;
-  is_solved: boolean;
-  solved_by_user_id: string | null;
-  points: number;
-}
+import type { GameWord } from "@/types/game";
 
 interface WordSearchGridProps {
   board: BoardCell[][];
@@ -59,8 +48,7 @@ const DOUBLE_LETTER = new Set([
   "12-6", "12-8", "14-3", "14-11"
 ]);
 
-// Helper to get word length whether word string is available or not
-const getWordLen = (w: GameWord) => w.word?.length ?? w.word_length ?? 0;
+import { getWordLen } from "@/types/game";
 
 export const WordSearchGrid = ({
   board,
