@@ -128,6 +128,7 @@ const SwipeableFriendCard = ({
 
 export const FriendsList = ({ userId }: { userId: string }) => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [searchUsername, setSearchUsername] = useState("");
   const [loading, setLoading] = useState(true);

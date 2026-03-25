@@ -76,10 +76,12 @@ export interface DerivedGuessState {
 export interface GuessRecord {
   word_id: string;
   guess: string;
-  feedback: any;
+  /** Server-computed Wordle-style feedback for each letter position. */
+  feedback: Array<'correct' | 'present' | 'absent'>;
   is_correct: boolean;
   user_id: string;
-  crossover_feedback?: any;
+  /** Persisted crossover feedback entries for intersection positions. */
+  crossover_feedback?: CrossoverFeedbackEntry[] | null;
   created_at?: string;
 }
 
