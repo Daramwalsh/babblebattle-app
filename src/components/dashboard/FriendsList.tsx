@@ -246,16 +246,17 @@ export const FriendsList = ({ userId }: { userId: string }) => {
 
       if (error) {
         if (error.code === "23505") {
-          console.error("Friend request already sent");
+          toast({ title: "Request already sent", description: "You already sent a friend request to this user." });
         } else {
           throw error;
         }
       } else {
+        toast({ title: "Request sent!", description: "Friend request sent successfully." });
         setSearchUsername("");
         fetchFriends();
       }
     } catch (error: any) {
-      console.error(error.message || "Failed to send friend request");
+      toast({ title: "Error", description: error.message || "Failed to send friend request", variant: "destructive" });
     }
   };
 
