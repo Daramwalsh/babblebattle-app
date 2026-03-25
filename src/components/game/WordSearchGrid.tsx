@@ -309,18 +309,11 @@ export const WordSearchGrid = ({
         }
       }
 
-      // Crossover color from stored feedback maps (server-authoritative)
+      // Crossover color resolution using centralized engine
       if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
-        let correctFound = false;
-        let presentCount = 0;
-        for (const { word: crossWord, cellIndex: crossIdx } of intersecting) {
-          const crossFb = previousFeedback.get(crossWord.id)?.get(crossIdx);
-          if (crossFb === 'correct') { correctFound = true; break; }
-          if (crossFb === 'present') presentCount++;
-        }
-        if (correctFound) bestFeedback = 'correct';
-        else if (presentCount >= 2) bestFeedback = 'present'; // Orange
-        else if (presentCount === 1) bestFeedback = 'both-present'; // Purple
+        const entries = intersecting.map(e => ({ wordId: e.word.id, cellIndex: e.cellIndex }));
+        const resolved = resolveInactiveCrossoverColor(entries, previousFeedback);
+        if (resolved) bestFeedback = resolved;
       }
 
       if (bestLetter) {
