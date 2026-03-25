@@ -470,7 +470,9 @@ const Game = () => {
         }
 
         setActiveWordIdSafe(null);
-        guessState.syncBoardFromServer('word_solved', { setGame, setWords, updateSolvedCells, setActiveWordIdSafe });
+        // Optimistic updates above are sufficient — skip redundant syncBoardFromServer
+        // which fires 4 network requests and causes noticeable lag after submission.
+        // The realtime channel will handle any server-side corrections if needed.
 
         if (currentIsMultiplayer) {
           const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
