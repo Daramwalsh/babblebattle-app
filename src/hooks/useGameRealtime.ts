@@ -22,6 +22,10 @@ export interface UseGameRealtimeParams {
   gameId: string | undefined;
   loader: ReturnType<typeof useGameLoader>;
   guessState: ReturnType<typeof useGameGuessState>;
+  /** Callback to trigger the "gazumped" overlay when opponent steals a near-miss word */
+  onGazumped: () => void;
+  /** Callback to trigger emoji rain animation */
+  onEmojiRain: (emoji: string) => void;
 }
 
 export function useGameRealtime({ gameId, loader, guessState }: UseGameRealtimeParams) {
