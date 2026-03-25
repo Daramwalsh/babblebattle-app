@@ -202,18 +202,10 @@ export function deriveGuessState(
         wc.set(entry.index, entry.letter);
         confirmedMap.set(entry.word_id, wc);
       }
-      // Propagate crossover feedback to keyboard state for the target word
+      // Propagate crossover feedback to keyboard state using centralized priority merge
       const letterUpper = entry.letter.toUpperCase();
       const usedKeysForTarget = keyboardMap.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
-      const existingKeyFb = usedKeysForTarget.get(letterUpper);
-      const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
-      if (crossFb === 'correct') {
-        usedKeysForTarget.set(letterUpper, 'correct');
-      } else if (crossFb === 'present' && existingKeyFb !== 'correct') {
-        usedKeysForTarget.set(letterUpper, 'present');
-      } else if (crossFb === 'absent' && !existingKeyFb) {
-        usedKeysForTarget.set(letterUpper, 'absent');
-      }
+      usedKeysForTarget.set(letterUpper, mergeKeyboardFeedback(usedKeysForTarget.get(letterUpper), entry.feedback as 'correct' | 'present' | 'absent') as 'correct' | 'present' | 'absent');
       keyboardMap.set(entry.word_id, usedKeysForTarget);
     }
   }
