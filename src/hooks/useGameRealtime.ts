@@ -116,7 +116,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const isGameEnding = remainingUnsolved.length === 0;
 
                   if (hadNearMiss && !isGameEnding) {
-                    setTimeout(() => loader.setShowGazumped?.(true), 1200);
+                    setTimeout(() => onGazumped(), 1200);
                   }
                 }
               } else {
