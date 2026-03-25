@@ -258,63 +258,6 @@ export function getChainBonusPoints(
   return bonus;
 }
 
-/**
- * Enrich banner feedback with 'purple' status for crossover tiles.
- * Purple indicates a letter is 'present' in the active word but the crossing
- * unsolved word does NOT have 'present' feedback at that intersection —
- * meaning the letter exists in one direction but not (yet known) in the other.
- *
- * @param fbMap - Base feedback map from the guess (correct/present/absent)
- * @param wordId - The word this guess was for
- * @param crossoverFb - Crossover feedback entries from the guess record
- * @param currentWords - Current word list for finding intersections
- * @returns Enriched feedback map with 'purple' added where applicable
- */
-export function enrichBannerFeedbackWithPurple(
-  fbMap: Map<number, 'correct' | 'present' | 'absent'>,
-  wordId: string,
-  crossoverFb: CrossoverFeedbackEntry[] | null | undefined,
-  currentWords: GameWord[],
-): Map<number, 'correct' | 'present' | 'absent' | 'purple'> {
-  const enriched = new Map<number, 'correct' | 'present' | 'absent' | 'purple'>(fbMap);
-  const wordObj = currentWords.find(w => w.id === wordId);
-  if (!wordObj) return enriched;
-  const wLen = wordOrLen(wordObj);
-  const activeCells = getCellsForWord(wordObj.start_row, wordObj.start_col, wLen, wordObj.direction);
-
-  fbMap.forEach((fb, idx) => {
-    if (fb !== 'present') return;
-    const cell = activeCells[idx];
-    if (!cell) return;
-    const cellKey = `${cell.row}-${cell.col}`;
-
-    // Check if this position has a crossing unsolved word
-    let hasUnsolvedCross = false;
-    let crossHasPresent = false;
-    for (const otherWord of currentWords) {
-      if (otherWord.id === wordId || otherWord.is_solved) continue;
-      const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
-      const otherIdx = otherCells.findIndex(c => `${c.row}-${c.col}` === cellKey);
-      if (otherIdx !== -1) {
-        hasUnsolvedCross = true;
-        // Check crossover_feedback for this crossing word at this position
-        if (crossoverFb) {
-          for (const cf of crossoverFb) {
-            if (cf.word_id === otherWord.id && cf.index === otherIdx && cf.feedback === 'present') {
-              crossHasPresent = true;
-              break;
-            }
-          }
-        }
-        break;
-      }
-    }
-    if (hasUnsolvedCross && !crossHasPresent) {
-      enriched.set(idx, 'purple');
-    }
-  });
-  return enriched;
-}
 
 /**
  * Build the "last guess" banner data from a guess record.
