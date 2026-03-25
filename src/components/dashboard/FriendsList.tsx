@@ -205,12 +205,14 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       );
 
       if (lookupError || !foundUserId) {
+        toast({ title: "User not found", description: "No user with that username exists.", variant: "destructive" });
         return;
       }
 
       const profileId = foundUserId as string;
 
       if (profileId === userId) {
+        toast({ title: "Can't add yourself", description: "You cannot send a friend request to yourself.", variant: "destructive" });
         return;
       }
 
