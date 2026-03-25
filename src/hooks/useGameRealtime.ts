@@ -14,7 +14,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { getCellsForWord } from '@/lib/wordSearchGenerator';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
-import { enrichBannerFeedbackWithPurple } from '@/lib/gameLogic';
+import { enrichBannerFeedbackWithPurple, mergeKeyboardFeedback, applyCrossoverUpdates } from '@/lib/feedbackEngine';
+import type { FeedbackStatus } from '@/lib/feedbackEngine';
 import type { useGameGuessState } from './useGameGuessState';
 import type { useGameLoader } from './useGameLoader';
 
