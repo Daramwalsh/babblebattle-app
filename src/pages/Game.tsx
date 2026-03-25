@@ -790,10 +790,13 @@ const Game = () => {
 
                 // ─── Gazumped detection: near-miss check ───
                 const gazumpWordObj = wordsRef.current.find(w => w.id === g.word_id);
-                const gazumpWordLength = gazumpWordObj?.word?.length || 0;
+                const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
+                const gazumpWordLength =
+                  (gazumpWordObj ? getWordLen(gazumpWordObj) : 0) ||
+                  (Array.isArray(wordHistory[0]?.feedback) ? wordHistory[0].feedback.length : 0) ||
+                  g.guess.length;
 
                 if (gazumpWordLength > 2) {
-                  const wordHistory = allGuessHistoryRef.current.get(g.word_id) || [];
                   const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
                   const hadNearMiss = myGuesses.some(entry => {
                     const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
