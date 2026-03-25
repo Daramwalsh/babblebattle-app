@@ -50,6 +50,13 @@ const Game = () => {
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Keep auth token warm so RPC calls never stall on an implicit refresh
+  useEffect(() => {
+    supabase.auth.getSession();
+    const interval = setInterval(() => { supabase.auth.getSession(); }, 4 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   // ─── Hook composition ───
   const guessState = useGameGuessState({ gameId });
   const loader = useGameLoader({ gameId, guessState });
@@ -304,6 +311,8 @@ const Game = () => {
 
     setIsSubmitting(true);
     try {
+      // Ensure auth token is fresh before the RPC to avoid implicit refresh delay
+      await supabase.auth.getSession();
       const { data, error } = await (supabase.rpc as any)('submit_game_guess', {
         p_game_id: gameId, p_word_id: currentActiveId, p_guess: finalGuess,
       });
