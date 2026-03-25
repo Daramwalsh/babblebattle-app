@@ -115,7 +115,7 @@ const Profile = () => {
 
       setProfile((p: any) => ({ ...p, avatar_url: publicUrl }));
     } catch (err: any) {
-      console.error(err.message || "Failed to upload avatar");
+      toast({ title: "Upload failed", description: err.message || "Failed to upload avatar", variant: "destructive" });
     } finally {
       setUploadingAvatar(false);
     }
