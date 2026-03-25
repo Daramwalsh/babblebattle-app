@@ -9,7 +9,7 @@ import type {
   GameWord, DerivedGuessState, GuessRecord, CrossoverFeedbackEntry, LastGuessBanner,
 } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
-import { mergeKeyboardFeedback } from '@/lib/feedbackEngine';
+import { mergeKeyboardFeedback, enrichBannerFeedbackWithPurple } from '@/lib/feedbackEngine';
 
 // Re-export from feedbackEngine for backward compatibility
 export { enrichBannerFeedbackWithPurple } from '@/lib/feedbackEngine';
