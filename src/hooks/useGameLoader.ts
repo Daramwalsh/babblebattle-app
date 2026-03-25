@@ -152,7 +152,8 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
         .eq('game_id', gameId).order('created_at', { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {
-        const derived = deriveGuessState(savedGuesses, finalWords, user.id);
+        const typedGuesses = savedGuesses as unknown as import('@/types/game').GuessRecord[];
+        const derived = deriveGuessState(typedGuesses, finalWords, user.id);
         guessState.setAllGuessHistory(derived.allGuessHistory);
         guessState.allGuessHistoryRef.current = derived.allGuessHistory;
         guessState.setPreviousGuesses(derived.previousGuesses);
