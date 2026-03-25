@@ -311,8 +311,7 @@ const Game = () => {
 
     setIsSubmitting(true);
     try {
-      // Ensure auth token is fresh before the RPC to avoid implicit refresh delay
-      await supabase.auth.getSession();
+      // Auth token is kept warm by the keep-alive interval — no need to await here
       const { data, error } = await (supabase.rpc as any)('submit_game_guess', {
         p_game_id: gameId, p_word_id: currentActiveId, p_guess: finalGuess,
       });

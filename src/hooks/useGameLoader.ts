@@ -173,7 +173,8 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
       setLoading(false);
     };
     fetchGame();
-  }, [gameId, navigate, toast, updateSolvedCells, guessState]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId]);
 
   return {
     game, setGame: setGameAndRef,
