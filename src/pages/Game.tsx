@@ -32,7 +32,8 @@ import { Keyboard } from '@/components/game/Keyboard';
 import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
-import { enrichBannerFeedbackWithPurple } from '@/lib/gameLogic';
+import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
+import type { FeedbackStatus } from '@/lib/feedbackEngine';
 
 // Hooks
 import { useGameGuessState } from '@/hooks/useGameGuessState';
