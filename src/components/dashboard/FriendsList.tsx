@@ -228,12 +228,13 @@ export const FriendsList = ({ userId }: { userId: string }) => {
       if (existing && existing.length > 0) {
         const f = existing[0];
         if (f.status === "pending") {
-          // The other person already sent us a request — auto-accept it
           await supabase.from("friendships").update({ status: "accepted" }).eq("id", f.id);
+          toast({ title: "Friend added!", description: "You are now friends." });
           setSearchUsername("");
           fetchFriends();
+        } else {
+          toast({ title: "Already friends", description: "You are already friends with this user." });
         }
-        // Already friends or pending — do nothing
         return;
       }
 
