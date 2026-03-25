@@ -202,7 +202,8 @@ export function useGameGuessState({ gameId }: UseGameGuessStateParams) {
       }
 
       // Derive all guess state from the full snapshot
-      const savedGuesses = guessesRes.data || [];
+      // Cast from Supabase Json type to our stricter GuessRecord interface
+      const savedGuesses = (guessesRes.data || []) as unknown as GuessRecord[];
       const derived = deriveGuessState(savedGuesses, finalWords, userIdRef.current);
 
       setAllGuessHistory(derived.allGuessHistory);
