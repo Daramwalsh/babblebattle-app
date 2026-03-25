@@ -277,17 +277,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
                   if (!targetWord || targetWord.is_solved) continue;
                   const letterUpper = entry.letter.toUpperCase();
-                  const existing = next.get(entry.word_id) || new Map<string, 'correct' | 'present' | 'absent'>();
+                  const existing = next.get(entry.word_id) || new Map<string, FeedbackStatus>();
                   const copy = new Map(existing);
-                  const existingFb = copy.get(letterUpper);
-                  const crossFb = entry.feedback as 'correct' | 'present' | 'absent';
-                  if (crossFb === 'correct') {
-                    copy.set(letterUpper, 'correct');
-                  } else if (crossFb === 'present' && existingFb !== 'correct') {
-                    copy.set(letterUpper, 'present');
-                  } else if (crossFb === 'absent' && !existingFb) {
-                    copy.set(letterUpper, 'absent');
-                  }
+                  copy.set(letterUpper, mergeKeyboardFeedback(copy.get(letterUpper), entry.feedback as 'correct' | 'present' | 'absent'));
                   next.set(entry.word_id, copy);
                 }
                 return next;
