@@ -59,6 +59,7 @@ const Game = () => {
     });
   }, [isDebug, gameId]);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
+  const clearEmojiRain = useCallback(() => setEmojiRainEmoji(null), []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
