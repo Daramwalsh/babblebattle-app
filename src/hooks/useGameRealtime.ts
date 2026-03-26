@@ -384,6 +384,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
+      // Clear any pending gazumped delay timer to prevent orphaned state updates
+      if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
       if (currentChannel) {
         intentionalRemoval = true;
         supabase.removeChannel(currentChannel);
