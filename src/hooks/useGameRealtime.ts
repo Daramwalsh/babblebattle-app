@@ -36,6 +36,12 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Keep callback refs current to avoid stale closures in channel listeners
+  const onGazumpedRef = useRef(onGazumped);
+  onGazumpedRef.current = onGazumped;
+  const onEmojiRainRef = useRef(onEmojiRain);
+  onEmojiRainRef.current = onEmojiRain;
+
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
 
   // Create sync callbacks object for syncBoardFromServer
@@ -126,7 +132,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
 
                   if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
                     gazumpedWordIdsRef.current.add(g.word_id);
-                    gazumpTimerRef.current = setTimeout(() => onGazumped(), 300);
+                    gazumpTimerRef.current = setTimeout(() => onGazumpedRef.current(), 300);
                   }
                 }
               } else {
@@ -354,7 +360,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
           const emoji = payload.payload?.emoji;
           if (emoji && payload.payload?.user_id !== guessState.userIdRef.current) {
-            onEmojiRain(emoji);
+            onEmojiRainRef.current(emoji);
           }
         })
         .on('broadcast', { event: 'pass_turn' }, () => {
