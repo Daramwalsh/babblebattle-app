@@ -229,17 +229,34 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
       setConfirmedCorrect(derived.confirmedCorrect);
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
-      // ─── Gazumped catch-up: only evaluate NEW opponent solves since last sync ───
-      // This prevents historical near-misses from retriggering every turn.
+      // ─── Gazumped catch-up: evaluate opponent solves ───
+      // On first load, include words solved in the last 90 seconds (covers page reload / navigation).
+      // On subsequent syncs, only evaluate words newly solved since the last sync.
       const opponentSolvedNow = new Set(
         finalWords
           .filter(w => Boolean(w.id) && w.is_solved && w.solved_by_user_id && w.solved_by_user_id !== userIdRef.current)
           .map(w => w.id!),
       );
-      const newlyOpponentSolvedIds = hasGazumpBaselineRef.current
-        ? new Set([...opponentSolvedNow].filter(id => !seenOpponentSolvedIdsRef.current.has(id)))
-        : new Set<string>();
-      if (!hasGazumpBaselineRef.current) hasGazumpBaselineRef.current = true;
+      let newlyOpponentSolvedIds: Set<string>;
+      if (hasGazumpBaselineRef.current) {
+        newlyOpponentSolvedIds = new Set([...opponentSolvedNow].filter(id => !seenOpponentSolvedIdsRef.current.has(id)));
+      } else {
+        // First load: check recently-solved words using the correct guess timestamp
+        const recentThreshold = Date.now() - 90_000; // 90 seconds
+        const recentlySolvedIds = new Set<string>();
+        for (const guess of savedGuesses) {
+          if (
+            guess.is_correct &&
+            guess.user_id !== userIdRef.current &&
+            opponentSolvedNow.has(guess.word_id) &&
+            new Date(guess.created_at).getTime() > recentThreshold
+          ) {
+            recentlySolvedIds.add(guess.word_id);
+          }
+        }
+        newlyOpponentSolvedIds = recentlySolvedIds;
+        hasGazumpBaselineRef.current = true;
+      }
 
       if (onGazumpedRef.current && !isOver && newlyOpponentSolvedIds.size > 0) {
         for (const word of finalWords) {
