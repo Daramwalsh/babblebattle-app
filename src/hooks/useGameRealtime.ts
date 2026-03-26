@@ -362,17 +362,25 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         })
         .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
           const emoji = payload.payload?.emoji;
-          if (emoji && payload.payload?.user_id !== guessState.userIdRef.current) {
-            onEmojiRainRef.current(emoji);
+          const senderId = payload.payload?.user_id;
+          if (emoji && senderId !== guessState.userIdRef.current) {
+            const key = `${senderId}:${emoji}:${Date.now() >> 10}`; // ~1s dedup window
+            if (!seenEmojiIds.current.has(key)) {
+              seenEmojiIds.current.add(key);
+              onEmojiRainRef.current(emoji);
+            }
           }
         })
         // ─── Emoji reaction via DB (reliable fallback for when broadcast is missed due to channel timeout) ───
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_messages', filter: `game_id=eq.${gameId}` },
           (payload) => {
-            const msg = payload.new as { user_id: string; message: string };
+            const msg = payload.new as { id: string; user_id: string; message: string };
             if (msg.user_id !== guessState.userIdRef.current && msg.message.startsWith('emoji:')) {
               const emoji = msg.message.slice(6);
-              if (emoji) onEmojiRainRef.current(emoji);
+              if (emoji && !seenEmojiIds.current.has(msg.id)) {
+                seenEmojiIds.current.add(msg.id);
+                onEmojiRainRef.current(emoji);
+              }
             }
           })
         .on('broadcast', { event: 'pass_turn' }, (payload) => {
