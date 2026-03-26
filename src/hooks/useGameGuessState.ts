@@ -51,6 +51,11 @@ export function useGameGuessState({ gameId, onGazumped }: UseGameGuessStateParam
   const isSyncingRef = useRef(false);
   const pendingSyncRef = useRef<string | null>(null);
 
+  // ─── Gazumped catch-up dedup (mirrors the Set in useGameRealtime) ───
+  const gazumpedCatchupIdsRef = useRef<Set<string>>(new Set());
+  const onGazumpedRef = useRef(onGazumped);
+  useEffect(() => { onGazumpedRef.current = onGazumped; }, [onGazumped]);
+
   // ─── External refs set by Game component ───
   const userIdRef = useRef('');
   const gameRef = useRef<GameData | null>(null);
