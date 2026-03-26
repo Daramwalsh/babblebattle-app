@@ -59,7 +59,7 @@ const Game = () => {
   }, []);
 
   // ─── Hook composition ───
-  const guessState = useGameGuessState({ gameId });
+  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true) });
   const loader = useGameLoader({ gameId, guessState });
   const { channelRef } = useGameRealtime({
     gameId,
