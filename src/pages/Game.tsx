@@ -274,8 +274,6 @@ const Game = () => {
     if (!gameId) return;
 
     setIsSubmitting(true);
-    // Re-enable gazumped overlays now that the user is actively playing their turn
-    gazumpSuppressedRef.current = false;
     try {
       // Auth token is kept warm by the keep-alive interval — no need to await here
       const { data, error } = await (supabase.rpc as any)('submit_game_guess', {
