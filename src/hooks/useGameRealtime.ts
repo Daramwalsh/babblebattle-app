@@ -364,6 +364,15 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             onEmojiRainRef.current(emoji);
           }
         })
+        // ─── Emoji reaction via DB (reliable fallback for when broadcast is missed due to channel timeout) ───
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_messages', filter: `game_id=eq.${gameId}` },
+          (payload) => {
+            const msg = payload.new as { user_id: string; message: string };
+            if (msg.user_id !== guessState.userIdRef.current && msg.message.startsWith('emoji:')) {
+              const emoji = msg.message.slice(6);
+              if (emoji) onEmojiRainRef.current(emoji);
+            }
+          })
         .on('broadcast', { event: 'pass_turn' }, (payload) => {
           if (payload.payload?.user_id === guessState.userIdRef.current) return;
           console.log('[RT] Broadcast pass_turn received');
