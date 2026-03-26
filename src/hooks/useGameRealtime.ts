@@ -371,15 +371,16 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             }
           }
         })
-        // ─── Emoji reaction via DB (reliable fallback for when broadcast is missed due to channel timeout) ───
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_messages', filter: `game_id=eq.${gameId}` },
+        // ─── Emoji reaction via dedicated table (reliable fallback for offline delivery) ───
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'emoji_reactions', filter: `game_id=eq.${gameId}` },
           (payload) => {
-            const msg = payload.new as { id: string; user_id: string; message: string };
-            if (msg.user_id !== guessState.userIdRef.current && msg.message.startsWith('emoji:')) {
-              const emoji = msg.message.slice(6);
-              if (emoji && !seenEmojiIds.current.has(msg.id)) {
-                seenEmojiIds.current.add(msg.id);
-                onEmojiRainRef.current(emoji);
+            const reaction = payload.new as { id: string; sender_id: string; emoji: string };
+            if (reaction.sender_id !== guessState.userIdRef.current) {
+              if (!seenEmojiIds.current.has(reaction.id)) {
+                seenEmojiIds.current.add(reaction.id);
+                onEmojiRainRef.current(reaction.emoji);
+                // Mark as seen
+                supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
               }
             }
           })

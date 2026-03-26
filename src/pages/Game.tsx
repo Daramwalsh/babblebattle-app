@@ -100,6 +100,27 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
+  // ─── Load unseen emoji reactions on game entry ───
+  useEffect(() => {
+    if (!gameId || !userId || loading) return;
+    const loadUnseenReactions = async () => {
+      const { data } = await supabase
+        .from('emoji_reactions')
+        .select('id, emoji')
+        .eq('game_id', gameId)
+        .eq('seen', false)
+        .neq('sender_id', userId);
+      if (data && data.length > 0) {
+        setEmojiRainEmoji(data[0].emoji);
+        await supabase
+          .from('emoji_reactions')
+          .update({ seen: true })
+          .in('id', data.map(d => d.id));
+      }
+    };
+    loadUnseenReactions();
+  }, [gameId, userId, loading]);
+
   // Keep refs synced
   const dictionaryRef = useRef<Set<string>>(dictionary);
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
@@ -762,8 +783,8 @@ const Game = () => {
           <GazumpedOverlay
             visible={showGazumped}
             onReaction={async (emoji) => {
-              // Persist emoji reaction to DB for reliable delivery (broadcast is unreliable when channel times out)
-              await supabase.from('game_messages').insert({ game_id: gameId!, user_id: userId!, message: `emoji:${emoji}` });
+              // Persist emoji reaction to dedicated table for offline delivery
+              await supabase.from('emoji_reactions').insert({ game_id: gameId!, sender_id: userId!, emoji });
               // Also broadcast for instant delivery when channel is alive
               channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
               setShowGazumped(false);
