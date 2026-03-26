@@ -381,26 +381,47 @@ const Game = () => {
           setTimeout(() => { setWordScoreAnim(null); setLastPlayedWordId(null); }, 3500);
         }
 
-        // Clean up state for solved words
-        setGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); guessesRef.current = next; return next; });
-        setPreviousGuesses(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousGuessesRef.current = next; return next; });
-        setPreviousFeedback(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); previousFeedbackRef.current = next; return next; });
-        setPerWordUsedKeys(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); return next; });
-        setConfirmedCorrect(prev => { const next = new Map(prev); allSolvedIds.forEach(id => next.delete(id)); confirmedCorrectRef.current = next; return next; });
+        // Clean up state for solved words — update refs imperatively first
+        const cleanPrevGuesses = new Map(previousGuessesRef.current);
+        const cleanPrevFeedback = new Map(previousFeedbackRef.current);
+        const cleanPerWordKeys = new Map(perWordUsedKeys);
+        const cleanConfirmed = new Map(confirmedCorrectRef.current);
+        allSolvedIds.forEach(id => {
+          cleanPrevGuesses.delete(id);
+          cleanPrevFeedback.delete(id);
+          cleanPerWordKeys.delete(id);
+          cleanConfirmed.delete(id);
+        });
+        previousGuessesRef.current = cleanPrevGuesses;
+        previousFeedbackRef.current = cleanPrevFeedback;
+        confirmedCorrectRef.current = cleanConfirmed;
+        guessesRef.current = new Map([...guessesRef.current].filter(([k]) => !allSolvedIds.includes(k)));
 
         // Apply crossover updates for correct guesses using centralized engine
         const correctCrossoverUpdates = result.crossover_updates || [];
+        let finalCPG = cleanPrevGuesses;
+        let finalCPF = cleanPrevFeedback;
+        let finalCC = cleanConfirmed;
+        let finalCPK = cleanPerWordKeys;
         if (correctCrossoverUpdates.length > 0) {
           const deltas = applyCrossoverUpdates(
             correctCrossoverUpdates, wordsRef.current,
-            previousGuessesRef.current, previousFeedbackRef.current,
-            confirmedCorrectRef.current, perWordUsedKeys,
+            cleanPrevGuesses, cleanPrevFeedback,
+            cleanConfirmed, cleanPerWordKeys,
           );
-          setPreviousGuesses(() => { previousGuessesRef.current = deltas.previousGuesses; return deltas.previousGuesses; });
-          setPreviousFeedback(() => { previousFeedbackRef.current = deltas.previousFeedback; return deltas.previousFeedback; });
-          setConfirmedCorrect(() => { confirmedCorrectRef.current = deltas.confirmedCorrect; return deltas.confirmedCorrect; });
-          setPerWordUsedKeys(() => deltas.perWordUsedKeys);
+          finalCPG = deltas.previousGuesses;
+          finalCPF = deltas.previousFeedback;
+          finalCC = deltas.confirmedCorrect;
+          finalCPK = deltas.perWordUsedKeys;
         }
+        previousGuessesRef.current = finalCPG;
+        previousFeedbackRef.current = finalCPF;
+        confirmedCorrectRef.current = finalCC;
+        setGuesses(guessesRef.current);
+        setPreviousGuesses(finalCPG);
+        setPreviousFeedback(finalCPF);
+        setPerWordUsedKeys(finalCPK);
+        setConfirmedCorrect(finalCC);
 
         setActiveWordIdSafe(null);
         // Optimistic updates above are sufficient — skip redundant syncBoardFromServer
