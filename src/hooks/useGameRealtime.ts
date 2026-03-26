@@ -31,6 +31,10 @@ export interface UseGameRealtimeParams {
 
 export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  /** Tracks word IDs that already triggered gazumped — prevents duplicate triggers from replayed events */
+  const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
+  /** Stores the gazumped delay timer so it can be cleared on unmount */
+  const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
 
@@ -69,18 +73,22 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
 
-            // Append to history for opponent guesses
+            // ─── Early dedup guard: skip replayed realtime events for opponent guesses ───
+            if (g.user_id !== guessState.userIdRef.current) {
+              const existingHistory = guessState.allGuessHistoryRef.current.get(g.word_id) || [];
+              const isReplayedEvent = existingHistory.some(
+                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+              );
+              if (isReplayedEvent) return; // Entire handler skipped for duplicate events
+            }
+
+            // Append to history for opponent guesses (dedup already handled above)
             if (g.user_id !== guessState.userIdRef.current) {
               const updatedHistory = new Map(guessState.allGuessHistoryRef.current);
               const existingArr = updatedHistory.get(g.word_id) || [];
-              const isDuplicate = existingArr.some(
-                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
-              );
-              if (!isDuplicate) {
-                const arr = [...existingArr];
-                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-                updatedHistory.set(g.word_id, arr);
-              }
+              const arr = [...existingArr];
+              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+              updatedHistory.set(g.word_id, arr);
               guessState.allGuessHistoryRef.current = updatedHistory;
               guessState.setAllGuessHistory(updatedHistory);
             }
@@ -116,8 +124,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const remainingUnsolved = guessState.wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
                   const isGameEnding = remainingUnsolved.length === 0;
 
-                  if (hadNearMiss && !isGameEnding) {
-                    setTimeout(() => onGazumped(), 1200);
+                  if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
+                    gazumpedWordIdsRef.current.add(g.word_id);
+                    gazumpTimerRef.current = setTimeout(() => onGazumped(), 1200);
                   }
                 }
               } else {
@@ -373,6 +382,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
+      // Clear any pending gazumped delay timer to prevent orphaned state updates
+      if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
       if (currentChannel) {
         intentionalRemoval = true;
         supabase.removeChannel(currentChannel);
