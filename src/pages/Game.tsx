@@ -59,16 +59,17 @@ const Game = () => {
   }, []);
 
   // ─── Hook composition ───
-  // gazumpedWordIdsRef is created early so it can be shared between hooks
-  const realtimeGazumpedIdsRef = useRef<Set<string>>(new Set());
-  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef });
+  // Shared dedup set for gazumped detection — used by both realtime INSERT handler and catch-up sync
+  const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
+  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
-  const { channelRef, gazumpedWordIdsRef } = useGameRealtime({
+  const { channelRef } = useGameRealtime({
     gameId,
     loader,
     guessState,
     onGazumped: () => setShowGazumped(true),
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
+    gazumpedWordIdsRef,
   });
 
   const {
