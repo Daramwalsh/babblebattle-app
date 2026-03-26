@@ -73,12 +73,30 @@ const Game = () => {
   const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
   const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
+  const checkUnseenReactions = useCallback(async () => {
+    if (!gameId || !userId) return;
+    const { data } = await supabase
+      .from('emoji_reactions')
+      .select('id, emoji')
+      .eq('game_id', gameId)
+      .eq('seen', false)
+      .neq('sender_id', userId);
+    if (data && data.length > 0) {
+      setEmojiRainEmoji(data[0].emoji);
+      await supabase
+        .from('emoji_reactions')
+        .update({ seen: true })
+        .in('id', data.map(d => d.id));
+    }
+  }, [gameId, userId]);
+
   const { channelRef } = useGameRealtime({
     gameId,
     loader,
     guessState,
     onGazumped: () => setShowGazumped(true),
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
+    onReconnected: checkUnseenReactions,
     gazumpedWordIdsRef,
   });
 
