@@ -20,9 +20,11 @@ import type { ScoreAnimData } from '@/lib/scrabbleValues';
 /** Parameters passed by the Game component to initialize guess state management. */
 export interface UseGameGuessStateParams {
   gameId: string | undefined;
+  /** Optional callback for gazumped catch-up detection during board sync */
+  onGazumped?: () => void;
 }
 
-export function useGameGuessState({ gameId }: UseGameGuessStateParams) {
+export function useGameGuessState({ gameId, onGazumped }: UseGameGuessStateParams) {
   const { toast } = useToast();
 
   // ─── Guess state ───
