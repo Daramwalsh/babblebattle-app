@@ -100,6 +100,27 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
+  // ─── Load unseen emoji reactions on game entry ───
+  useEffect(() => {
+    if (!gameId || !userId || loading) return;
+    const loadUnseenReactions = async () => {
+      const { data } = await supabase
+        .from('emoji_reactions')
+        .select('id, emoji')
+        .eq('game_id', gameId)
+        .eq('seen', false)
+        .neq('sender_id', userId);
+      if (data && data.length > 0) {
+        setEmojiRainEmoji(data[0].emoji);
+        await supabase
+          .from('emoji_reactions')
+          .update({ seen: true })
+          .in('id', data.map(d => d.id));
+      }
+    };
+    loadUnseenReactions();
+  }, [gameId, userId, loading]);
+
   // Keep refs synced
   const dictionaryRef = useRef<Set<string>>(dictionary);
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
