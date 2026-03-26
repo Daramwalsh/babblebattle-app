@@ -1,64 +1,79 @@
 
 
-# Make Gazumped Logic Watertight
+# Fix: Gazumped Not Triggering When Realtime Channel Is Down
 
-## Identified Vulnerabilities
+## Root Cause
 
-1. **Duplicate realtime events** — channel reconnections can replay the same INSERT, triggering gazumped multiple times
-2. **No timeout cleanup** — the 1200ms `setTimeout` is never cancelled on unmount or game transition
-3. **History staleness edge case** — current player's own guesses are added to `allGuessHistoryRef` in `handleEnter` (Game.tsx line 512). If the opponent's solve arrives via realtime before that setState completes, the near-miss check could miss the player's last guess. In practice this is extremely unlikely (network round-trip vs local setState), but not impossible.
-4. **Loose typing** — feedback entries compared as `string` not the union type, works but fragile
+From the database, TestUser1 guessed **FEENS** at 06:30:06 (4/5 correct — a clear near-miss), and CelestialLamb solved with **FEELS** at 06:30:23. But the console logs show the realtime channel was in a TIMED_OUT/reconnect loop during this window. The channel didn't successfully reconnect until 06:30:38 — **15 seconds after the solve**.
 
-## Changes
+The gazumped check only runs inside the `game_guesses INSERT` realtime handler. When the channel is down, that event is never received, so the gazumped check never runs. When the channel reconnects, `syncBoardFromServer('subscribed')` rebuilds the board state but does **not** check for gazumped conditions.
 
-### File: `src/hooks/useGameRealtime.ts`
+This is a fundamental gap: gazumped detection only works via live realtime events, with no fallback for missed events.
 
-**1. Add a `gazumpedWordIds` Set ref** to track which word IDs have already triggered gazumped. Before firing `onGazumped()`, check if the word ID is already in the set. Add it when triggering.
+## Fix
+
+Add a gazumped catch-up check inside `syncBoardFromServer` that runs after the server snapshot is fetched. This detects words that were solved by the opponent while the channel was down, and checks if the current user had a near-miss on any of them.
+
+### Changes
+
+**File: `src/hooks/useGameGuessState.ts`**
+
+1. Accept `onGazumped` callback as a parameter (passed through from Game.tsx)
+2. After `deriveGuessState` rebuilds the history (line ~210), compare the **new** words state against the **previous** `wordsRef` to find words that are newly solved by the opponent
+3. For each newly-solved opponent word, run the same near-miss check: filter history for current user's guesses on that word, check if any had `correctCount === wordLength - 1`, word length > 2, and game is not ending
+4. If a near-miss is found, call `onGazumped()` (with the same dedup Set pattern used in useGameRealtime)
+5. Only run this check for sync reasons that indicate a reconnection or background recovery: `'subscribed'`, `'visibility'`, `'push_received'`, `'broadcast_turn'`
+
+**File: `src/hooks/useGameRealtime.ts`**
+
+6. Pass `onGazumped` through to `syncBoardFromServer` calls via the callbacks object, so it's available during catch-up checks
+
+**File: `src/pages/Game.tsx`**
+
+7. Pass `onGazumped` callback to `useGameGuessState` hook
+
+### Implementation Detail
 
 ```text
-// At hook top level:
-const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
+// Inside syncBoardFromServer, after deriveGuessState (line ~210):
 
-// In the gazumped check (line 119):
-if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
-  gazumpedWordIdsRef.current.add(g.word_id);
-  setTimeout(() => onGazumped(), 1200);
+// Gazumped catch-up: detect words solved by opponent while channel was down
+if (onGazumped && ['subscribed', 'visibility', 'push_received', 'broadcast_turn'].includes(reason)) {
+  const previousWords = wordsRef.current; // snapshot BEFORE update
+  for (const newWord of finalWords) {
+    if (!newWord.is_solved || !newWord.solved_by_user_id) continue;
+    if (newWord.solved_by_user_id === userIdRef.current) continue;
+    // Was this word unsolved in the previous snapshot?
+    const prevWord = previousWords.find(w => w.id === newWord.id);
+    if (prevWord?.is_solved) continue; // already known solved
+    // Near-miss check (same logic as useGameRealtime)
+    const wordLen = newWord.word?.length || newWord.word_length || 0;
+    if (wordLen <= 2) continue;
+    const wordHistory = derived.allGuessHistory.get(newWord.id) || [];
+    const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
+    const hadNearMiss = myGuesses.some(entry => {
+      const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
+      return fb.filter(f => f === 'correct').length === wordLen - 1;
+    });
+    const remainingUnsolved = finalWords.filter(w => !w.is_solved && w.id !== newWord.id);
+    if (hadNearMiss && remainingUnsolved.length > 0) {
+      setTimeout(() => onGazumped(), 1200);
+      break; // one gazumped per sync
+    }
+  }
 }
 ```
 
-**2. Store the timeout ID and clear on cleanup.** Add a `gazumpTimerRef` and clear it in the channel cleanup function.
-
-```text
-const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-// When triggering:
-gazumpTimerRef.current = setTimeout(() => onGazumped(), 1200);
-
-// In cleanup (where supabase.removeChannel is called):
-if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
-```
-
-**3. Guard against the overall INSERT dedup** — the existing `isDuplicate` check (line 76-78) only prevents history duplication for opponent guesses. Add an early return for the entire handler if this is a duplicate event. Move the dedup check before all processing:
-
-```text
-// Right after extracting `g` from payload (line 70):
-const existingHistory = guessState.allGuessHistoryRef.current.get(g.word_id) || [];
-const isReplayedEvent = existingHistory.some(
-  e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
-);
-if (isReplayedEvent && g.user_id !== guessState.userIdRef.current) return;
-```
-
-This prevents ALL downstream processing (banner, keyboard, crossover, gazumped) from running on replayed events.
+Note: `wordsRef.current` must be read BEFORE it's updated (line 196) to enable the comparison. Move the snapshot capture before the update.
 
 ### Summary
 
-| Vulnerability | Fix |
-|---|---|
-| Duplicate gazumped triggers | `gazumpedWordIds` Set dedup |
-| Orphaned timeout on unmount | `clearTimeout` in cleanup |
-| Replayed realtime events | Early-return dedup guard at top of INSERT handler |
-| Loose feedback typing | Already safe — `'correct'` string comparison works with both `string[]` and union type; no change needed |
+| Scenario | Before | After |
+|---|---|---|
+| Channel live during opponent solve | Gazumped triggers via INSERT handler | Same (no change) |
+| Channel down during opponent solve | Gazumped missed entirely | Caught on reconnect via syncBoardFromServer |
+| App backgrounded during solve | Gazumped missed | Caught on visibility sync |
+| Push notification triggers sync | Gazumped missed | Caught on push sync |
 
-Four targeted edits in one file. No behavioral change for the happy path — only edge-case hardening.
+Single behavioral fix: ~25 lines added to `syncBoardFromServer`, plus threading `onGazumped` through the hook parameters. The existing INSERT-based gazumped detection remains unchanged.
 
