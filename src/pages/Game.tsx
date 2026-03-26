@@ -61,6 +61,29 @@ const Game = () => {
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // ─── Load unseen emoji reactions on game entry ───
+  useEffect(() => {
+    if (!gameId || !userId || loading) return;
+    const loadUnseenReactions = async () => {
+      const { data } = await supabase
+        .from('emoji_reactions')
+        .select('id, emoji')
+        .eq('game_id', gameId)
+        .eq('seen', false)
+        .neq('sender_id', userId);
+      if (data && data.length > 0) {
+        // Play the first unseen reaction
+        setEmojiRainEmoji(data[0].emoji);
+        // Mark all as seen
+        await supabase
+          .from('emoji_reactions')
+          .update({ seen: true })
+          .in('id', data.map(d => d.id));
+      }
+    };
+    loadUnseenReactions();
+  }, [gameId, userId, loading]);
+
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
     supabase.auth.getSession();
