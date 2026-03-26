@@ -248,51 +248,55 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               }
             }
 
-            // Re-derive all board state
-            guessState.syncBoardFromServer('opponent_crossover', syncCallbacks.current);
+            // Re-derive all board state — only for opponent guesses.
+            // The user's own guess is handled optimistically in handleEnter;
+            // re-syncing here would overwrite that state with a network round-trip delay.
+            if (g.user_id !== guessState.userIdRef.current) {
+              guessState.syncBoardFromServer('opponent_crossover', syncCallbacks.current);
 
-            // Apply crossover_feedback from realtime payload
-            const realtimeCf = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
-            if (realtimeCf && Array.isArray(realtimeCf) && g.user_id !== guessState.userIdRef.current) {
-              for (const entry of realtimeCf) {
-                const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
-                if (!targetWord || targetWord.is_solved) continue;
-                if (entry.feedback === 'correct') {
-                  guessState.setConfirmedCorrect(prev => {
-                    const next = new Map(prev);
-                    const existing = next.get(entry.word_id) || new Map<number, string>();
-                    const copy = new Map(existing);
-                    copy.set(entry.index, entry.letter);
-                    next.set(entry.word_id, copy);
-                    guessState.confirmedCorrectRef.current = next;
-                    return next;
-                  });
-                }
-                guessState.setPreviousFeedback(prev => {
-                  const next = new Map(prev);
-                  const existing = next.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
-                  const fbCopy = new Map(existing);
-                  if (fbCopy.get(entry.index) !== 'correct') {
-                    fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
-                  }
-                  next.set(entry.word_id, fbCopy);
-                  guessState.previousFeedbackRef.current = next;
-                  return next;
-                });
-              }
-              guessState.setPerWordUsedKeys(prev => {
-                const next = new Map(prev);
+              // Apply crossover_feedback from realtime payload
+              const realtimeCf = (payload.new as any).crossover_feedback as Array<{ word_id: string; index: number; letter: string; feedback: string }> | null;
+              if (realtimeCf && Array.isArray(realtimeCf)) {
                 for (const entry of realtimeCf) {
                   const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
                   if (!targetWord || targetWord.is_solved) continue;
-                  const letterUpper = entry.letter.toUpperCase();
-                  const existing = next.get(entry.word_id) || new Map<string, FeedbackStatus>();
-                  const copy = new Map(existing);
-                  copy.set(letterUpper, mergeKeyboardFeedback(copy.get(letterUpper), entry.feedback as 'correct' | 'present' | 'absent'));
-                  next.set(entry.word_id, copy);
+                  if (entry.feedback === 'correct') {
+                    guessState.setConfirmedCorrect(prev => {
+                      const next = new Map(prev);
+                      const existing = next.get(entry.word_id) || new Map<number, string>();
+                      const copy = new Map(existing);
+                      copy.set(entry.index, entry.letter);
+                      next.set(entry.word_id, copy);
+                      guessState.confirmedCorrectRef.current = next;
+                      return next;
+                    });
+                  }
+                  guessState.setPreviousFeedback(prev => {
+                    const next = new Map(prev);
+                    const existing = next.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+                    const fbCopy = new Map(existing);
+                    if (fbCopy.get(entry.index) !== 'correct') {
+                      fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
+                    }
+                    next.set(entry.word_id, fbCopy);
+                    guessState.previousFeedbackRef.current = next;
+                    return next;
+                  });
                 }
-                return next;
-              });
+                guessState.setPerWordUsedKeys(prev => {
+                  const next = new Map(prev);
+                  for (const entry of realtimeCf) {
+                    const targetWord = guessState.wordsRef.current.find(w => w.id === entry.word_id);
+                    if (!targetWord || targetWord.is_solved) continue;
+                    const letterUpper = entry.letter.toUpperCase();
+                    const existing = next.get(entry.word_id) || new Map<string, FeedbackStatus>();
+                    const copy = new Map(existing);
+                    copy.set(letterUpper, mergeKeyboardFeedback(copy.get(letterUpper), entry.feedback as 'correct' | 'present' | 'absent'));
+                    next.set(entry.word_id, copy);
+                  }
+                  return next;
+                });
+              }
             }
           })
 
