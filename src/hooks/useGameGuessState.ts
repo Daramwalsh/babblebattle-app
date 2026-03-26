@@ -55,6 +55,10 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
 
   // ─── Gazumped catch-up dedup (mirrors the Set in useGameRealtime) ───
   const gazumpedCatchupIdsRef = useRef<Set<string>>(new Set());
+  /** Snapshot of opponent-solved word IDs from the previous server sync. */
+  const seenOpponentSolvedIdsRef = useRef<Set<string>>(new Set());
+  /** Prevents first sync from replaying historical gazumps as if they were new. */
+  const hasGazumpBaselineRef = useRef(false);
   const onGazumpedRef = useRef(onGazumped);
   useEffect(() => { onGazumpedRef.current = onGazumped; }, [onGazumped]);
 
@@ -225,22 +229,34 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
       setConfirmedCorrect(derived.confirmedCorrect);
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
-      // ─── Gazumped catch-up (absolute check): scan ALL opponent-solved words ───
-      // Unlike the diff-based approach, this doesn't depend on wordsRef timing.
-      // Uses both dedup sets (realtime + catch-up) to ensure single trigger per word.
-      const catchUpReasons = ['subscribed', 'visibility', 'push_received', 'broadcast_turn'];
-      if (onGazumpedRef.current && catchUpReasons.includes(reason) && !isOver) {
+      // ─── Gazumped catch-up: only evaluate NEW opponent solves since last sync ───
+      // This prevents historical near-misses from retriggering every turn.
+      const opponentSolvedNow = new Set(
+        finalWords
+          .filter(w => Boolean(w.id) && w.is_solved && w.solved_by_user_id && w.solved_by_user_id !== userIdRef.current)
+          .map(w => w.id!),
+      );
+      const newlyOpponentSolvedIds = hasGazumpBaselineRef.current
+        ? new Set([...opponentSolvedNow].filter(id => !seenOpponentSolvedIdsRef.current.has(id)))
+        : new Set<string>();
+      if (!hasGazumpBaselineRef.current) hasGazumpBaselineRef.current = true;
+
+      const catchUpReasons = ['subscribed', 'visibility', 'push_received', 'turn_to_me'];
+      if (onGazumpedRef.current && catchUpReasons.includes(reason) && !isOver && newlyOpponentSolvedIds.size > 0) {
         for (const word of finalWords) {
+          const wordId = word.id;
+          if (!wordId) continue;
+          if (!newlyOpponentSolvedIds.has(wordId)) continue;
           if (!word.is_solved || !word.solved_by_user_id) continue;
           if (word.solved_by_user_id === userIdRef.current) continue;
           // Skip if already triggered by realtime INSERT handler OR previous catch-up
-          if (gazumpedCatchupIdsRef.current.has(word.id!)) continue;
-          if (realtimeGazumpedIdsRef?.current?.has(word.id!)) continue;
+          if (gazumpedCatchupIdsRef.current.has(wordId)) continue;
+          if (realtimeGazumpedIdsRef?.current?.has(wordId)) continue;
           // Skip short words (same rule as realtime handler)
           const wordLen = getWordLen(word);
           if (wordLen <= 2) continue;
           // Check if current user had a near-miss (all but one letter correct)
-          const wordHistory = derived.allGuessHistory.get(word.id!) || [];
+          const wordHistory = derived.allGuessHistory.get(wordId) || [];
           const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
           const hadNearMiss = myGuesses.some(entry => {
             const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
@@ -249,14 +265,15 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
           const remainingUnsolved = finalWords.filter(w => !w.is_solved && w.id !== word.id);
           if (hadNearMiss && remainingUnsolved.length > 0) {
             // Mark in both catch-up and realtime dedup sets so replayed INSERT events can't retrigger this word
-            gazumpedCatchupIdsRef.current.add(word.id!);
-            realtimeGazumpedIdsRef?.current?.add(word.id!);
-            console.log(`[gazumped] Catch-up triggered for word ${word.id} during "${reason}" sync`);
+            gazumpedCatchupIdsRef.current.add(wordId);
+            realtimeGazumpedIdsRef?.current?.add(wordId);
+            console.log(`[gazumped] Catch-up triggered for word ${wordId} during "${reason}" sync`);
             setTimeout(() => onGazumpedRef.current?.(), 300);
             break; // One gazumped per sync
           }
         }
       }
+      seenOpponentSolvedIdsRef.current = opponentSolvedNow;
 
       // Restore last guess banner
       if (derived.lastGuessOverall) {
