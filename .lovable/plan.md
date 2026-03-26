@@ -1,41 +1,45 @@
 
 
-# Fix: Emoji Rain Not Showing During Live Play
+# Fix Game Expiry: Extend Timeout + Add Push Warning
 
-## Root Cause
+## Problem
 
-Two issues prevent live emoji rain:
+The game between CelestialLamb and BruvLuv was actively played (guesses every few hours on Mar 23-24) but expired because the 48-hour inactivity window is too short for a casual turn-based game. Two slow turns in a row triggers expiry.
 
-1. **Channel instability**: Console logs show repeated `TIMED_OUT` reconnections. When the channel is down, both the broadcast AND the `postgres_changes` INSERT listener miss the event. The DB fallback only fires on game re-entry (the `useEffect` at line 103 runs once on mount).
+Current state:
+- **48-hour** inactivity timeout (`expire_stale_games` runs every 15 min)
+- Dashboard shows a red warning banner only in the **last 2 hours** (46-48h) — but only if you happen to open the dashboard
+- **No push notification** warning before expiry
 
-2. **Unstable `onComplete` callback**: `EmojiRain` receives `onComplete={() => setEmojiRainEmoji(null)}` — a new function reference every render. Since `useEffect` in `EmojiRain` depends on `[emoji, onComplete]`, every re-render of `Game.tsx` re-triggers the effect, potentially resetting the animation mid-play.
+## Plan
 
-## Fix
+### 1. Extend timeout from 48h to 72h
 
-### 1. `src/pages/Game.tsx` — Stabilize `onComplete` + poll for unseen reactions
+Update `expire_stale_games()` to use `72 hours` instead of `48 hours`. This gives casual players 3 days between turns instead of 2.
 
-- Wrap the `onComplete` callback in `useCallback` so `EmojiRain`'s effect doesn't re-fire on every render
-- Move the unseen-reactions check into a function that runs:
-  - On initial load (current behavior)
-  - On visibility change (returning to tab/app)
-  - On channel reconnect (after `syncBoardFromServer('subscribed')`)
+### 2. Add expiry warning push notification
 
-### 2. `src/hooks/useGameRealtime.ts` — Trigger unseen check on reconnect
+Create a new database function `warn_expiring_games()` that:
+- Finds active games where `updated_at` is between 48h and 49h ago (fires once per game)
+- Sends a push notification to the current turn player: *"Your game vs [opponent] will expire in 24h if you don't play!"*
+- Uses a `last_expiry_warning_at` column on the `games` table to prevent duplicate warnings
 
-- Accept a new callback `onReconnected` (or reuse existing pattern)
-- After `status === 'SUBSCRIBED'` and the sync call, also invoke a callback to check unseen emoji reactions
-- This ensures that if the channel was down when the reaction was inserted, we catch it on reconnect
+### 3. Schedule the warning cron job
 
-### 3. `src/components/game/EmojiRain.tsx` — Remove `onComplete` from deps
+Add a cron job running every 15 minutes to call `warn_expiring_games()`.
 
-- The `useEffect` should only re-run when `emoji` changes, not when `onComplete` changes
-- Use a ref for `onComplete` to avoid dependency issues
+### 4. Update dashboard warning banner
 
-## Summary
+Change the dashboard `GamesList.tsx` to warn in the last **24 hours** (48-72h) instead of the last 2 hours (46-48h).
 
-| Change | File | Purpose |
-|---|---|---|
-| Stabilize onComplete + add visibility/reconnect check | Game.tsx | Catch missed reactions without leaving game |
-| Pass reconnect callback for emoji check | useGameRealtime.ts | Trigger check after channel recovers |
-| Fix useEffect deps | EmojiRain.tsx | Prevent animation reset on re-renders |
+## Technical Details
+
+| Change | Location |
+|---|---|
+| Add `last_expiry_warning_at` column to `games` | Migration |
+| Update `expire_stale_games()` to 72h | Migration |
+| Create `warn_expiring_games()` function | Migration |
+| Schedule warning cron job | SQL insert |
+| Update dashboard warning threshold | `src/components/dashboard/GamesList.tsx` |
+| Update Edge Function to handle `game_expiry_warning` type | `supabase/functions/send-turn-notification/index.ts` |
 
