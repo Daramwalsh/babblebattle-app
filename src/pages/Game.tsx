@@ -783,10 +783,14 @@ const Game = () => {
           <GazumpedOverlay
             visible={showGazumped}
             onReaction={async (emoji) => {
+              console.log('[Emoji] Sending reaction:', emoji, 'channel alive:', !!channelRef.current);
               // Persist emoji reaction to dedicated table for offline delivery
-              await supabase.from('emoji_reactions').insert({ game_id: gameId!, sender_id: userId!, emoji });
+              const { error } = await supabase.from('emoji_reactions').insert({ game_id: gameId!, sender_id: userId!, emoji });
+              if (error) console.error('[Emoji] DB insert error:', error);
+              else console.log('[Emoji] DB insert success');
               // Also broadcast for instant delivery when channel is alive
               channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
+              console.log('[Emoji] Broadcast sent');
               setShowGazumped(false);
             }}
             onDismiss={() => setShowGazumped(false)}

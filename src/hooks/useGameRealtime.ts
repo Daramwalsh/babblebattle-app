@@ -363,11 +363,15 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         .on('broadcast', { event: 'emoji_reaction' }, (payload) => {
           const emoji = payload.payload?.emoji;
           const senderId = payload.payload?.user_id;
+          console.log('[RT] Broadcast emoji_reaction received', { emoji, senderId, myId: guessState.userIdRef.current });
           if (emoji && senderId !== guessState.userIdRef.current) {
             const key = `${senderId}:${emoji}:${Date.now() >> 10}`; // ~1s dedup window
             if (!seenEmojiIds.current.has(key)) {
               seenEmojiIds.current.add(key);
+              console.log('[RT] Triggering emoji rain from broadcast:', emoji);
               onEmojiRainRef.current(emoji);
+            } else {
+              console.log('[RT] Deduped broadcast emoji_reaction:', key);
             }
           }
         })
@@ -375,12 +379,16 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'emoji_reactions', filter: `game_id=eq.${gameId}` },
           (payload) => {
             const reaction = payload.new as { id: string; sender_id: string; emoji: string };
+            console.log('[RT] postgres_changes emoji_reactions INSERT', { id: reaction.id, senderId: reaction.sender_id, emoji: reaction.emoji });
             if (reaction.sender_id !== guessState.userIdRef.current) {
               if (!seenEmojiIds.current.has(reaction.id)) {
                 seenEmojiIds.current.add(reaction.id);
+                console.log('[RT] Triggering emoji rain from DB INSERT:', reaction.emoji);
                 onEmojiRainRef.current(reaction.emoji);
                 // Mark as seen
                 supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
+              } else {
+                console.log('[RT] Deduped DB INSERT emoji_reaction:', reaction.id);
               }
             }
           })
