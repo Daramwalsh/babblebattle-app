@@ -101,6 +101,26 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
+  // ─── Unseen emoji reactions checker ───
+  const checkUnseenReactions = useCallback(async () => {
+    if (!gameId || !userId) return;
+    const { data } = await supabase
+      .from('emoji_reactions')
+      .select('id, emoji')
+      .eq('game_id', gameId)
+      .eq('seen', false)
+      .neq('sender_id', userId);
+    if (data && data.length > 0) {
+      setEmojiRainEmoji(data[0].emoji);
+      await supabase
+        .from('emoji_reactions')
+        .update({ seen: true })
+        .in('id', data.map(d => d.id));
+    }
+  }, [gameId, userId]);
+  const checkUnseenReactionsRef = useRef(checkUnseenReactions);
+  checkUnseenReactionsRef.current = checkUnseenReactions;
+
   // ─── Load unseen emoji reactions on game entry + visibility change ───
   useEffect(() => {
     if (!gameId || !userId || loading) return;
