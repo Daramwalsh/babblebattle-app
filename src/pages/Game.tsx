@@ -48,6 +48,16 @@ const Game = () => {
 
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
+
+  // ─── Debug: fetch real word answers when ?debug=1 ───
+  const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+  const [debugAnswers, setDebugAnswers] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!isDebug || !gameId) return;
+    supabase.from('game_words').select('id, word').eq('game_id', gameId).then(({ data }) => {
+      if (data) setDebugAnswers(Object.fromEntries(data.map(w => [w.id, w.word])));
+    });
+  }, [isDebug, gameId]);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
