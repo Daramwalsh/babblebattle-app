@@ -203,7 +203,7 @@ const Index = () => {
             </TabsContent>
           </Tabs>
 
-          {import.meta.env.DEV && searchParams.get("debug") === "1" && (
+          {searchParams.get("debug") === "1" && (
             <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
               <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
               <div className="space-y-2">
