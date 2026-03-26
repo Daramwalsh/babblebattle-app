@@ -1,95 +1,41 @@
 
 
-# Decouple Emoji Reactions from Chat + Persist for Offline Delivery
+# Fix: Emoji Rain Not Showing During Live Play
 
-## Problem
+## Root Cause
 
-1. Emoji reactions are stored in `game_messages` (a chat table), creating coupling issues — base64 encoding breaks prefix detection, chat has to filter them out, and notifications fire for reactions
-2. Broadcast-only delivery requires both players online simultaneously — if the gazumping player isn't in the game, they never see the rain
+Two issues prevent live emoji rain:
 
-## Solution
+1. **Channel instability**: Console logs show repeated `TIMED_OUT` reconnections. When the channel is down, both the broadcast AND the `postgres_changes` INSERT listener miss the event. The DB fallback only fires on game re-entry (the `useEffect` at line 103 runs once on mount).
 
-Create a dedicated `emoji_reactions` table for persistence, and load unseen reactions when the opponent enters the game.
+2. **Unstable `onComplete` callback**: `EmojiRain` receives `onComplete={() => setEmojiRainEmoji(null)}` — a new function reference every render. Since `useEffect` in `EmojiRain` depends on `[emoji, onComplete]`, every re-render of `Game.tsx` re-triggers the effect, potentially resetting the animation mid-play.
 
-## Changes
+## Fix
 
-### 1. New `emoji_reactions` table (migration)
+### 1. `src/pages/Game.tsx` — Stabilize `onComplete` + poll for unseen reactions
 
-```sql
-CREATE TABLE public.emoji_reactions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  game_id uuid NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
-  sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  emoji text NOT NULL,
-  seen boolean NOT NULL DEFAULT false,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
+- Wrap the `onComplete` callback in `useCallback` so `EmojiRain`'s effect doesn't re-fire on every render
+- Move the unseen-reactions check into a function that runs:
+  - On initial load (current behavior)
+  - On visibility change (returning to tab/app)
+  - On channel reconnect (after `syncBoardFromServer('subscribed')`)
 
-CREATE INDEX idx_emoji_reactions_game ON public.emoji_reactions(game_id, seen);
-ALTER TABLE public.emoji_reactions ENABLE ROW LEVEL SECURITY;
+### 2. `src/hooks/useGameRealtime.ts` — Trigger unseen check on reconnect
 
--- Participants can view reactions in their games
-CREATE POLICY "View reactions in own games" ON public.emoji_reactions FOR SELECT TO authenticated
-USING (EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()));
+- Accept a new callback `onReconnected` (or reuse existing pattern)
+- After `status === 'SUBSCRIBED'` and the sync call, also invoke a callback to check unseen emoji reactions
+- This ensures that if the channel was down when the reaction was inserted, we catch it on reconnect
 
--- Participants can insert reactions
-CREATE POLICY "Send reactions in own games" ON public.emoji_reactions FOR INSERT TO authenticated
-WITH CHECK (sender_id = auth.uid() AND EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()));
+### 3. `src/components/game/EmojiRain.tsx` — Remove `onComplete` from deps
 
--- Participants can mark reactions as seen
-CREATE POLICY "Mark reactions seen" ON public.emoji_reactions FOR UPDATE TO authenticated
-USING (EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()))
-WITH CHECK (seen = true);
-
--- Add to realtime
-ALTER PUBLICATION supabase_realtime ADD TABLE public.emoji_reactions;
-```
-
-### 2. `src/pages/Game.tsx` — Update reaction handler
-
-Replace the `game_messages` insert + broadcast with:
-- Insert into `emoji_reactions` table
-- Keep broadcast for instant delivery when both online
-
-### 3. `src/hooks/useGameRealtime.ts` — Replace emoji listeners
-
-- Remove the `game_messages` INSERT listener for emoji detection (lines 374-385)
-- Add `emoji_reactions` INSERT listener — when a new reaction arrives for the opponent, trigger emoji rain and mark it `seen`
-- Keep the broadcast handler for instant delivery
-
-### 4. `src/hooks/useGameLoader.ts` or `Game.tsx` — Load unseen reactions on game entry
-
-When the game loads, query `emoji_reactions` where `game_id = X`, `sender_id != currentUser`, `seen = false`. If any exist:
-- Trigger emoji rain with the emoji
-- Mark them as `seen` (update `seen = true`)
-
-This ensures the gazumping player sees the rain even if they open the game hours later.
-
-### 5. `src/components/game/GameChat.tsx` — Remove emoji filtering
-
-No longer needed since emoji reactions won't be in `game_messages` at all. Remove any `emoji:` prefix filtering/decoding logic.
-
-## Flow
-
-```text
-Gazumped player sends reaction:
-  → INSERT into emoji_reactions (persistent)
-  → Broadcast emoji_reaction (instant, best-effort)
-
-Opponent is in game:
-  → Broadcast listener fires → emoji rain plays → mark seen
-
-Opponent enters game later:
-  → Game load queries unseen reactions → emoji rain plays → mark seen
-```
+- The `useEffect` should only re-run when `emoji` changes, not when `onComplete` changes
+- Use a ref for `onComplete` to avoid dependency issues
 
 ## Summary
 
-| Change | File |
-|---|---|
-| New table + RLS | Migration SQL |
-| Insert reaction to new table | Game.tsx |
-| Load unseen on game entry | Game.tsx |
-| Realtime listener swap | useGameRealtime.ts |
-| Remove emoji chat filtering | GameChat.tsx |
+| Change | File | Purpose |
+|---|---|---|
+| Stabilize onComplete + add visibility/reconnect check | Game.tsx | Catch missed reactions without leaving game |
+| Pass reconnect callback for emoji check | useGameRealtime.ts | Trigger check after channel recovers |
+| Fix useEffect deps | EmojiRain.tsx | Prevent animation reset on re-renders |
 
