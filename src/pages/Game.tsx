@@ -450,36 +450,48 @@ const Game = () => {
         if (fb === 'correct') wordConfirmed.set(idx, letter);
       });
 
-      setPreviousGuesses(prev => { const next = new Map(prev); next.set(currentActiveId, finalGuess); previousGuessesRef.current = next; return next; });
-      setPreviousFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); previousFeedbackRef.current = next; return next; });
-      setLetterFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); return next; });
-      setPerWordUsedKeys(prev => { const next = new Map(prev); next.set(currentActiveId, newUsedKeys); return next; });
-      setConfirmedCorrect(prev => { const next = new Map(prev); next.set(currentActiveId, wordConfirmed); confirmedCorrectRef.current = next; return next; });
+      // ── Update refs IMPERATIVELY first so applyCrossoverUpdates gets fresh data ──
+      const nextPrevGuesses = new Map(previousGuessesRef.current);
+      nextPrevGuesses.set(currentActiveId, finalGuess);
+      previousGuessesRef.current = nextPrevGuesses;
+
+      const nextPrevFeedback = new Map(previousFeedbackRef.current);
+      nextPrevFeedback.set(currentActiveId, feedback);
+      previousFeedbackRef.current = nextPrevFeedback;
+
+      const nextConfirmed = new Map(confirmedCorrectRef.current);
+      nextConfirmed.set(currentActiveId, wordConfirmed);
+      confirmedCorrectRef.current = nextConfirmed;
 
       // Apply crossover updates from server using centralized engine
       const crossoverUpdates = result.crossover_updates || [];
+      let finalPrevGuesses = nextPrevGuesses;
+      let finalPrevFeedback = nextPrevFeedback;
+      let finalConfirmed = nextConfirmed;
+      let finalPerWordKeys = new Map(perWordUsedKeys);
+      finalPerWordKeys.set(currentActiveId, newUsedKeys);
+
       if (crossoverUpdates.length > 0) {
         const deltas = applyCrossoverUpdates(
           crossoverUpdates, wordsRef.current,
-          previousGuessesRef.current, previousFeedbackRef.current,
-          confirmedCorrectRef.current, perWordUsedKeys,
+          nextPrevGuesses, nextPrevFeedback,
+          nextConfirmed, finalPerWordKeys,
         );
-        setPreviousGuesses(() => { previousGuessesRef.current = deltas.previousGuesses; return deltas.previousGuesses; });
-        setPreviousFeedback(() => { previousFeedbackRef.current = deltas.previousFeedback; return deltas.previousFeedback; });
-        setConfirmedCorrect(() => { confirmedCorrectRef.current = deltas.confirmedCorrect; return deltas.confirmedCorrect; });
-        setPerWordUsedKeys(() => deltas.perWordUsedKeys);
-        // Also sync letterFeedback for crossover positions
-        setLetterFeedback(prev => {
-          const next = new Map(prev);
-          for (const cu of crossoverUpdates) {
-            const existing = next.get(cu.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
-            const fbCopy = new Map(existing);
-            if (fbCopy.get(cu.index) !== 'correct') fbCopy.set(cu.index, cu.feedback);
-            next.set(cu.word_id, fbCopy);
-          }
-          return next;
-        });
+        finalPrevGuesses = deltas.previousGuesses;
+        finalPrevFeedback = deltas.previousFeedback;
+        finalConfirmed = deltas.confirmedCorrect;
+        finalPerWordKeys = deltas.perWordUsedKeys;
       }
+
+      // ── Now set state all at once with the final merged values ──
+      previousGuessesRef.current = finalPrevGuesses;
+      previousFeedbackRef.current = finalPrevFeedback;
+      confirmedCorrectRef.current = finalConfirmed;
+      setPreviousGuesses(finalPrevGuesses);
+      setPreviousFeedback(finalPrevFeedback);
+      setConfirmedCorrect(finalConfirmed);
+      setPerWordUsedKeys(finalPerWordKeys);
+      setLetterFeedback(prev => { const next = new Map(prev); next.set(currentActiveId, feedback); return next; });
 
       // Handle chain-solved words from crossover completions
       let chainBonusPoints = 0;
