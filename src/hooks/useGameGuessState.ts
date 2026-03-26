@@ -57,8 +57,6 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
   const gazumpedCatchupIdsRef = useRef<Set<string>>(new Set());
   /** Snapshot of opponent-solved word IDs from the previous server sync. */
   const seenOpponentSolvedIdsRef = useRef<Set<string>>(new Set());
-  /** Prevents first sync from replaying historical gazumps as if they were new. */
-  const hasGazumpBaselineRef = useRef(false);
   const onGazumpedRef = useRef(onGazumped);
   useEffect(() => { onGazumpedRef.current = onGazumped; }, [onGazumped]);
 
