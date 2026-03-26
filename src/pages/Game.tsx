@@ -711,7 +711,10 @@ const Game = () => {
           )}
           <GazumpedOverlay
             visible={showGazumped}
-            onReaction={(emoji) => {
+            onReaction={async (emoji) => {
+              // Persist emoji reaction to DB for reliable delivery (broadcast is unreliable when channel times out)
+              await supabase.from('game_messages').insert({ game_id: gameId!, user_id: userId!, message: `emoji:${emoji}` });
+              // Also broadcast for instant delivery when channel is alive
               channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
               setShowGazumped(false);
             }}
