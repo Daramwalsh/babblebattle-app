@@ -226,6 +226,36 @@ export function useGameGuessState({ gameId, onGazumped }: UseGameGuessStateParam
       setConfirmedCorrect(derived.confirmedCorrect);
       confirmedCorrectRef.current = derived.confirmedCorrect;
 
+      // ─── Gazumped catch-up: detect words solved by opponent while channel was down ───
+      // Only check during reconnection/recovery syncs, not during normal gameplay syncs
+      const catchUpReasons = ['subscribed', 'visibility', 'push_received', 'broadcast_turn'];
+      if (onGazumpedRef.current && catchUpReasons.includes(reason) && !isOver) {
+        for (const newWord of finalWords) {
+          if (!newWord.is_solved || !newWord.solved_by_user_id) continue;
+          if (newWord.solved_by_user_id === userIdRef.current) continue;
+          // Was this word unsolved in the previous snapshot?
+          const prevWord = previousWords.find(w => w.id === newWord.id);
+          if (prevWord?.is_solved) continue;
+          // Skip short words (same rule as realtime handler)
+          const wordLen = getWordLen(newWord);
+          if (wordLen <= 2) continue;
+          // Check if current user had a near-miss (all but one letter correct)
+          const wordHistory = derived.allGuessHistory.get(newWord.id) || [];
+          const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
+          const hadNearMiss = myGuesses.some(entry => {
+            const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
+            return fb.filter(f => f === 'correct').length === wordLen - 1;
+          });
+          const remainingUnsolved = finalWords.filter(w => !w.is_solved && w.id !== newWord.id);
+          if (hadNearMiss && remainingUnsolved.length > 0 && !gazumpedCatchupIdsRef.current.has(newWord.id)) {
+            gazumpedCatchupIdsRef.current.add(newWord.id);
+            console.log(`[gazumped] Catch-up triggered for word ${newWord.id} during "${reason}" sync`);
+            setTimeout(() => onGazumpedRef.current?.(), 1200);
+            break; // One gazumped per sync
+          }
+        }
+      }
+
       // Restore last guess banner
       if (derived.lastGuessOverall) {
         const participants = participantsRes.data || gameRef.current?.game_participants || [];
