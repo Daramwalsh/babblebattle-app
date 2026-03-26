@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface EmojiRainProps {
@@ -18,6 +18,8 @@ interface FallingEmoji {
 
 const EmojiRain = ({ emoji, onComplete }: EmojiRainProps) => {
   const [emojis, setEmojis] = useState<FallingEmoji[]>([]);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     if (!emoji) {
@@ -42,11 +44,11 @@ const EmojiRain = ({ emoji, onComplete }: EmojiRainProps) => {
 
     const timeout = setTimeout(() => {
       setEmojis([]);
-      onComplete();
+      onCompleteRef.current();
     }, 4500);
 
     return () => clearTimeout(timeout);
-  }, [emoji, onComplete]);
+  }, [emoji]);
 
   return (
     <AnimatePresence>

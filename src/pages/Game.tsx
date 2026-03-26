@@ -59,6 +59,7 @@ const Game = () => {
     });
   }, [isDebug, gameId]);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
+  const clearEmojiRain = useCallback(() => setEmojiRainEmoji(null), []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
@@ -79,6 +80,7 @@ const Game = () => {
     guessState,
     onGazumped: () => setShowGazumped(true),
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
+    onReconnected: () => checkUnseenReactionsRef.current(),
     gazumpedWordIdsRef,
   });
 
@@ -100,26 +102,36 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
-  // ─── Load unseen emoji reactions on game entry ───
+  // ─── Unseen emoji reactions checker ───
+  const checkUnseenReactions = useCallback(async () => {
+    if (!gameId || !userId) return;
+    const { data } = await supabase
+      .from('emoji_reactions')
+      .select('id, emoji')
+      .eq('game_id', gameId)
+      .eq('seen', false)
+      .neq('sender_id', userId);
+    if (data && data.length > 0) {
+      setEmojiRainEmoji(data[0].emoji);
+      await supabase
+        .from('emoji_reactions')
+        .update({ seen: true })
+        .in('id', data.map(d => d.id));
+    }
+  }, [gameId, userId]);
+  const checkUnseenReactionsRef = useRef(checkUnseenReactions);
+  checkUnseenReactionsRef.current = checkUnseenReactions;
+
+  // ─── Load unseen emoji reactions on game entry + visibility change ───
   useEffect(() => {
     if (!gameId || !userId || loading) return;
-    const loadUnseenReactions = async () => {
-      const { data } = await supabase
-        .from('emoji_reactions')
-        .select('id, emoji')
-        .eq('game_id', gameId)
-        .eq('seen', false)
-        .neq('sender_id', userId);
-      if (data && data.length > 0) {
-        setEmojiRainEmoji(data[0].emoji);
-        await supabase
-          .from('emoji_reactions')
-          .update({ seen: true })
-          .in('id', data.map(d => d.id));
-      }
+    checkUnseenReactions();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkUnseenReactions();
     };
-    loadUnseenReactions();
-  }, [gameId, userId, loading]);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [gameId, userId, loading, checkUnseenReactions]);
 
   // Keep refs synced
   const dictionaryRef = useRef<Set<string>>(dictionary);
@@ -797,7 +809,7 @@ const Game = () => {
           />
         </div>
 
-        <EmojiRain emoji={emojiRainEmoji} onComplete={() => setEmojiRainEmoji(null)} />
+        <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}

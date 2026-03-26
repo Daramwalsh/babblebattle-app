@@ -27,11 +27,13 @@ export interface UseGameRealtimeParams {
   onGazumped: () => void;
   /** Callback to trigger emoji rain animation */
   onEmojiRain: (emoji: string) => void;
+  /** Callback invoked after channel reconnects (used to check unseen emoji reactions) */
+  onReconnected?: () => void;
   /** Shared dedup set for gazumped word IDs — prevents duplicate triggers across realtime + catch-up */
   gazumpedWordIdsRef: React.MutableRefObject<Set<string>>;
 }
 
-export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, gazumpedWordIdsRef }: UseGameRealtimeParams) {
+export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, onReconnected, gazumpedWordIdsRef }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -43,6 +45,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   onGazumpedRef.current = onGazumped;
   const onEmojiRainRef = useRef(onEmojiRain);
   onEmojiRainRef.current = onEmojiRain;
+  const onReconnectedRef = useRef(onReconnected);
+  onReconnectedRef.current = onReconnected;
 
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
 
@@ -403,6 +407,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             console.log('[RT] Game channel subscribed');
             backoff = 5000;
             guessState.syncBoardFromServer('subscribed', syncCallbacks.current);
+            onReconnectedRef.current?.();
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             if (intentionalRemoval) { intentionalRemoval = false; return; }
             console.warn(`[RT] Game channel ${status}, reconnecting in ${backoff / 1000}s`, err || '');
