@@ -48,6 +48,16 @@ const Game = () => {
 
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
+
+  // ─── Debug: fetch real word answers when ?debug=1 ───
+  const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+  const [debugAnswers, setDebugAnswers] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!isDebug || !gameId) return;
+    supabase.from('game_words').select('id, word').eq('game_id', gameId).then(({ data }) => {
+      if (data) setDebugAnswers(Object.fromEntries(data.map(w => [w.id, w.word])));
+    });
+  }, [isDebug, gameId]);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -708,6 +718,13 @@ const Game = () => {
             </div>
           )}
         </div>
+
+        {/* Debug answer banner */}
+        {isDebug && activeWordId && debugAnswers[activeWordId] && (
+          <div className="bg-yellow-500/20 border border-yellow-500/50 rounded px-3 py-1 text-center text-yellow-300 text-xs font-mono tracking-widest">
+            🐛 Answer: <span className="font-bold">{debugAnswers[activeWordId]}</span>
+          </div>
+        )}
 
         {/* Top spacer */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
