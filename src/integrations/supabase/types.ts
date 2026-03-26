@@ -65,6 +65,41 @@ export type Database = {
           },
         ]
       }
+      emoji_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          game_id: string
+          id: string
+          seen: boolean
+          sender_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          game_id: string
+          id?: string
+          seen?: boolean
+          sender_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          game_id?: string
+          id?: string
+          seen?: boolean
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emoji_reactions_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           created_at: string
