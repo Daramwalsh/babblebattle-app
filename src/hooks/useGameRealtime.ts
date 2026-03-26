@@ -35,6 +35,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Dedup set to prevent emoji rain playing twice (broadcast + DB insert can both fire) */
+  const seenEmojiIds = useRef<Set<string>>(new Set());
 
   // Keep callback refs current to avoid stale closures in channel listeners
   const onGazumpedRef = useRef(onGazumped);
