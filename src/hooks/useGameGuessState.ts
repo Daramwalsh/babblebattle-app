@@ -250,7 +250,7 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
           if (hadNearMiss && remainingUnsolved.length > 0) {
             gazumpedCatchupIdsRef.current.add(word.id!);
             console.log(`[gazumped] Catch-up triggered for word ${word.id} during "${reason}" sync`);
-            setTimeout(() => onGazumpedRef.current?.(), 1200);
+            setTimeout(() => onGazumpedRef.current?.(), 300);
             break; // One gazumped per sync
           }
         }
