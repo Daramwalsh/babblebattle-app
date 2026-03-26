@@ -1,84 +1,95 @@
 
 
-# Fix: Gazumped Catch-Up Using Absolute Check Instead of Diff
+# Decouple Emoji Reactions from Chat + Persist for Offline Delivery
 
-## Root Cause
+## Problem
 
-The current catch-up logic compares `wordsRef.current` (previous) against freshly-fetched words (new) to detect words that became solved while the channel was down. This fails because `wordsRef.current` is updated by multiple sources — the initial game load, game_words UPDATE handler, and other syncs — so by the time the catch-up runs, `wordsRef` already reflects the solved state. The comparison finds no difference, and the gazumped is never triggered.
+1. Emoji reactions are stored in `game_messages` (a chat table), creating coupling issues — base64 encoding breaks prefix detection, chat has to filter them out, and notifications fire for reactions
+2. Broadcast-only delivery requires both players online simultaneously — if the gazumping player isn't in the game, they never see the rain
 
-This explains every missed gazumped scenario: the channel times out, the opponent solves, and when the channel reconnects, `wordsRef` has already been updated (by the initial loader or a prior sync) to show the word as solved.
+## Solution
 
-## Fix
+Create a dedicated `emoji_reactions` table for persistence, and load unseen reactions when the opponent enters the game.
 
-Replace the diff-based approach with an absolute check: scan ALL opponent-solved words and check if the user had a near-miss, using the combined dedup sets (both `gazumpedWordIdsRef` from the realtime handler and `gazumpedCatchupIdsRef` from the catch-up) to ensure it only triggers once per word.
+## Changes
 
-This removes the dependency on timing and ordering of state updates.
+### 1. New `emoji_reactions` table (migration)
 
-### Changes
+```sql
+CREATE TABLE public.emoji_reactions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  game_id uuid NOT NULL REFERENCES public.games(id) ON DELETE CASCADE,
+  sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  emoji text NOT NULL,
+  seen boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
-**File: `src/hooks/useGameGuessState.ts`**
+CREATE INDEX idx_emoji_reactions_game ON public.emoji_reactions(game_id, seen);
+ALTER TABLE public.emoji_reactions ENABLE ROW LEVEL SECURITY;
 
-1. Remove the `previousWords` snapshot (line 203) — no longer needed
-2. Replace the catch-up block (lines 229-257) with an absolute check:
+-- Participants can view reactions in their games
+CREATE POLICY "View reactions in own games" ON public.emoji_reactions FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()));
 
-```text
-// For each opponent-solved word in the current state:
-//   - Skip if already in gazumpedCatchupIdsRef (already triggered)
-//   - Check if user had a near-miss in derived.allGuessHistory
-//   - If yes, trigger onGazumped()
+-- Participants can insert reactions
+CREATE POLICY "Send reactions in own games" ON public.emoji_reactions FOR INSERT TO authenticated
+WITH CHECK (sender_id = auth.uid() AND EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()));
+
+-- Participants can mark reactions as seen
+CREATE POLICY "Mark reactions seen" ON public.emoji_reactions FOR UPDATE TO authenticated
+USING (EXISTS (SELECT 1 FROM game_participants WHERE game_participants.game_id = emoji_reactions.game_id AND game_participants.user_id = auth.uid()))
+WITH CHECK (seen = true);
+
+-- Add to realtime
+ALTER PUBLICATION supabase_realtime ADD TABLE public.emoji_reactions;
 ```
 
-The key difference: instead of checking "was this word unsolved before and solved now?", check "is this word solved by opponent, did I have a near-miss, and have I never been shown the gazumped for it?"
+### 2. `src/pages/Game.tsx` — Update reaction handler
 
-3. Also accept the realtime `gazumpedWordIdsRef` Set from `useGameRealtime` so both dedup sets are consulted — if the realtime INSERT handler already triggered gazumped for this word, the catch-up skips it.
+Replace the `game_messages` insert + broadcast with:
+- Insert into `emoji_reactions` table
+- Keep broadcast for instant delivery when both online
 
-**File: `src/hooks/useGameRealtime.ts`**
+### 3. `src/hooks/useGameRealtime.ts` — Replace emoji listeners
 
-4. Pass `gazumpedWordIdsRef` to `useGameGuessState` (or expose it so the catch-up can read it). Simplest approach: add the realtime gazumped IDs ref to the params or share it via return value.
+- Remove the `game_messages` INSERT listener for emoji detection (lines 374-385)
+- Add `emoji_reactions` INSERT listener — when a new reaction arrives for the opponent, trigger emoji rain and mark it `seen`
+- Keep the broadcast handler for instant delivery
 
-**File: `src/pages/Game.tsx`**
+### 4. `src/hooks/useGameLoader.ts` or `Game.tsx` — Load unseen reactions on game entry
 
-5. Thread the ref through if needed (minimal wiring change).
+When the game loads, query `emoji_reactions` where `game_id = X`, `sender_id != currentUser`, `seen = false`. If any exist:
+- Trigger emoji rain with the emoji
+- Mark them as `seen` (update `seen = true`)
 
-### Implementation Detail
+This ensures the gazumping player sees the rain even if they open the game hours later.
+
+### 5. `src/components/game/GameChat.tsx` — Remove emoji filtering
+
+No longer needed since emoji reactions won't be in `game_messages` at all. Remove any `emoji:` prefix filtering/decoding logic.
+
+## Flow
 
 ```text
-// NEW catch-up logic (replaces lines 229-257):
+Gazumped player sends reaction:
+  → INSERT into emoji_reactions (persistent)
+  → Broadcast emoji_reaction (instant, best-effort)
 
-if (onGazumpedRef.current && catchUpReasons.includes(reason) && !isOver) {
-  for (const word of finalWords) {
-    if (!word.is_solved || !word.solved_by_user_id) continue;
-    if (word.solved_by_user_id === userIdRef.current) continue;
-    // Skip if already triggered by realtime handler OR catch-up
-    if (gazumpedCatchupIdsRef.current.has(word.id)) continue;
-    if (realtimeGazumpedIdsRef?.current?.has(word.id)) continue;
-    
-    const wordLen = getWordLen(word);
-    if (wordLen <= 2) continue;
-    const wordHistory = derived.allGuessHistory.get(word.id) || [];
-    const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
-    const hadNearMiss = myGuesses.some(entry => {
-      const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
-      return fb.filter(f => f === 'correct').length === wordLen - 1;
-    });
-    const remainingUnsolved = finalWords.filter(w => !w.is_solved && w.id !== word.id);
-    if (hadNearMiss && remainingUnsolved.length > 0) {
-      gazumpedCatchupIdsRef.current.add(word.id);
-      setTimeout(() => onGazumpedRef.current?.(), 1200);
-      break;
-    }
-  }
-}
+Opponent is in game:
+  → Broadcast listener fires → emoji rain plays → mark seen
+
+Opponent enters game later:
+  → Game load queries unseen reactions → emoji rain plays → mark seen
 ```
 
-### Why This Works
+## Summary
 
-| Scenario | Previous (broken) | New (fixed) |
-|---|---|---|
-| Loader updates wordsRef before channel subscribes | previousWords = solved → skipped | Doesn't depend on previous state → detected |
-| Channel briefly alive then times out | previousWords = solved from prior sync → skipped | Dedup set empty → detected |
-| Realtime INSERT already triggered gazumped | Catch-up dedup prevents double | Same — checks both dedup sets |
-| Multiple reconnections | Each recalculates diff (may miss) | Absolute check always works, dedup prevents repeats |
-
-Single-file logic change (~10 lines modified in `useGameGuessState.ts`), plus passing the realtime dedup ref through for cross-checking.
+| Change | File |
+|---|---|
+| New table + RLS | Migration SQL |
+| Insert reaction to new table | Game.tsx |
+| Load unseen on game entry | Game.tsx |
+| Realtime listener swap | useGameRealtime.ts |
+| Remove emoji chat filtering | GameChat.tsx |
 
