@@ -352,8 +352,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             }
           })
 
-        // ─── Broadcast handlers ───
+        // ─── Broadcast handlers (skip self-sent to prevent solver triggering own gazumped) ───
         .on('broadcast', { event: 'turn_taken' }, (payload) => {
+          if (payload.payload?.user_id === guessState.userIdRef.current) return;
           console.log('[RT] Broadcast turn_taken received');
           guessState.syncBoardFromServer('broadcast_turn', syncCallbacks.current);
         })
@@ -363,7 +364,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             onEmojiRainRef.current(emoji);
           }
         })
-        .on('broadcast', { event: 'pass_turn' }, () => {
+        .on('broadcast', { event: 'pass_turn' }, (payload) => {
+          if (payload.payload?.user_id === guessState.userIdRef.current) return;
           console.log('[RT] Broadcast pass_turn received');
           guessState.syncBoardFromServer('broadcast_pass', syncCallbacks.current);
         })
