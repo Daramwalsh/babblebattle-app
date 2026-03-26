@@ -73,14 +73,20 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             console.log('[RT] game_guesses INSERT received');
             const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
 
+            // ─── Early dedup guard: skip replayed realtime events for opponent guesses ───
+            if (g.user_id !== guessState.userIdRef.current) {
+              const existingHistory = guessState.allGuessHistoryRef.current.get(g.word_id) || [];
+              const isReplayedEvent = existingHistory.some(
+                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+              );
+              if (isReplayedEvent) return; // Entire handler skipped for duplicate events
+            }
+
             // Append to history for opponent guesses
             if (g.user_id !== guessState.userIdRef.current) {
               const updatedHistory = new Map(guessState.allGuessHistoryRef.current);
               const existingArr = updatedHistory.get(g.word_id) || [];
-              const isDuplicate = existingArr.some(
-                e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
-              );
-              if (!isDuplicate) {
+              if (true) { // Dedup already handled above
                 const arr = [...existingArr];
                 arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
                 updatedHistory.set(g.word_id, arr);
