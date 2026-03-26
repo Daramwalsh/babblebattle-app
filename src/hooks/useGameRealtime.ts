@@ -33,7 +33,7 @@ export interface UseGameRealtimeParams {
   gazumpedWordIdsRef: React.MutableRefObject<Set<string>>;
 }
 
-export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, gazumpedWordIdsRef }: UseGameRealtimeParams) {
+export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, onReconnected, gazumpedWordIdsRef }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -45,6 +45,8 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   onGazumpedRef.current = onGazumped;
   const onEmojiRainRef = useRef(onEmojiRain);
   onEmojiRainRef.current = onEmojiRain;
+  const onReconnectedRef = useRef(onReconnected);
+  onReconnectedRef.current = onReconnected;
 
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
 
