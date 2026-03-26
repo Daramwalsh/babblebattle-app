@@ -424,6 +424,17 @@ Deno.serve(async (req) => {
         url: `/game/${gameId}`,
         tag: `poke-${gameId}`,
       });
+    } else if (type === "game_expiry_warning") {
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "your opponent";
+      const gameId = body.game_id;
+      notificationPayload = JSON.stringify({
+        title: "Game expiring soon! ⏰",
+        body: `Your game vs ${actorName} will expire in 24h if you don't play!`,
+        icon: "/pwa-192x192.png",
+        url: `/game/${gameId}`,
+        tag: `expiry-warning-${gameId}`,
+      });
     } else if (type === "chat_message") {
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";

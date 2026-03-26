@@ -120,13 +120,14 @@ export const SwipeableGameCard = ({
   const timeSince = getTimeSinceLastPlay(game.updated_at);
   const timeColor = getTimeColor(timeSince.hours);
 
-  // 48h expiry: warn in last 2 hours (46-48h)
+  // 72h expiry: warn in last 24 hours (48-72h)
   const hoursTotal = timeSince.hours;
-  const isExpiring = isActive && hoursTotal >= 46 && hoursTotal < 48;
-  const remainingMins = Math.max(0, Math.ceil((48 - hoursTotal) * 60));
+  const isExpiring = isActive && hoursTotal >= 48 && hoursTotal < 72;
+  const remainingHours = Math.max(0, 72 - hoursTotal);
+  const remainingMins = Math.max(0, Math.ceil(remainingHours * 60));
   const expiryLabel = remainingMins >= 60 
-    ? `Game expires in ${Math.ceil(remainingMins / 60)}h — hurry up!`
-    : `Game expires in ${remainingMins}m — hurry up!`;
+    ? `Game expires in ${Math.ceil(remainingMins / 60)}h — play now!`
+    : `Game expires in ${remainingMins}m — play now!`;
 
   return (
     <div className="relative overflow-hidden rounded-lg" ref={containerRef}>
