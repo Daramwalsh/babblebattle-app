@@ -248,7 +248,9 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
           });
           const remainingUnsolved = finalWords.filter(w => !w.is_solved && w.id !== word.id);
           if (hadNearMiss && remainingUnsolved.length > 0) {
+            // Mark in both catch-up and realtime dedup sets so replayed INSERT events can't retrigger this word
             gazumpedCatchupIdsRef.current.add(word.id!);
+            realtimeGazumpedIdsRef?.current?.add(word.id!);
             console.log(`[gazumped] Catch-up triggered for word ${word.id} during "${reason}" sync`);
             setTimeout(() => onGazumpedRef.current?.(), 300);
             break; // One gazumped per sync

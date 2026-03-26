@@ -50,8 +50,6 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // When true, suppresses new gazumped overlays until the user plays their next turn
-  const gazumpSuppressedRef = useRef(false);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
@@ -63,16 +61,13 @@ const Game = () => {
   // ─── Hook composition ───
   // Shared dedup set for gazumped detection — used by both realtime INSERT handler and catch-up sync
   const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
-  const triggerGazumped = useCallback(() => {
-    if (!gazumpSuppressedRef.current) setShowGazumped(true);
-  }, []);
-  const guessState = useGameGuessState({ gameId, onGazumped: triggerGazumped, realtimeGazumpedIdsRef: gazumpedWordIdsRef });
+  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
   const { channelRef } = useGameRealtime({
     gameId,
     loader,
     guessState,
-    onGazumped: triggerGazumped,
+    onGazumped: () => setShowGazumped(true),
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
     gazumpedWordIdsRef,
   });
