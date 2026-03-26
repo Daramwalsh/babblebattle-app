@@ -201,9 +201,6 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
         };
       });
 
-      // Snapshot previous words BEFORE update — needed for gazumped catch-up comparison
-      const previousWords = [...wordsRef.current];
-
       // Update words + solved cells
       wordsRef.current = finalWords;
       callbacks.setWords(finalWords);
