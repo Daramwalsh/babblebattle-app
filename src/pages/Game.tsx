@@ -719,6 +719,13 @@ const Game = () => {
           )}
         </div>
 
+        {/* Debug answer banner */}
+        {isDebug && activeWordId && debugAnswers[activeWordId] && (
+          <div className="bg-yellow-500/20 border border-yellow-500/50 rounded px-3 py-1 text-center text-yellow-300 text-xs font-mono tracking-widest">
+            🐛 Answer: <span className="font-bold">{debugAnswers[activeWordId]}</span>
+          </div>
+        )}
+
         {/* Top spacer */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
