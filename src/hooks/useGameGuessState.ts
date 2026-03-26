@@ -241,8 +241,7 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
         : new Set<string>();
       if (!hasGazumpBaselineRef.current) hasGazumpBaselineRef.current = true;
 
-      const catchUpReasons = ['subscribed', 'visibility', 'push_received', 'turn_to_me'];
-      if (onGazumpedRef.current && catchUpReasons.includes(reason) && !isOver && newlyOpponentSolvedIds.size > 0) {
+      if (onGazumpedRef.current && !isOver && newlyOpponentSolvedIds.size > 0) {
         for (const word of finalWords) {
           const wordId = word.id;
           if (!wordId) continue;
