@@ -1,53 +1,64 @@
 
 
-# Fix: Purple Keyboard State Missing on Crossing Word
+# Make Gazumped Logic Watertight
 
-## Root Cause
+## Identified Vulnerabilities
 
-`buildKeyboardStateForWord` (feedbackEngine.ts lines 206-238) only checks one direction:
+1. **Duplicate realtime events** — channel reconnections can replay the same INSERT, triggering gazumped multiple times
+2. **No timeout cleanup** — the 1200ms `setTimeout` is never cancelled on unmount or game transition
+3. **History staleness edge case** — current player's own guesses are added to `allGuessHistoryRef` in `handleEnter` (Game.tsx line 512). If the opponent's solve arrives via realtime before that setState completes, the near-miss check could miss the player's last guess. In practice this is extremely unlikely (network round-trip vs local setState), but not impossible.
+4. **Loose typing** — feedback entries compared as `string` not the union type, works but fragile
 
-```text
-For each cell in ACTIVE word where feedback = 'present':
-  → Find crossing word
-  → If crossing word does NOT have 'present' → mark purple
-```
+## Changes
 
-When the user switches to the crossing word, that word likely has **no guess feedback** at the intersection. The pass iterates the new active word's cells — but finds no `'present'` there, so purple is never triggered. The reverse scenario is never checked.
+### File: `src/hooks/useGameRealtime.ts`
 
-## Fix
-
-Add a **reverse pass** to `buildKeyboardStateForWord` after the existing forward pass (line 238). This checks: for each **crossing unsolved word** that shares a cell with the active word, if the crossing word has `'present'` feedback at the intersection and the active word does NOT have `'present'`, mark the letter purple in the active word's keyboard.
-
-### Changes — `src/lib/feedbackEngine.ts` (after line 238, before `return base`)
-
-Add ~20 lines: iterate all unsolved words, find cells that intersect the active word. For each intersection, if the other word has `'present'` at its index and the active word does NOT have `'present'` at its index, set the letter to `'purple'` in `base` (respecting the existing `correct` guard).
+**1. Add a `gazumpedWordIds` Set ref** to track which word IDs have already triggered gazumped. Before firing `onGazumped()`, check if the word ID is already in the set. Add it when triggering.
 
 ```text
-// Reverse pass: check crossing words that have 'present' at intersection
-// where the ACTIVE word does NOT — mark purple on active keyboard
-for (const otherWord of words) {
-  if (otherWord.id === wordId || otherWord.is_solved) continue;
-  const otherPrevFb = previousFeedback.get(otherWord.id);
-  const otherPrevGuess = previousGuesses.get(otherWord.id);
-  if (!otherPrevFb || !otherPrevGuess) continue;
-  
-  const otherCells = getCellsForWord(...);
-  otherCells.forEach((cell, otherIdx) => {
-    if (otherPrevFb.get(otherIdx) !== 'present') return;
-    // Find matching cell in active word
-    const activeIdx = activeCells.findIndex(c => c.row === cell.row && c.col === cell.col);
-    if (activeIdx === -1) return;
-    // Active word does NOT have 'present' at this position → purple
-    const activeFbAt    = activePrevFb?.get(activeIdx);
-    if (activeFbAtPos === 'present') return; // both present → orange  
-    const letter = (otherPrevGuess[otherIdx] || '').toUpperCase();
-    if (!letter || letter === ' ') return;
-    if (base.get(letter) === 'correct') return;
-    base.set(letter, 'purple');
-or letter === ' ') return;
-  });
-}, 'purple');
+// At hook top level:
+const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
+
+// In the gazumped check (line 119):
+if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
+  gazumpedWordIdsRef.current.add(g.word_id);
+  setTimeout(() => onGazumped(), 1200);
+}
 ```
 
-This is a single edit, ~20 lines added to one function in one file. No other files change.
+**2. Store the timeout ID and clear on cleanup.** Add a `gazumpTimerRef` and clear it in the channel cleanup function.
+
+```text
+const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+// When triggering:
+gazumpTimerRef.current = setTimeout(() => onGazumped(), 1200);
+
+// In cleanup (where supabase.removeChannel is called):
+if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
+```
+
+**3. Guard against the overall INSERT dedup** — the existing `isDuplicate` check (line 76-78) only prevents history duplication for opponent guesses. Add an early return for the entire handler if this is a duplicate event. Move the dedup check before all processing:
+
+```text
+// Right after extracting `g` from payload (line 70):
+const existingHistory = guessState.allGuessHistoryRef.current.get(g.word_id) || [];
+const isReplayedEvent = existingHistory.some(
+  e => e.guess.toUpperCase() === g.guess.toUpperCase() && e.userId === g.user_id
+);
+if (isReplayedEvent && g.user_id !== guessState.userIdRef.current) return;
+```
+
+This prevents ALL downstream processing (banner, keyboard, crossover, gazumped) from running on replayed events.
+
+### Summary
+
+| Vulnerability | Fix |
+|---|---|
+| Duplicate gazumped triggers | `gazumpedWordIds` Set dedup |
+| Orphaned timeout on unmount | `clearTimeout` in cleanup |
+| Replayed realtime events | Early-return dedup guard at top of INSERT handler |
+| Loose feedback typing | Already safe — `'correct'` string comparison works with both `string[]` and union type; no change needed |
+
+Four targeted edits in one file. No behavioral change for the happy path — only edge-case hardening.
 
