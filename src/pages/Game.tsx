@@ -50,6 +50,8 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // When true, suppresses new gazumped overlays until the user plays their next turn
+  const gazumpSuppressedRef = useRef(false);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
@@ -61,13 +63,16 @@ const Game = () => {
   // ─── Hook composition ───
   // Shared dedup set for gazumped detection — used by both realtime INSERT handler and catch-up sync
   const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
-  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
+  const triggerGazumped = useCallback(() => {
+    if (!gazumpSuppressedRef.current) setShowGazumped(true);
+  }, []);
+  const guessState = useGameGuessState({ gameId, onGazumped: triggerGazumped, realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
   const { channelRef } = useGameRealtime({
     gameId,
     loader,
     guessState,
-    onGazumped: () => setShowGazumped(true),
+    onGazumped: triggerGazumped,
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
     gazumpedWordIdsRef,
   });
@@ -274,6 +279,8 @@ const Game = () => {
     if (!gameId) return;
 
     setIsSubmitting(true);
+    // Re-enable gazumped overlays now that the user is actively playing their turn
+    gazumpSuppressedRef.current = false;
     try {
       // Auth token is kept warm by the keep-alive interval — no need to await here
       const { data, error } = await (supabase.rpc as any)('submit_game_guess', {
@@ -717,8 +724,9 @@ const Game = () => {
               // Also broadcast for instant delivery when channel is alive
               channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
               setShowGazumped(false);
+              gazumpSuppressedRef.current = true; // Suppress until next guess submission
             }}
-            onDismiss={() => setShowGazumped(false)}
+            onDismiss={() => { setShowGazumped(false); gazumpSuppressedRef.current = true; }}
           />
         </div>
 
