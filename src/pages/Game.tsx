@@ -59,9 +59,11 @@ const Game = () => {
   }, []);
 
   // ─── Hook composition ───
-  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true) });
+  // gazumpedWordIdsRef is created early so it can be shared between hooks
+  const realtimeGazumpedIdsRef = useRef<Set<string>>(new Set());
+  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef });
   const loader = useGameLoader({ gameId, guessState });
-  const { channelRef } = useGameRealtime({
+  const { channelRef, gazumpedWordIdsRef } = useGameRealtime({
     gameId,
     loader,
     guessState,

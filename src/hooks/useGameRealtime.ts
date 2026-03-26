@@ -419,5 +419,5 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     };
   }, [gameId, guessState]);
 
-  return { channelRef };
+  return { channelRef, gazumpedWordIdsRef };
 }
