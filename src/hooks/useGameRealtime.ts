@@ -126,8 +126,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const remainingUnsolved = guessState.wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
                   const isGameEnding = remainingUnsolved.length === 0;
 
-                  if (hadNearMiss && !isGameEnding) {
-                    setTimeout(() => onGazumped(), 1200);
+                  if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
+                    gazumpedWordIdsRef.current.add(g.word_id);
+                    gazumpTimerRef.current = setTimeout(() => onGazumped(), 1200);
                   }
                 }
               } else {
