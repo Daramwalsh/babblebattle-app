@@ -347,6 +347,7 @@ export type Database = {
           current_turn_user_id: string | null
           dictionary: string
           id: string
+          last_expiry_warning_at: string | null
           stats_recorded: boolean
           status: string
           updated_at: string
@@ -358,6 +359,7 @@ export type Database = {
           current_turn_user_id?: string | null
           dictionary?: string
           id?: string
+          last_expiry_warning_at?: string | null
           stats_recorded?: boolean
           status: string
           updated_at?: string
@@ -369,6 +371,7 @@ export type Database = {
           current_turn_user_id?: string | null
           dictionary?: string
           id?: string
+          last_expiry_warning_at?: string | null
           stats_recorded?: boolean
           status?: string
           updated_at?: string
@@ -638,6 +641,7 @@ export type Database = {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
       }
+      warn_expiring_games: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
