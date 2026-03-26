@@ -141,6 +141,7 @@ const Index = () => {
         }
       }
       await ensureFriendshipAfterLogin();
+      sessionStorage.setItem("babble_debug", "1");
       navigate("/dashboard");
     } catch (error: any) {
       console.error(error.message || "Failed to login as test user");
