@@ -808,7 +808,7 @@ const Game = () => {
           />
         </div>
 
-        <EmojiRain emoji={emojiRainEmoji} onComplete={useCallback(() => setEmojiRainEmoji(null), [])} />
+        <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
