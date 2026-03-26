@@ -724,9 +724,9 @@ const Game = () => {
               // Also broadcast for instant delivery when channel is alive
               channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
               setShowGazumped(false);
+              gazumpSuppressedRef.current = true; // Suppress until next guess submission
             }}
-            onDismiss={() => setShowGazumped(false)}
-          />
+            onDismiss={() => { setShowGazumped(false); gazumpSuppressedRef.current = true; }}
         </div>
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={() => setEmojiRainEmoji(null)} />
