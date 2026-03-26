@@ -50,6 +50,8 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // When true, suppresses new gazumped overlays until the user plays their next turn
+  const gazumpSuppressedRef = useRef(false);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
