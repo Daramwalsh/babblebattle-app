@@ -27,6 +27,8 @@ export interface UseGameRealtimeParams {
   onGazumped: () => void;
   /** Callback to trigger emoji rain animation */
   onEmojiRain: (emoji: string) => void;
+  /** Callback invoked after channel reconnects (used to check unseen emoji reactions) */
+  onReconnected?: () => void;
   /** Shared dedup set for gazumped word IDs — prevents duplicate triggers across realtime + catch-up */
   gazumpedWordIdsRef: React.MutableRefObject<Set<string>>;
 }
