@@ -22,9 +22,11 @@ export interface UseGameGuessStateParams {
   gameId: string | undefined;
   /** Optional callback for gazumped catch-up detection during board sync */
   onGazumped?: () => void;
+  /** Dedup set from useGameRealtime — words already triggered via live INSERT handler */
+  realtimeGazumpedIdsRef?: React.RefObject<Set<string>>;
 }
 
-export function useGameGuessState({ gameId, onGazumped }: UseGameGuessStateParams) {
+export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }: UseGameGuessStateParams) {
   const { toast } = useToast();
 
   // ─── Guess state ───
