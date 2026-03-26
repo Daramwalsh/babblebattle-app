@@ -50,7 +50,7 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
-  const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+  const isDebug = new URLSearchParams(window.location.search).get('debug') === '1' || sessionStorage.getItem('babble_debug') === '1';
   const [debugAnswers, setDebugAnswers] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!isDebug || !gameId) return;
