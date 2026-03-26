@@ -31,6 +31,10 @@ export interface UseGameRealtimeParams {
 
 export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  /** Tracks word IDs that already triggered gazumped — prevents duplicate triggers from replayed events */
+  const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
+  /** Stores the gazumped delay timer so it can be cleared on unmount */
+  const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
 
