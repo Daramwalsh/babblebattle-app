@@ -82,15 +82,13 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               if (isReplayedEvent) return; // Entire handler skipped for duplicate events
             }
 
-            // Append to history for opponent guesses
+            // Append to history for opponent guesses (dedup already handled above)
             if (g.user_id !== guessState.userIdRef.current) {
               const updatedHistory = new Map(guessState.allGuessHistoryRef.current);
               const existingArr = updatedHistory.get(g.word_id) || [];
-              if (true) { // Dedup already handled above
-                const arr = [...existingArr];
-                arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
-                updatedHistory.set(g.word_id, arr);
-              }
+              const arr = [...existingArr];
+              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+              updatedHistory.set(g.word_id, arr);
               guessState.allGuessHistoryRef.current = updatedHistory;
               guessState.setAllGuessHistory(updatedHistory);
             }
