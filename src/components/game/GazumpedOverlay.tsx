@@ -58,13 +58,12 @@ const GazumpedOverlay = ({ visible, onReaction, onDismiss }: GazumpedOverlayProp
               transition={{ delay: 0.5 }}
             >
               <p className="text-sm font-medium text-white/70">Send a reaction</p>
-              <div className="flex gap-2 sm:gap-3">
+              <div className="flex gap-3 bg-black/50 backdrop-blur-sm rounded-full px-5 py-3">
                 {REACTION_EMOJIS.map(({ emoji, label }) => (
                   <motion.button
                     key={label}
-                    className="text-3xl sm:text-4xl hover:scale-125 transition-transform active:scale-90 p-1"
-                    whileHover={{ scale: 1.2 }}
-                    whileTap={{ scale: 0.85 }}
+                    className="text-3xl sm:text-4xl bg-white/10 rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center active:bg-white/25 transition-colors"
+                    whileTap={{ scale: 0.8 }}
                     onClick={() => onReaction(emoji)}
                     aria-label={label}
                   >
