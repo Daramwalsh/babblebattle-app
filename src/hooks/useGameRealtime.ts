@@ -407,6 +407,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             console.log('[RT] Game channel subscribed');
             backoff = 5000;
             guessState.syncBoardFromServer('subscribed', syncCallbacks.current);
+            onReconnectedRef.current?.();
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             if (intentionalRemoval) { intentionalRemoval = false; return; }
             console.warn(`[RT] Game channel ${status}, reconnecting in ${backoff / 1000}s`, err || '');
