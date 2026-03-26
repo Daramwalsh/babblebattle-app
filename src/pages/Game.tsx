@@ -727,6 +727,7 @@ const Game = () => {
               gazumpSuppressedRef.current = true; // Suppress until next guess submission
             }}
             onDismiss={() => { setShowGazumped(false); gazumpSuppressedRef.current = true; }}
+          />
         </div>
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={() => setEmojiRainEmoji(null)} />
