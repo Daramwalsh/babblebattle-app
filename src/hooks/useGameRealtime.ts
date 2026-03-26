@@ -27,12 +27,12 @@ export interface UseGameRealtimeParams {
   onGazumped: () => void;
   /** Callback to trigger emoji rain animation */
   onEmojiRain: (emoji: string) => void;
+  /** Shared dedup set for gazumped word IDs — prevents duplicate triggers across realtime + catch-up */
+  gazumpedWordIdsRef: React.MutableRefObject<Set<string>>;
 }
 
-export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain }: UseGameRealtimeParams) {
+export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, gazumpedWordIdsRef }: UseGameRealtimeParams) {
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
-  /** Tracks word IDs that already triggered gazumped — prevents duplicate triggers from replayed events */
-  const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
