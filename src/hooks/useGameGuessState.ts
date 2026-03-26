@@ -8,7 +8,7 @@
  *
  * @module hooks/useGameGuessState
  */
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { useToast } from '@/hooks/use-toast';
