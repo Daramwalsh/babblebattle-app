@@ -684,12 +684,12 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 
   const targetCounts: Array<{ key: string; target: number }> = [
     { key: '8+', target: 2 },
-    { key: '7', target: 3 },
-    { key: '6', target: 4 },
-    { key: '5', target: 6 },
-    { key: '4', target: 10 },
-    { key: '3', target: 13 },
-    { key: '2', target: 23 },
+    { key: '7', target: 4 },
+    { key: '6', target: 6 },
+    { key: '5', target: 8 },
+    { key: '4', target: 12 },
+    { key: '3', target: 10 },
+    { key: '2', target: 12 },
   ];
 
   // ---- Place first word through center ----
