@@ -1,45 +1,50 @@
 
 
-# Fix Game Expiry: Extend Timeout + Add Push Warning
+# Balance Game Scoring via Smarter Board Generation
 
 ## Problem
 
-The game between CelestialLamb and BruvLuv was actively played (guesses every few hours on Mar 23-24) but expired because the 48-hour inactivity window is too short for a casual turn-based game. Two slow turns in a row triggers expiry.
+With current letter values and premium tiles unchanged, score imbalance comes from:
+- **23 two-letter words** that are trivially easy low-value fillers — one player can hoover these up
+- Long words landing on triple-word or triple-letter squares by chance, creating 40-60 point words that swing the game
+- No awareness of premium squares during word placement
 
-Current state:
-- **48-hour** inactivity timeout (`expire_stale_games` runs every 15 min)
-- Dashboard shows a red warning banner only in the **last 2 hours** (46-48h) — but only if you happen to open the dashboard
-- **No push notification** warning before expiry
+## Proposed Changes (all in `src/lib/wordSearchGenerator.ts`)
 
-## Plan
+### 1. Rebalance word-length distribution targets
 
-### 1. Extend timeout from 48h to 72h
+Reduce short filler words, increase medium-length words that are more equally challenging:
 
-Update `expire_stale_games()` to use `72 hours` instead of `48 hours`. This gives casual players 3 days between turns instead of 2.
+| Length | Current | Proposed |
+|--------|---------|----------|
+| 8-10   | 2       | 2        |
+| 7      | 3       | 4        |
+| 6      | 4       | 6        |
+| 5      | 6       | 8        |
+| 4      | 10      | 12       |
+| 3      | 13      | 10       |
+| 2      | 23      | 12       |
 
-### 2. Add expiry warning push notification
+This shifts the board toward medium-length words (4-6 letters) that take real effort to solve and carry moderate point values, while cutting the 2-letter words nearly in half. The total tile count stays at 98 — fewer short words are offset by more medium words.
 
-Create a new database function `warn_expiring_games()` that:
-- Finds active games where `updated_at` is between 48h and 49h ago (fires once per game)
-- Sends a push notification to the current turn player: *"Your game vs [opponent] will expire in 24h if you don't play!"*
-- Uses a `last_expiry_warning_at` column on the `games` table to prevent duplicate warnings
+### 2. Premium-square-aware placement for long words
 
-### 3. Schedule the warning cron job
+Add a placement preference system: when placing words of **6+ letters**, score each candidate position and **penalize** placements where the word lands on triple-word or triple-letter squares. The generator will try non-premium positions first and only fall back to premium positions if no alternative exists.
 
-Add a cron job running every 15 minutes to call `warn_expiring_games()`.
+This prevents lucky high-value word + premium square combos that create insurmountable leads.
 
-### 4. Update dashboard warning banner
+### 3. Score-balanced placement ordering
 
-Change the dashboard `GamesList.tsx` to warn in the last **24 hours** (48-72h) instead of the last 2 hours (46-48h).
+After all words are placed, calculate total potential points on the board. If any single word exceeds **25% of the total board points**, attempt to re-place that word in a position with fewer premium bonuses. This acts as a safety net against outlier words.
 
 ## Technical Details
 
-| Change | Location |
-|---|---|
-| Add `last_expiry_warning_at` column to `games` | Migration |
-| Update `expire_stale_games()` to 72h | Migration |
-| Create `warn_expiring_games()` function | Migration |
-| Schedule warning cron job | SQL insert |
-| Update dashboard warning threshold | `src/components/dashboard/GamesList.tsx` |
-| Update Edge Function to handle `game_expiry_warning` type | `supabase/functions/send-turn-notification/index.ts` |
+All changes are in **`src/lib/wordSearchGenerator.ts`** only:
+
+- Update `targetCounts` array (line ~685) with new distribution
+- Add a `scorePenalty` function that evaluates premium square overlap for a candidate placement
+- Modify `tryPlaceWordOnBoard` to sort candidate positions by score penalty (prefer lower-scoring positions for 6+ letter words)
+- Add a post-placement rebalance pass that checks for outlier words
+
+No database changes needed — scoring rules and premium tile values stay exactly as they are. Only **new games** are affected.
 
