@@ -234,8 +234,8 @@ export function buildKeyboardStateForWord(
     });
   }
 
-  // Reverse pass: crossing words have 'present' at intersection where active word does NOT
-  // This ensures purple propagates to the active word's keyboard when switching words
+  // Reverse pass: propagate feedback from crossing words at intersection positions.
+  // 'present' in one direction only → purple; 'absent' in crossing word → absent on this keyboard.
   for (const otherWord of words) {
     if (otherWord.id === wordId || otherWord.is_solved) continue;
     const otherPrevFb = previousFeedback.get(otherWord.id);
@@ -247,7 +247,8 @@ export function buildKeyboardStateForWord(
     );
 
     otherCells.forEach((otherCell, otherIdx) => {
-      if (otherPrevFb.get(otherIdx) !== 'present') return;
+      const crossFb = otherPrevFb.get(otherIdx);
+      if (!crossFb) return;
 
       // Find matching cell in active word
       const activeIdx = activeCells.findIndex(
@@ -255,15 +256,22 @@ export function buildKeyboardStateForWord(
       );
       if (activeIdx === -1) return;
 
-      // If active word also has 'present' at this position → orange, not purple
-      const activeFbAtPos = activePrevFb?.get(activeIdx);
-      if (activeFbAtPos === 'present') return;
-
       const letter = (otherPrevGuess[otherIdx] || '').toUpperCase();
       if (!letter || letter === ' ') return;
       if (base.get(letter) === 'correct') return;
 
-      base.set(letter, 'purple');
+      if (crossFb === 'present') {
+        // If active word also has 'present' at this position → orange, not purple
+        const activeFbAtPos = activePrevFb?.get(activeIdx);
+        if (activeFbAtPos === 'present') return;
+        base.set(letter, 'purple');
+      } else if (crossFb === 'absent') {
+        // Propagate absent from crossing word — only if active word has no higher-priority info
+        const existing = base.get(letter);
+        if (!existing) {
+          base.set(letter, 'absent');
+        }
+      }
     });
   }
 
