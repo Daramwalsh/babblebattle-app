@@ -509,6 +509,31 @@ function countTilesOnBoard(placedWords: WordPlacement[], board: BoardCell[][]): 
 /** Shared letters at intersections that were already on the board before placement. */
 type PlaceResult = { row: number; col: number; direction: 'horizontal' | 'vertical'; sharedLetters: string[] } | null;
 
+/** Calculate a premium penalty score for a placement — higher means more premium square overlap. */
+function calculatePlacementPremiumPenalty(
+  word: string,
+  startRow: number,
+  startCol: number,
+  direction: 'horizontal' | 'vertical'
+): number {
+  const rowDelta = direction === 'vertical' ? 1 : 0;
+  const colDelta = direction === 'horizontal' ? 1 : 0;
+  let penalty = 0;
+
+  for (let i = 0; i < word.length; i++) {
+    const row = startRow + rowDelta * i;
+    const col = startCol + colDelta * i;
+    const premium = getPremiumSquareType(row, col);
+    switch (premium) {
+      case 'triple-word': penalty += 10; break;
+      case 'triple-letter': penalty += 5; break;
+      case 'double-word': penalty += 3; break;
+      case 'double-letter': penalty += 1; break;
+    }
+  }
+  return penalty;
+}
+
 function tryPlaceWordOnBoard(
   board: BoardCell[][],
   word: string,
@@ -518,6 +543,11 @@ function tryPlaceWordOnBoard(
   maxAttempts: number
 ): PlaceResult {
   let attempts = 0;
+  const avoidPremium = word.length >= 6;
+
+  // Collect all valid candidate positions
+  type Candidate = { row: number; col: number; direction: 'horizontal' | 'vertical'; penalty: number };
+  const candidates: Candidate[] = [];
 
   while (attempts < maxAttempts) {
     attempts++;
@@ -527,37 +557,54 @@ function tryPlaceWordOnBoard(
     for (const existingWord of shuffledWords) {
       for (const direction of DIRECTIONS) {
         const possibleIntersections = findAllIntersections(word, existingWord, direction);
-        const shuffled = possibleIntersections.sort(() => seededRandom() - 0.5);
 
-        for (const intersection of shuffled) {
+        for (const intersection of possibleIntersections) {
           if (canPlaceWord(board, word, intersection.row, intersection.col, direction, size)) {
-            const newCells: Array<{ r: number; c: number; prevLetter: string; prevIsWord: boolean }> = [];
-            const rowDelta = direction === 'vertical' ? 1 : 0;
-            const colDelta = direction === 'horizontal' ? 1 : 0;
-
-            for (let i = 0; i < word.length; i++) {
-              const r = intersection.row + rowDelta * i;
-              const c = intersection.col + colDelta * i;
-              newCells.push({ r, c, prevLetter: board[r][c].letter, prevIsWord: board[r][c].isWordCell });
-              board[r][c].letter = word[i];
-              board[r][c].isWordCell = true;
-            }
-
-            const connected = validateConnectivity(board);
-            const seqValid = connected ? validateAllSequences(board).valid : false;
-
-            if (connected && seqValid) {
-              const sharedLetters = newCells.filter(c => c.prevLetter !== '').map(c => c.prevLetter.toUpperCase());
-              return { row: intersection.row, col: intersection.col, direction, sharedLetters };
-            }
-
-            for (const cell of newCells) {
-              board[cell.r][cell.c].letter = cell.prevLetter;
-              board[cell.r][cell.c].isWordCell = cell.prevIsWord;
-            }
+            const penalty = avoidPremium
+              ? calculatePlacementPremiumPenalty(word, intersection.row, intersection.col, direction)
+              : 0;
+            candidates.push({ row: intersection.row, col: intersection.col, direction, penalty });
           }
         }
       }
+    }
+
+    if (candidates.length > 0) break;
+  }
+
+  // Sort candidates: prefer lower premium penalty for long words, add some randomness
+  if (avoidPremium && candidates.length > 1) {
+    candidates.sort((a, b) => a.penalty - b.penalty || (seededRandom() - 0.5));
+  } else if (candidates.length > 1) {
+    candidates.sort(() => seededRandom() - 0.5);
+  }
+
+  // Try candidates in order
+  for (const candidate of candidates) {
+    const { row, col, direction } = candidate;
+    const rowDelta = direction === 'vertical' ? 1 : 0;
+    const colDelta = direction === 'horizontal' ? 1 : 0;
+
+    const newCells: Array<{ r: number; c: number; prevLetter: string; prevIsWord: boolean }> = [];
+    for (let i = 0; i < word.length; i++) {
+      const r = row + rowDelta * i;
+      const c = col + colDelta * i;
+      newCells.push({ r, c, prevLetter: board[r][c].letter, prevIsWord: board[r][c].isWordCell });
+      board[r][c].letter = word[i];
+      board[r][c].isWordCell = true;
+    }
+
+    const connected = validateConnectivity(board);
+    const seqValid = connected ? validateAllSequences(board).valid : false;
+
+    if (connected && seqValid) {
+      const sharedLetters = newCells.filter(c => c.prevLetter !== '').map(c => c.prevLetter.toUpperCase());
+      return { row, col, direction, sharedLetters };
+    }
+
+    for (const cell of newCells) {
+      board[cell.r][cell.c].letter = cell.prevLetter;
+      board[cell.r][cell.c].isWordCell = cell.prevIsWord;
     }
   }
 
@@ -684,12 +731,12 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
 
   const targetCounts: Array<{ key: string; target: number }> = [
     { key: '8+', target: 2 },
-    { key: '7', target: 3 },
-    { key: '6', target: 4 },
-    { key: '5', target: 6 },
-    { key: '4', target: 10 },
-    { key: '3', target: 13 },
-    { key: '2', target: 23 },
+    { key: '7', target: 4 },
+    { key: '6', target: 6 },
+    { key: '5', target: 8 },
+    { key: '4', target: 12 },
+    { key: '3', target: 10 },
+    { key: '2', target: 12 },
   ];
 
   // ---- Place first word through center ----
@@ -936,6 +983,91 @@ export function generateBoard(seed: string, size: number = 15, dictionary?: Set<
       words.splice(idx, 1);
     }
     console.log(`Removed ${removed.length} subset words: ${removed.join(', ')}`);
+  }
+
+  // ---- Outlier rebalance: cap any word exceeding 25% of total board points ----
+  const totalBoardPoints = words.reduce((sum, w) => sum + w.points, 0);
+  const outlierThreshold = totalBoardPoints * 0.25;
+  const outliers = words.filter(w => w.points > outlierThreshold && w.word.length >= 6);
+
+  if (outliers.length > 0) {
+    console.log(`Outlier check: ${outliers.length} words exceed 25% of total (${totalBoardPoints} pts)`);
+    for (const outlier of outliers) {
+      // Try to find a lower-scoring position for this word
+      // Remove it from the board first
+      const rowDelta = outlier.direction === 'vertical' ? 1 : 0;
+      const colDelta = outlier.direction === 'horizontal' ? 1 : 0;
+      const savedCells: Array<{ r: number; c: number; letter: string; isWordCell: boolean }> = [];
+
+      for (let i = 0; i < outlier.word.length; i++) {
+        const r = outlier.startRow + rowDelta * i;
+        const c = outlier.startCol + colDelta * i;
+        savedCells.push({ r, c, letter: board[r][c].letter, isWordCell: board[r][c].isWordCell });
+      }
+
+      // Check if removing would break connectivity — if so, skip
+      // Clear cells that aren't shared with other words
+      const otherWords = words.filter(w => w !== outlier);
+      const sharedCells = new Set<string>();
+      for (const ow of otherWords) {
+        const oRowD = ow.direction === 'vertical' ? 1 : 0;
+        const oColD = ow.direction === 'horizontal' ? 1 : 0;
+        for (let i = 0; i < ow.word.length; i++) {
+          sharedCells.add(`${ow.startRow + oRowD * i},${ow.startCol + oColD * i}`);
+        }
+      }
+
+      const removableCells: Array<{ r: number; c: number }> = [];
+      for (let i = 0; i < outlier.word.length; i++) {
+        const r = outlier.startRow + rowDelta * i;
+        const c = outlier.startCol + colDelta * i;
+        if (!sharedCells.has(`${r},${c}`)) {
+          removableCells.push({ r, c });
+        }
+      }
+
+      // Temporarily remove
+      for (const cell of removableCells) {
+        board[cell.r][cell.c].letter = '';
+        board[cell.r][cell.c].isWordCell = false;
+      }
+
+      // Check connectivity
+      if (!validateConnectivity(board)) {
+        // Restore — can't remove this word
+        for (const cell of savedCells) {
+          board[cell.r][cell.c].letter = cell.letter;
+          board[cell.r][cell.c].isWordCell = cell.isWordCell;
+        }
+        continue;
+      }
+
+      // Try to re-place in a lower-scoring position
+      const wordsWithoutOutlier = words.filter(w => w !== outlier);
+      const result = tryPlaceWordOnBoard(board, outlier.word, wordsWithoutOutlier, size, seededRandom, 50);
+
+      if (result) {
+        const newPoints = calculateWordPointsWithBonuses(outlier.word, result.row, result.col, result.direction);
+        if (newPoints < outlier.points) {
+          // Accept new position
+          outlier.startRow = result.row;
+          outlier.startCol = result.col;
+          outlier.direction = result.direction;
+          outlier.points = newPoints;
+          console.log(`Rebalanced "${outlier.word}": ${outlier.points} → ${newPoints} pts`);
+          continue;
+        }
+      }
+
+      // Couldn't find better position — restore original
+      for (const cell of removableCells) {
+        const saved = savedCells.find(s => s.r === cell.r && s.c === cell.c);
+        if (saved) {
+          board[cell.r][cell.c].letter = saved.letter;
+          board[cell.r][cell.c].isWordCell = saved.isWordCell;
+        }
+      }
+    }
   }
 
   const totalTiles = countTilesOnBoard(words, board);
