@@ -817,6 +817,7 @@ const Game = () => {
         </div>
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
+        <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
