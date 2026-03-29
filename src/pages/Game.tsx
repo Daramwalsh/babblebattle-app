@@ -62,6 +62,8 @@ const Game = () => {
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const clearEmojiRain = useCallback(() => setEmojiRainEmoji(null), []);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [multiplierFlash, setMultiplierFlash] = useState<2 | 3 | null>(null);
+  const clearMultiplierFlash = useCallback(() => setMultiplierFlash(null), []);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
