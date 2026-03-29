@@ -9,6 +9,8 @@ const REACTION_EMOJIS = [
   { emoji: "❤️", label: "Heart" },
 ];
 
+const GAZUMPED_LETTERS = "GAZUMPED!".split("");
+
 interface GazumpedOverlayProps {
   visible: boolean;
   onReaction: (emoji: string) => void;
@@ -45,9 +47,31 @@ const GazumpedOverlay = ({ visible, onReaction, onDismiss }: GazumpedOverlayProp
               <p className="text-3xl sm:text-4xl font-black text-white drop-shadow-lg tracking-tight">
                 You've been
               </p>
-              <p className="text-4xl sm:text-5xl font-black text-red-500 drop-shadow-[0_0_20px_rgba(239,68,68,0.5)] tracking-tight mt-1">
-                GAZUMPED!
-              </p>
+              <div className="flex justify-center mt-1">
+                {GAZUMPED_LETTERS.map((letter, i) => (
+                  <motion.span
+                    key={i}
+                    className="text-4xl sm:text-5xl font-black tracking-tight"
+                    style={{
+                      color: "#ef4444",
+                      WebkitTextStroke: "1px rgba(252, 165, 165, 0.7)",
+                      textShadow:
+                        "0 0 20px rgba(239, 68, 68, 0.5), 0 0 40px rgba(239, 68, 68, 0.3), 0 0 8px rgba(252, 165, 165, 0.4)",
+                      display: "inline-block",
+                    }}
+                    animate={{
+                      scale: [1, 1.35, 1],
+                    }}
+                    transition={{
+                      delay: 0.4 + i * 0.07,
+                      duration: 0.35,
+                      ease: "easeInOut",
+                    }}
+                  >
+                    {letter}
+                  </motion.span>
+                ))}
+              </div>
             </motion.div>
 
             {/* Reaction bar */}
