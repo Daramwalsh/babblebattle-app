@@ -543,7 +543,7 @@ function tryPlaceWordOnBoard(
   maxAttempts: number
 ): PlaceResult {
   let attempts = 0;
-  const avoidPremium = word.length >= 6;
+  const avoidPremium = word.length >= 8;
 
   // Collect all valid candidate positions
   type Candidate = { row: number; col: number; direction: 'horizontal' | 'vertical'; penalty: number };
