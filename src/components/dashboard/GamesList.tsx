@@ -117,7 +117,8 @@ export const SwipeableGameCard = ({
   const opponentPending = opponent?.status === "pending";
   const isActive = game.status === "active";
 
-  const timeSince = getTimeSinceLastPlay(game.updated_at);
+  const lastActivityTime = lastGuess?.created_at || game.updated_at;
+  const timeSince = getTimeSinceLastPlay(lastActivityTime);
   const timeColor = getTimeColor(timeSince.hours);
 
   // 72h expiry: warn in last 24 hours (48-72h)
