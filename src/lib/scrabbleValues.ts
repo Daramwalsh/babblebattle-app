@@ -28,6 +28,32 @@ export const getLetterMultiplier = (row: number, col: number): number => {
   return 1;
 };
 
+const TRIPLE_WORD = new Set([
+  "0-0", "0-7", "0-14", "7-0", "7-14", "14-0", "14-7", "14-14"
+]);
+const DOUBLE_WORD = new Set([
+  "1-1", "2-2", "3-3", "4-4",
+  "1-13", "2-12", "3-11", "4-10",
+  "13-1", "12-2", "11-3", "10-4",
+  "13-13", "12-12", "11-11", "10-10",
+  "7-7", // center is 2W
+]);
+
+/** Returns the highest word multiplier any cell of the word sits on (3, 2, or 1). */
+export const getWordMultiplier = (
+  startRow: number, startCol: number, length: number, direction: string
+): 1 | 2 | 3 => {
+  const rowD = direction === 'vertical' ? 1 : 0;
+  const colD = direction === 'horizontal' ? 1 : 0;
+  let best: 1 | 2 | 3 = 1;
+  for (let i = 0; i < length; i++) {
+    const key = `${startRow + rowD * i}-${startCol + colD * i}`;
+    if (TRIPLE_WORD.has(key)) return 3; // can't beat 3
+    if (DOUBLE_WORD.has(key) && best < 2) best = 2;
+  }
+  return best;
+};
+
 export interface ScoreAnimData {
   row: number;
   col: number;
