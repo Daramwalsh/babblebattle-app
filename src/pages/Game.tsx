@@ -23,13 +23,14 @@ import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
 import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
+import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { isWordInDictionary } from '@/lib/dictionaryLoader';
 import { WordSearchGrid } from '@/components/game/WordSearchGrid';
 import { Keyboard } from '@/components/game/Keyboard';
-import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
+import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
@@ -61,6 +62,8 @@ const Game = () => {
   const [emojiRainEmoji, setEmojiRainEmoji] = useState<string | null>(null);
   const clearEmojiRain = useCallback(() => setEmojiRainEmoji(null), []);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [multiplierFlash, setMultiplierFlash] = useState<2 | 3 | null>(null);
+  const clearMultiplierFlash = useCallback(() => setMultiplierFlash(null), []);
 
   // Keep auth token warm so RPC calls never stall on an implicit refresh
   useEffect(() => {
@@ -404,6 +407,10 @@ const Game = () => {
 
         setLastPlayedWordId(currentActiveId);
         setWordScoreAnim({ wordId: currentActiveId, points: totalPoints, delay: 0.6 });
+
+        // Flash "DOUBLE POINTS" or "TRIPLE POINTS" if word sits on a word multiplier
+        const wMult = getWordMultiplier(activeWord.start_row, activeWord.start_col, wordLen, activeWord.direction);
+        if (wMult > 1) setMultiplierFlash(wMult as 2 | 3);
 
         if (result.chain_solved && result.chain_solved.length > 0) {
           const primaryWordLen = finalGuess.length;
@@ -810,6 +817,7 @@ const Game = () => {
         </div>
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
+        <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
