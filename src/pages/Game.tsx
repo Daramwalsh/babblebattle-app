@@ -29,7 +29,7 @@ import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { isWordInDictionary } from '@/lib/dictionaryLoader';
 import { WordSearchGrid } from '@/components/game/WordSearchGrid';
 import { Keyboard } from '@/components/game/Keyboard';
-import { getScrabbleLetterValue, getLetterMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
+import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
