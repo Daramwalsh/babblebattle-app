@@ -23,6 +23,7 @@ import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
 import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
+import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
