@@ -215,7 +215,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             </div>
 
             {/* Messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-2 min-h-[200px]">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-2 min-h-0">
               {messages.length === 0 && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-12">
                   No messages yet. Say hi! 👋
