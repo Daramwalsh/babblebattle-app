@@ -48,6 +48,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
@@ -103,6 +104,26 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       scrollToBottom();
       setTimeout(() => inputRef.current?.focus(), 100);
     }
+  }, [isOpen, scrollToBottom]);
+
+  // Adjust chat position when mobile keyboard opens
+  useEffect(() => {
+    if (!isOpen) {
+      setKeyboardOffset(0);
+      return;
+    }
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const handleResize = () => {
+      const offset = Math.max(0, window.innerHeight - vv.height);
+      setKeyboardOffset(offset);
+      scrollToBottom();
+    };
+
+    vv.addEventListener("resize", handleResize);
+    handleResize();
+    return () => vv.removeEventListener("resize", handleResize);
   }, [isOpen, scrollToBottom]);
 
   const handleSend = async () => {
