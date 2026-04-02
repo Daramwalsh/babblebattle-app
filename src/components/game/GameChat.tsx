@@ -98,7 +98,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     if (isOpen) {
       setUnreadCount(0);
       scrollToBottom();
-      setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen, scrollToBottom]);
 
