@@ -1,50 +1,23 @@
 
 
-# Balance Game Scoring via Smarter Board Generation
+# Fix: Chat Window Hidden Behind Mobile Keyboard
 
 ## Problem
 
-With current letter values and premium tiles unchanged, score imbalance comes from:
-- **23 two-letter words** that are trivially easy low-value fillers — one player can hoover these up
-- Long words landing on triple-word or triple-letter squares by chance, creating 40-60 point words that swing the game
-- No awareness of premium squares during word placement
+The chat panel uses `fixed inset-0` with `max-h-[70vh]` and `flex items-end`. On mobile, when the software keyboard opens (triggered by focusing the chat input), the viewport doesn't always resize (especially in PWA mode / iOS Safari). The chat window stays positioned relative to the full viewport, so the input and bottom portion get hidden behind the keyboard.
 
-## Proposed Changes (all in `src/lib/wordSearchGenerator.ts`)
+## Solution
 
-### 1. Rebalance word-length distribution targets
+Use the `visualViewport` API to dynamically adjust the chat panel's position when the keyboard opens. The `window.visualViewport` reports the actual visible area excluding the keyboard. Listen to its `resize` event and set the chat container's height/bottom offset accordingly.
 
-Reduce short filler words, increase medium-length words that are more equally challenging:
+## Changes
 
-| Length | Current | Proposed |
-|--------|---------|----------|
-| 8-10   | 2       | 2        |
-| 7      | 3       | 4        |
-| 6      | 4       | 6        |
-| 5      | 6       | 8        |
-| 4      | 10      | 12       |
-| 3      | 13      | 10       |
-| 2      | 23      | 12       |
+**`src/components/game/GameChat.tsx`**:
 
-This shifts the board toward medium-length words (4-6 letters) that take real effort to solve and carry moderate point values, while cutting the 2-letter words nearly in half. The total tile count stays at 98 — fewer short words are offset by more medium words.
+1. Add a `useEffect` that listens to `window.visualViewport.resize` when the chat is open
+2. Track a `keyboardOffset` state — the difference between `window.innerHeight` and `visualViewport.height`
+3. Apply `bottom: {keyboardOffset}px` and reduce `max-height` by the offset on the chat window container
+4. On cleanup (chat closes), remove the listener and reset
 
-### 2. Premium-square-aware placement for long words
-
-Add a placement preference system: when placing words of **6+ letters**, score each candidate position and **penalize** placements where the word lands on triple-word or triple-letter squares. The generator will try non-premium positions first and only fall back to premium positions if no alternative exists.
-
-This prevents lucky high-value word + premium square combos that create insurmountable leads.
-
-### 3. Score-balanced placement ordering
-
-After all words are placed, calculate total potential points on the board. If any single word exceeds **25% of the total board points**, attempt to re-place that word in a position with fewer premium bonuses. This acts as a safety net against outlier words.
-
-## Technical Details
-
-All changes are in **`src/lib/wordSearchGenerator.ts`** only:
-
-- Update `targetCounts` array (line ~685) with new distribution
-- Add a `scorePenalty` function that evaluates premium square overlap for a candidate placement
-- Modify `tryPlaceWordOnBoard` to sort candidate positions by score penalty (prefer lower-scoring positions for 6+ letter words)
-- Add a post-placement rebalance pass that checks for outlier words
-
-No database changes needed — scoring rules and premium tile values stay exactly as they are. Only **new games** are affected.
+This approach works across iOS Safari, Chrome Android, and PWA modes where `resize` events on `window` are unreliable.
 
