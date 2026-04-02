@@ -98,7 +98,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     if (isOpen) {
       setUnreadCount(0);
       scrollToBottom();
-      setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [isOpen, scrollToBottom]);
 
@@ -177,7 +176,14 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   return (
     <>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          const opening = !isOpen;
+          setIsOpen(opening);
+          if (opening) {
+            // Focus inside the user-gesture callstack so iOS opens the keyboard
+            setTimeout(() => inputRef.current?.focus(), 50);
+          }
+        }}
         className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
         aria-label="Toggle chat"
       >
