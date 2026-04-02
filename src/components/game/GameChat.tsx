@@ -277,7 +277,14 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
             <div className="sticky bottom-0 shrink-0 border-t border-border bg-card px-3 py-2 flex items-center gap-2">
               <input
-                ref={inputRef}
+                ref={(el) => {
+                  inputRef.current = el;
+                  if (el && shouldFocusRef.current) {
+                    shouldFocusRef.current = false;
+                    // Transfer focus from proxy to real input – keyboard stays open
+                    requestAnimationFrame(() => el.focus());
+                  }
+                }}
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value.slice(0, 500))}
