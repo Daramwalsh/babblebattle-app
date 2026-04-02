@@ -1,23 +1,28 @@
 
 
-# Fix: Chat Window Hidden Behind Mobile Keyboard
+# Fix: Emoji Reactions Leaking Across Games
 
 ## Problem
 
-The chat panel uses `fixed inset-0` with `max-h-[70vh]` and `flex items-end`. On mobile, when the software keyboard opens (triggered by focusing the chat input), the viewport doesn't always resize (especially in PWA mode / iOS Safari). The chat window stays positioned relative to the full viewport, so the input and bottom portion get hidden behind the keyboard.
+When a user sends a gazumped reaction emoji, the recipient sees it even if they're in a different game. The Supabase Realtime `postgres_changes` filter (`game_id=eq.${gameId}`) on the `emoji_reactions` table is not reliably filtering server-side — INSERT events can leak through to all subscribers.
 
 ## Solution
 
-Use the `visualViewport` API to dynamically adjust the chat panel's position when the keyboard opens. The `window.visualViewport` reports the actual visible area excluding the keyboard. Listen to its `resize` event and set the chat container's height/bottom offset accordingly.
+Add a defensive `game_id` check inside the `postgres_changes` INSERT handler for `emoji_reactions`, so even if Supabase delivers events from other games, they are ignored.
 
 ## Changes
 
-**`src/components/game/GameChat.tsx`**:
+**`src/hooks/useGameRealtime.ts`** (~line 383-397):
 
-1. Add a `useEffect` that listens to `window.visualViewport.resize` when the chat is open
-2. Track a `keyboardOffset` state — the difference between `window.innerHeight` and `visualViewport.height`
-3. Apply `bottom: {keyboardOffset}px` and reduce `max-height` by the offset on the chat window container
-4. On cleanup (chat closes), remove the listener and reset
+In the `postgres_changes` handler for `emoji_reactions` INSERT, add a guard that checks `reaction.game_id === gameId` before triggering the emoji rain. Currently it only checks `sender_id !== myId`.
 
-This approach works across iOS Safari, Chrome Android, and PWA modes where `resize` events on `window` are unreliable.
+```text
+Before:
+  if (reaction.sender_id !== guessState.userIdRef.current) {
+
+After:
+  if (reaction.game_id === gameId && reaction.sender_id !== guessState.userIdRef.current) {
+```
+
+This is a one-line fix — the `game_id` field is already present in the `payload.new` object.
 
