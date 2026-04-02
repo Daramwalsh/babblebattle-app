@@ -106,24 +106,45 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }
   }, [isOpen, scrollToBottom]);
 
-  // Adjust chat position when mobile keyboard opens
+  // Lock body scroll & adjust for keyboard when chat is open
   useEffect(() => {
     if (!isOpen) {
       setKeyboardOffset(0);
       return;
     }
-    const vv = window.visualViewport;
-    if (!vv) return;
 
+    // Prevent background scrolling
+    const originalOverflow = document.body.style.overflow;
+    const originalPosition = document.body.style.position;
+    const originalTop = document.body.style.top;
+    const originalWidth = document.body.style.width;
+    const scrollY = window.scrollY;
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = "100%";
+
+    const vv = window.visualViewport;
     const handleResize = () => {
+      if (!vv) return;
       const offset = Math.max(0, window.innerHeight - vv.height);
       setKeyboardOffset(offset);
       scrollToBottom();
     };
 
-    vv.addEventListener("resize", handleResize);
-    handleResize();
-    return () => vv.removeEventListener("resize", handleResize);
+    if (vv) {
+      vv.addEventListener("resize", handleResize);
+      handleResize();
+    }
+
+    return () => {
+      if (vv) vv.removeEventListener("resize", handleResize);
+      document.body.style.overflow = originalOverflow;
+      document.body.style.position = originalPosition;
+      document.body.style.top = originalTop;
+      document.body.style.width = originalWidth;
+      window.scrollTo(0, scrollY);
+    };
   }, [isOpen, scrollToBottom]);
 
   const handleSend = async () => {
@@ -175,12 +196,13 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
       {/* Chat panel - portaled to body to escape stacking context */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" style={{ bottom: keyboardOffset }}>
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/60" style={{ bottom: -keyboardOffset }} onClick={() => setIsOpen(false)} />
-
-          {/* Chat window */}
-          <div className="relative w-full max-w-md mx-2 mb-2 sm:mb-0 bg-card border border-border rounded-2xl shadow-2xl flex flex-col animate-scale-in overflow-hidden" style={{ maxHeight: `calc(70vh - ${keyboardOffset}px)` }}>
+        <div
+          className="fixed inset-0 z-50 flex flex-col"
+          style={{ bottom: keyboardOffset }}
+          onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }}
+        >
+          {/* Chat window - full height */}
+          <div className="relative flex-1 w-full bg-card flex flex-col overflow-hidden">
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
