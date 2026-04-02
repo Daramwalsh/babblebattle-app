@@ -382,9 +382,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         // ─── Emoji reaction via dedicated table (reliable fallback for offline delivery) ───
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'emoji_reactions', filter: `game_id=eq.${gameId}` },
           (payload) => {
-            const reaction = payload.new as { id: string; sender_id: string; emoji: string };
-            console.log('[RT] postgres_changes emoji_reactions INSERT', { id: reaction.id, senderId: reaction.sender_id, emoji: reaction.emoji });
-            if (reaction.sender_id !== guessState.userIdRef.current) {
+            const reaction = payload.new as { id: string; sender_id: string; emoji: string; game_id: string };
+            console.log('[RT] postgres_changes emoji_reactions INSERT', { id: reaction.id, senderId: reaction.sender_id, emoji: reaction.emoji, gameId: reaction.game_id });
+            if (reaction.game_id === gameId && reaction.sender_id !== guessState.userIdRef.current) {
               if (!seenEmojiIds.current.has(reaction.id)) {
                 seenEmojiIds.current.add(reaction.id);
                 console.log('[RT] Triggering emoji rain from DB INSERT:', reaction.emoji);
