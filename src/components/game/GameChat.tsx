@@ -110,21 +110,21 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       return;
     }
 
-    const originalOverflow = document.body.style.overflow;
-    const originalPosition = document.body.style.position;
-    const originalTop = document.body.style.top;
-    const originalWidth = document.body.style.width;
-    const scrollY = window.scrollY;
-
+    const html = document.documentElement;
+    const origBodyOverflow = document.body.style.overflow;
+    const origHtmlOverflow = html.style.overflow;
     document.body.style.overflow = "hidden";
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = "100%";
+    html.style.overflow = "hidden";
 
     const handleViewportChange = () => {
       const vv = window.visualViewport;
-      setViewportHeight(vv?.height ?? window.innerHeight);
-      setViewportTop(vv?.offsetTop ?? 0);
+      if (vv) {
+        setViewportHeight(vv.height);
+        setViewportTop(vv.offsetTop);
+      } else {
+        setViewportHeight(window.innerHeight);
+        setViewportTop(0);
+      }
       scrollToBottom();
     };
 
@@ -138,11 +138,8 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       vv?.removeEventListener("resize", handleViewportChange);
       vv?.removeEventListener("scroll", handleViewportChange);
       window.removeEventListener("resize", handleViewportChange);
-      document.body.style.overflow = originalOverflow;
-      document.body.style.position = originalPosition;
-      document.body.style.top = originalTop;
-      document.body.style.width = originalWidth;
-      window.scrollTo(0, scrollY);
+      document.body.style.overflow = origBodyOverflow;
+      html.style.overflow = origHtmlOverflow;
     };
   }, [isOpen, scrollToBottom]);
 
