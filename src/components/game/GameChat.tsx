@@ -106,24 +106,45 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }
   }, [isOpen, scrollToBottom]);
 
-  // Adjust chat position when mobile keyboard opens
+  // Lock body scroll & adjust for keyboard when chat is open
   useEffect(() => {
     if (!isOpen) {
       setKeyboardOffset(0);
       return;
     }
-    const vv = window.visualViewport;
-    if (!vv) return;
 
+    // Prevent background scrolling
+    const originalOverflow = document.body.style.overflow;
+    const originalPosition = document.body.style.position;
+    const originalTop = document.body.style.top;
+    const originalWidth = document.body.style.width;
+    const scrollY = window.scrollY;
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = "100%";
+
+    const vv = window.visualViewport;
     const handleResize = () => {
+      if (!vv) return;
       const offset = Math.max(0, window.innerHeight - vv.height);
       setKeyboardOffset(offset);
       scrollToBottom();
     };
 
-    vv.addEventListener("resize", handleResize);
-    handleResize();
-    return () => vv.removeEventListener("resize", handleResize);
+    if (vv) {
+      vv.addEventListener("resize", handleResize);
+      handleResize();
+    }
+
+    return () => {
+      if (vv) vv.removeEventListener("resize", handleResize);
+      document.body.style.overflow = originalOverflow;
+      document.body.style.position = originalPosition;
+      document.body.style.top = originalTop;
+      document.body.style.width = originalWidth;
+      window.scrollTo(0, scrollY);
+    };
   }, [isOpen, scrollToBottom]);
 
   const handleSend = async () => {
