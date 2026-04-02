@@ -177,14 +177,24 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
   return (
     <>
+      {/* Hidden proxy input to capture iOS keyboard on tap */}
+      <input
+        ref={proxyInputRef}
+        type="text"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="fixed opacity-0 pointer-events-none"
+        style={{ fontSize: "16px", top: "-9999px", left: "-9999px" }}
+      />
       <button
         onClick={() => {
           const opening = !isOpen;
-          setIsOpen(opening);
           if (opening) {
-            // Focus inside the user-gesture callstack so iOS opens the keyboard
-            setTimeout(() => inputRef.current?.focus(), 50);
+            // Focus proxy input synchronously in the tap gesture so iOS opens keyboard
+            proxyInputRef.current?.focus();
+            shouldFocusRef.current = true;
           }
+          setIsOpen(opening);
         }}
         className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
         aria-label="Toggle chat"
