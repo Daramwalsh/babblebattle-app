@@ -17,28 +17,24 @@ interface GameChatProps {
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 
-// Decode base64-encoded message from DB
 function decodeMessage(encoded: string): string {
   try {
     return decodeURIComponent(escape(atob(encoded)));
   } catch {
-    // Fallback for messages stored before encoding was enabled
     return encoded;
   }
 }
 
-// Sanitize message for safe display (strip any residual HTML)
 function sanitizeForDisplay(text: string): string {
   const div = document.createElement("div");
-  div.textContent = text; // textContent escapes HTML
+  div.textContent = text;
   return div.textContent || "";
 }
 
-// Sanitize input before sending
 function sanitizeInput(text: string): string {
   return text
-    .replace(/<[^>]*>/g, "") // strip HTML tags
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "") // strip control chars
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
     .trim();
 }
 
@@ -48,7 +44,8 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(typeof window !== "undefined" ? window.innerHeight : 0);
+  const [viewportTop, setViewportTop] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
@@ -59,7 +56,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }, 50);
   }, []);
 
-  // Load messages
   useEffect(() => {
     const loadMessages = async () => {
       const { data } = await supabase
@@ -72,7 +68,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     loadMessages();
   }, [gameId]);
 
-  // Real-time subscription
   useEffect(() => {
     const channel = supabase
       .channel(`game-chat-${gameId}`)
@@ -93,10 +88,11 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [gameId, userId, scrollToBottom]);
 
-  // Track open state for unread counting
   useEffect(() => {
     wasOpenRef.current = isOpen;
     if (isOpen) {
@@ -106,39 +102,41 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }
   }, [isOpen, scrollToBottom]);
 
-  // Lock body scroll & adjust for keyboard when chat is open
   useEffect(() => {
     if (!isOpen) {
-      setKeyboardOffset(0);
+      setViewportHeight(typeof window !== "undefined" ? window.innerHeight : 0);
+      setViewportTop(0);
       return;
     }
 
-    // Prevent background scrolling
     const originalOverflow = document.body.style.overflow;
     const originalPosition = document.body.style.position;
     const originalTop = document.body.style.top;
     const originalWidth = document.body.style.width;
     const scrollY = window.scrollY;
+
     document.body.style.overflow = "hidden";
     document.body.style.position = "fixed";
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = "100%";
 
-    const vv = window.visualViewport;
-    const handleResize = () => {
-      if (!vv) return;
-      const offset = Math.max(0, window.innerHeight - vv.height);
-      setKeyboardOffset(offset);
+    const handleViewportChange = () => {
+      const vv = window.visualViewport;
+      setViewportHeight(vv?.height ?? window.innerHeight);
+      setViewportTop(vv?.offsetTop ?? 0);
       scrollToBottom();
     };
 
-    if (vv) {
-      vv.addEventListener("resize", handleResize);
-      handleResize();
-    }
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", handleViewportChange);
+    vv?.addEventListener("scroll", handleViewportChange);
+    window.addEventListener("resize", handleViewportChange);
+    handleViewportChange();
 
     return () => {
-      if (vv) vv.removeEventListener("resize", handleResize);
+      vv?.removeEventListener("resize", handleViewportChange);
+      vv?.removeEventListener("scroll", handleViewportChange);
+      window.removeEventListener("resize", handleViewportChange);
       document.body.style.overflow = originalOverflow;
       document.body.style.position = originalPosition;
       document.body.style.top = originalTop;
@@ -150,22 +148,20 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const handleSend = async () => {
     const sanitized = sanitizeInput(newMessage);
     if (!sanitized || sending) return;
-    if (sanitized.length > 500) return; // enforce max length client-side
-    
+    if (sanitized.length > 500) return;
+
     setSending(true);
     setNewMessage("");
     try {
-      // Server-side trigger handles base64 encoding and further sanitization
-      await supabase.from("game_messages").insert({ 
-        game_id: gameId, 
-        user_id: userId, 
-        message: sanitized 
+      await supabase.from("game_messages").insert({
+        game_id: gameId,
+        user_id: userId,
+        message: sanitized,
       });
     } catch (error) {
       console.error("Error sending message:", error);
     } finally {
       setSending(false);
-      // Re-focus input to keep mobile keyboard open after sending
       inputRef.current?.focus();
     }
   };
@@ -180,7 +176,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
   return (
     <>
-      {/* Chat toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
@@ -194,17 +189,19 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
         )}
       </button>
 
-      {/* Chat panel - portaled to body to escape stacking context */}
       {isOpen && createPortal(
         <div
-          className="fixed inset-0 z-50 flex flex-col"
-          style={{ bottom: keyboardOffset }}
-          onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }}
+          className="fixed inset-x-0 z-50 overflow-hidden"
+          style={{
+            top: `${viewportTop}px`,
+            height: `${viewportHeight}px`,
+          }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsOpen(false);
+          }}
         >
-          {/* Chat window - full height */}
-          <div className="relative flex-1 w-full bg-card flex flex-col overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-card">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <MessagesSquare className="h-4 w-4 text-primary" />
                 Game Chat
@@ -214,8 +211,10 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               </button>
             </div>
 
-            {/* Messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-2 min-h-0">
+            <div
+              ref={scrollRef}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-3 space-y-2 [touch-action:pan-y]"
+            >
               {messages.length === 0 && (
                 <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-12">
                   No messages yet. Say hi! 👋
@@ -226,8 +225,6 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 const profile = profiles[msg.user_id];
                 const showAvatar = !isMe && (i === 0 || messages[i - 1]?.user_id !== msg.user_id);
                 const isLastInGroup = i === messages.length - 1 || messages[i + 1]?.user_id !== msg.user_id;
-
-                // Decode and sanitize message for display
                 const displayText = sanitizeForDisplay(decodeMessage(msg.message));
 
                 return (
@@ -260,8 +257,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               })}
             </div>
 
-            {/* Input */}
-            <div className="border-t border-border px-3 py-2 flex items-center gap-2">
+            <div className="sticky bottom-0 shrink-0 border-t border-border bg-card px-3 py-2 flex items-center gap-2">
               <input
                 ref={inputRef}
                 type="text"
