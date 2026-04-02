@@ -48,7 +48,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [viewportTop, setViewportTop] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const proxyInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
+  const shouldFocusRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
