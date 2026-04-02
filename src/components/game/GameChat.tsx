@@ -48,7 +48,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [viewportTop, setViewportTop] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const proxyInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
+  const shouldFocusRef = useRef(false);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
@@ -175,14 +177,24 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
   return (
     <>
+      {/* Hidden proxy input to capture iOS keyboard on tap */}
+      <input
+        ref={proxyInputRef}
+        type="text"
+        aria-hidden="true"
+        tabIndex={-1}
+        className="fixed opacity-0 pointer-events-none"
+        style={{ fontSize: "16px", top: "-9999px", left: "-9999px" }}
+      />
       <button
         onClick={() => {
           const opening = !isOpen;
-          setIsOpen(opening);
           if (opening) {
-            // Focus inside the user-gesture callstack so iOS opens the keyboard
-            setTimeout(() => inputRef.current?.focus(), 50);
+            // Focus proxy input synchronously in the tap gesture so iOS opens keyboard
+            proxyInputRef.current?.focus();
+            shouldFocusRef.current = true;
           }
+          setIsOpen(opening);
         }}
         className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
         aria-label="Toggle chat"
@@ -265,7 +277,14 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
             <div className="sticky bottom-0 shrink-0 border-t border-border bg-card px-3 py-2 flex items-center gap-2">
               <input
-                ref={inputRef}
+                ref={(el) => {
+                  inputRef.current = el;
+                  if (el && shouldFocusRef.current) {
+                    shouldFocusRef.current = false;
+                    // Transfer focus from proxy to real input – keyboard stays open
+                    requestAnimationFrame(() => el.focus());
+                  }
+                }}
                 type="text"
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value.slice(0, 500))}
