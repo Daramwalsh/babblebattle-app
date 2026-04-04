@@ -210,6 +210,79 @@ export function deriveGuessState(
     }
   }
 
+  // ─── Stale 'present' cleanup pass ───
+  // After crossover propagation, confirmed positions may account for letters
+  // that were previously marked 'present' at other positions. Downgrade those
+  // stale 'present' entries to 'absent'.
+  for (const [wordId, fbMap] of prevFbMap.entries()) {
+    const confirmed = confirmedMap.get(wordId);
+    if (!confirmed || confirmed.size === 0) continue;
+
+    // Count confirmed letters for this word
+    const confirmedLetterCounts = new Map<string, number>();
+    for (const [, letter] of confirmed) {
+      const upper = letter.toUpperCase();
+      confirmedLetterCounts.set(upper, (confirmedLetterCounts.get(upper) || 0) + 1);
+    }
+
+    // Count letters already 'correct' in feedback (these are already accounted for)
+    const correctInFeedback = new Map<string, number>();
+    const guess = prevGuessMap.get(wordId);
+    if (!guess) continue;
+    const guessUpper = guess.toUpperCase();
+    for (const [idx, fb] of fbMap) {
+      if (fb === 'correct') {
+        const letter = guessUpper[idx];
+        if (letter) correctInFeedback.set(letter, (correctInFeedback.get(letter) || 0) + 1);
+      }
+    }
+
+    // For each 'present' entry, check if the letter is now fully accounted for
+    let downgraded = false;
+    const downgradedLetterCounts = new Map<string, number>();
+    for (const [idx, fb] of fbMap) {
+      if (fb !== 'present') continue;
+      const letter = guessUpper[idx];
+      if (!letter) continue;
+      const confirmedCount = confirmedLetterCounts.get(letter) || 0;
+      if (confirmedCount === 0) continue;
+      const alreadyCorrect = correctInFeedback.get(letter) || 0;
+      const alreadyDowngraded = downgradedLetterCounts.get(letter) || 0;
+      const unaccountedSupply = confirmedCount - alreadyCorrect;
+      if (unaccountedSupply > alreadyDowngraded) {
+        fbMap.set(idx, 'absent');
+        downgradedLetterCounts.set(letter, alreadyDowngraded + 1);
+        downgraded = true;
+      }
+    }
+
+    // Update keyboard state if we downgraded any letters
+    if (downgraded) {
+      const usedKeys = keyboardMap.get(wordId);
+      if (usedKeys) {
+        for (const [letter] of downgradedLetterCounts) {
+          // Check if any 'present' feedback remains for this letter
+          let hasPresent = false;
+          for (const [idx2, fb2] of fbMap) {
+            if (fb2 === 'present' && guessUpper[idx2] === letter) {
+              hasPresent = true;
+              break;
+            }
+          }
+          // If no 'present' remains and it's not 'correct', downgrade keyboard
+          if (!hasPresent && usedKeys.get(letter) === 'present') {
+            // Check if confirmed has this letter (should show correct via confirmed)
+            if (confirmedLetterCounts.has(letter)) {
+              usedKeys.set(letter, 'correct');
+            } else {
+              usedKeys.set(letter, 'absent');
+            }
+          }
+        }
+      }
+    }
+  }
+
   return {
     allGuessHistory: historyMap,
     previousGuesses: prevGuessMap,
