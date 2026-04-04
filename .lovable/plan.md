@@ -1,28 +1,39 @@
 
 
-# Fix: Emoji Reactions Leaking Across Games
+# Fix: Stale 'Present' (Orange) Feedback After Crossing Word Solved
 
 ## Problem
 
-When a user sends a gazumped reaction emoji, the recipient sees it even if they're in a different game. The Supabase Realtime `postgres_changes` filter (`game_id=eq.${gameId}`) on the `emoji_reactions` table is not reliably filtering server-side — INSERT events can leak through to all subscribers.
+When a crossing word gets solved (e.g., "UP"), a letter like P becomes confirmed at its correct position in the active word. However, the previous guess feedback still shows P as 'present' (orange) at other positions — it should be downgraded to 'absent' (grey) because P's only occurrence is now accounted for.
+
+This is a Wordle letter-counting issue: the server feedback was correct at guess time, but once a crossing word is solved and confirms where P sits, any 'present' P at other positions becomes stale.
 
 ## Solution
 
-Add a defensive `game_id` check inside the `postgres_changes` INSERT handler for `emoji_reactions`, so even if Supabase delivers events from other games, they are ignored.
+Add a post-processing pass at the end of `deriveGuessState` that retroactively adjusts stale 'present' feedback based on confirmed correct positions (from direct guesses AND solved crossing words).
 
-## Changes
+## What changes
 
-**`src/hooks/useGameRealtime.ts`** (~line 383-397):
+**`src/lib/gameLogic.ts`** — `deriveGuessState()`:
 
-In the `postgres_changes` handler for `emoji_reactions` INSERT, add a guard that checks `reaction.game_id === gameId` before triggering the emoji rain. Currently it only checks `sender_id !== myId`.
+After all crossover propagation and feedback application (after line ~211, before the return), add a "stale present cleanup" pass:
 
-```text
-Before:
-  if (reaction.sender_id !== guessState.userIdRef.current) {
+1. For each unsolved word with `previousFeedback`, collect all confirmed correct positions for that word from `confirmedCorrect` **plus** positions occupied by solved crossing words
+2. For each position with 'present' feedback, get the letter and count:
+   - How many times that letter appears in confirmed positions (the "supply")
+   - How many times that letter appears in the guess with 'correct' feedback (already green in this guess — these are accounted for)
+   - The remaining unaccounted supply = confirmed count - correct-in-guess count
+3. If unaccounted supply > 0, downgrade up to that many 'present' entries for that letter to 'absent' (the confirmed positions satisfy the letter's presence)
 
-After:
-  if (reaction.game_id === gameId && reaction.sender_id !== guessState.userIdRef.current) {
-```
+This covers the common case: P is confirmed at position 0 via solved crossing word → P at position 3 with 'present' feedback becomes 'absent'.
 
-This is a one-line fix — the `game_id` field is already present in the `payload.new` object.
+Also update the `perWordUsedKeys` (keyboard state) for the same letter: if all 'present' entries for a letter have been downgraded, and 'correct' is already set via confirmed, the keyboard naturally shows green. But if 'present' was the only entry in the keyboard map, downgrade it to 'absent' there too.
+
+## Technical Details
+
+| Change | Location |
+|---|---|
+| Add stale-present cleanup pass | `src/lib/gameLogic.ts` — end of `deriveGuessState()` |
+
+Single file, ~30 lines of new code. No database or UI changes needed — the grid and keyboard already consume `previousFeedback` and `perWordUsedKeys` correctly; they just need accurate data.
 
