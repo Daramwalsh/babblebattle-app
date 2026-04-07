@@ -148,7 +148,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
 
       // Hydrate guess state from saved guesses
       const { data: savedGuesses } = await supabase
-        .from('game_guesses').select('word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at')
+        .from('game_guesses').select('word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at, is_chain_solved')
         .eq('game_id', gameId).order('created_at', { ascending: false });
 
       if (savedGuesses && savedGuesses.length > 0) {

@@ -168,7 +168,7 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
         supabase.from('games').select('current_turn_user_id, status, updated_at').eq('id', gameId).single(),
         supabase.from('game_words_safe').select('*').eq('game_id', gameId),
         (supabase.from('game_participants').select('user_id, score, status, profiles(display_name, avatar_url)') as any).eq('game_id', gameId),
-        supabase.from('game_guesses').select('word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at')
+        supabase.from('game_guesses').select('word_id, guess, feedback, is_correct, user_id, crossover_feedback, created_at, is_chain_solved')
           .eq('game_id', gameId).order('created_at', { ascending: false }),
       ]);
 
