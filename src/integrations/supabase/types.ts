@@ -147,6 +147,7 @@ export type Database = {
           game_id: string
           guess: string
           id: string
+          is_chain_solved: boolean
           is_correct: boolean
           user_id: string
           word_id: string
@@ -158,6 +159,7 @@ export type Database = {
           game_id: string
           guess: string
           id?: string
+          is_chain_solved?: boolean
           is_correct: boolean
           user_id: string
           word_id: string
@@ -169,6 +171,7 @@ export type Database = {
           game_id?: string
           guess?: string
           id?: string
+          is_chain_solved?: boolean
           is_correct?: boolean
           user_id?: string
           word_id?: string
