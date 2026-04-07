@@ -1,48 +1,42 @@
 
+Fix the played-word animation selection so it uses the latest primary selected-word guess, not a chain-solved row.
 
-# Fix: Banner Shows Chain-Solved Word Instead of Primary Guess
+What’s happening
+- The real-time submit path in `src/pages/Game.tsx` already animates the correct primary word using `currentActiveId`.
+- The wrong word appears when game state is rebuilt from saved guesses: `deriveGuessState()` currently picks the first non-chain-solved guess anywhere in the list for `lastGuessOverall`.
+- That means if the newest DB row is chain-solved (`GO`) and the next non-chain row is older or mismatched, the restored banner/highlight can still point at the wrong word batch.
 
-## Problem
+Implementation plan
+1. Tighten latest-guess selection in `src/lib/gameLogic.ts`
+- Change `lastGuessOverall` logic to first identify the newest guess timestamp (the latest batch).
+- Within only that latest batch, prefer the first row where `is_chain_solved = false`.
+- Fallback to the first row in that same latest batch if needed.
+- Apply the same “latest batch first” rule to `lastOpponentGuess` so opponent restore state is also consistent.
 
-When GROWL is played and it chain-solves GO, the banner on reload says "GO" instead of "GROWL". Both records share the same `created_at` timestamp and `is_correct = true`, and the wrong one ends up first.
+2. Keep banner/highlight restoration tied to that primary row
+- Continue using `buildBannerGuess()` in `src/hooks/useGameLoader.ts` and `src/hooks/useGameGuessState.ts`.
+- No broad refactor needed there; once `deriveGuessState()` returns the correct primary row, both the “You played …” text and `lastPlayedWordId` restore correctly.
 
-## Solution
+3. Verify chain animation behavior stays intact
+- Do not change the live celebration sequence in `src/pages/Game.tsx`, since it already:
+  - animates the selected word first via `currentActiveId`
+  - then animates each `chain_solved` word after delays
+- This avoids breaking the intended sequential chain-solve celebrations.
 
-Add an `is_chain_solved` flag to `game_guesses` so the primary (player-selected) guess is always distinguishable from auto-solved crossing words. Then use this flag to select the correct banner guess on reload.
+Technical details
+- Files:
+  - `src/lib/gameLogic.ts`
+  - likely no functional edits needed in `src/hooks/useGameLoader.ts`
+  - likely no functional edits needed in `src/hooks/useGameGuessState.ts`
+- Logic shape:
+```text
+latestTimestamp = savedGuesses[0]?.created_at
+latestBatch = savedGuesses.filter(g => g.created_at === latestTimestamp)
 
-## Changes
+lastGuessOverall = latestBatch.find(g => !g.is_chain_solved) ?? latestBatch[0] ?? null
+```
+- This keeps the selected word as the restored played word while still allowing chain-solved rows to exist for bonus scoring and sequential animations.
 
-### 1. Database migration
-
-- Add `is_chain_solved boolean not null default false` column to `game_guesses`
-- Update `submit_game_guess` RPC: set `is_chain_solved = true` on the chain-solved INSERT statements (the ones inside the chain-completion loop). The primary guess INSERT stays `false` (default).
-
-### 2. `src/lib/gameLogic.ts` — `deriveGuessState()`
-
-- Update the `lastGuessOverall` selection (line ~57): instead of blindly taking `savedGuesses[0]`, filter to exclude chain-solved records. Pick the first non-chain-solved guess as `lastGuessOverall`.
-- Fallback: if all guesses are chain-solved (shouldn't happen), fall back to `savedGuesses[0]`.
-
-### 3. `src/types/game.ts` — `GuessRecord`
-
-- Add `is_chain_solved?: boolean` to the `GuessRecord` interface.
-
-### 4. `src/integrations/supabase/types.ts`
-
-- Will be auto-updated if regenerated; otherwise manually add the column to the game_guesses type.
-
-### 5. Query updates
-
-- Ensure the game_guesses fetch queries (in `useGameLoader.ts` and `useGameGuessState.ts`) include `is_chain_solved` in their SELECT.
-
-## Technical Details
-
-| Change | Location |
-|---|---|
-| Add `is_chain_solved` column | New migration |
-| Update RPC chain-solved INSERT | Same migration |
-| Add field to GuessRecord | `src/types/game.ts` |
-| Filter banner selection | `src/lib/gameLogic.ts` ~line 57 |
-| Include field in queries | `src/hooks/useGameLoader.ts`, `src/hooks/useGameGuessState.ts` |
-
-Existing games will have `is_chain_solved = false` for all rows (the default), which is fine — the banner picks the first non-chain-solved guess, and for old games all are non-chain-solved so `savedGuesses[0]` is used as before.
-
+Expected result
+- If you played `GROWL` and it chain-solves `GO`, the restored “played” word and highlighted animation target will stay on `GROWL`.
+- Chain-solved words can still animate afterward during the live solve flow, but they won’t replace the primary played word on restore/reload.
