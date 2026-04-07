@@ -1,39 +1,48 @@
 
 
-# Fix: Stale 'Present' (Orange) Feedback After Crossing Word Solved
+# Fix: Banner Shows Chain-Solved Word Instead of Primary Guess
 
 ## Problem
 
-When a crossing word gets solved (e.g., "UP"), a letter like P becomes confirmed at its correct position in the active word. However, the previous guess feedback still shows P as 'present' (orange) at other positions — it should be downgraded to 'absent' (grey) because P's only occurrence is now accounted for.
-
-This is a Wordle letter-counting issue: the server feedback was correct at guess time, but once a crossing word is solved and confirms where P sits, any 'present' P at other positions becomes stale.
+When GROWL is played and it chain-solves GO, the banner on reload says "GO" instead of "GROWL". Both records share the same `created_at` timestamp and `is_correct = true`, and the wrong one ends up first.
 
 ## Solution
 
-Add a post-processing pass at the end of `deriveGuessState` that retroactively adjusts stale 'present' feedback based on confirmed correct positions (from direct guesses AND solved crossing words).
+Add an `is_chain_solved` flag to `game_guesses` so the primary (player-selected) guess is always distinguishable from auto-solved crossing words. Then use this flag to select the correct banner guess on reload.
 
-## What changes
+## Changes
 
-**`src/lib/gameLogic.ts`** — `deriveGuessState()`:
+### 1. Database migration
 
-After all crossover propagation and feedback application (after line ~211, before the return), add a "stale present cleanup" pass:
+- Add `is_chain_solved boolean not null default false` column to `game_guesses`
+- Update `submit_game_guess` RPC: set `is_chain_solved = true` on the chain-solved INSERT statements (the ones inside the chain-completion loop). The primary guess INSERT stays `false` (default).
 
-1. For each unsolved word with `previousFeedback`, collect all confirmed correct positions for that word from `confirmedCorrect` **plus** positions occupied by solved crossing words
-2. For each position with 'present' feedback, get the letter and count:
-   - How many times that letter appears in confirmed positions (the "supply")
-   - How many times that letter appears in the guess with 'correct' feedback (already green in this guess — these are accounted for)
-   - The remaining unaccounted supply = confirmed count - correct-in-guess count
-3. If unaccounted supply > 0, downgrade up to that many 'present' entries for that letter to 'absent' (the confirmed positions satisfy the letter's presence)
+### 2. `src/lib/gameLogic.ts` — `deriveGuessState()`
 
-This covers the common case: P is confirmed at position 0 via solved crossing word → P at position 3 with 'present' feedback becomes 'absent'.
+- Update the `lastGuessOverall` selection (line ~57): instead of blindly taking `savedGuesses[0]`, filter to exclude chain-solved records. Pick the first non-chain-solved guess as `lastGuessOverall`.
+- Fallback: if all guesses are chain-solved (shouldn't happen), fall back to `savedGuesses[0]`.
 
-Also update the `perWordUsedKeys` (keyboard state) for the same letter: if all 'present' entries for a letter have been downgraded, and 'correct' is already set via confirmed, the keyboard naturally shows green. But if 'present' was the only entry in the keyboard map, downgrade it to 'absent' there too.
+### 3. `src/types/game.ts` — `GuessRecord`
+
+- Add `is_chain_solved?: boolean` to the `GuessRecord` interface.
+
+### 4. `src/integrations/supabase/types.ts`
+
+- Will be auto-updated if regenerated; otherwise manually add the column to the game_guesses type.
+
+### 5. Query updates
+
+- Ensure the game_guesses fetch queries (in `useGameLoader.ts` and `useGameGuessState.ts`) include `is_chain_solved` in their SELECT.
 
 ## Technical Details
 
 | Change | Location |
 |---|---|
-| Add stale-present cleanup pass | `src/lib/gameLogic.ts` — end of `deriveGuessState()` |
+| Add `is_chain_solved` column | New migration |
+| Update RPC chain-solved INSERT | Same migration |
+| Add field to GuessRecord | `src/types/game.ts` |
+| Filter banner selection | `src/lib/gameLogic.ts` ~line 57 |
+| Include field in queries | `src/hooks/useGameLoader.ts`, `src/hooks/useGameGuessState.ts` |
 
-Single file, ~30 lines of new code. No database or UI changes needed — the grid and keyboard already consume `previousFeedback` and `perWordUsedKeys` correctly; they just need accurate data.
+Existing games will have `is_chain_solved = false` for all rows (the default), which is fine — the banner picks the first non-chain-solved guess, and for old games all are non-chain-solved so `savedGuesses[0]` is used as before.
 
