@@ -82,6 +82,7 @@ export interface GuessRecord {
   user_id: string;
   /** Persisted crossover feedback entries for intersection positions. */
   crossover_feedback?: CrossoverFeedbackEntry[] | null;
+  is_chain_solved?: boolean;
   created_at?: string;
 }
 

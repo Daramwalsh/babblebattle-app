@@ -54,7 +54,10 @@ export function deriveGuessState(
 
   // Find latest opponent guess and latest guess overall (first in desc order)
   let lastOpponentGuess: DerivedGuessState['lastOpponentGuess'] = null;
-  const lastGuessOverall: DerivedGuessState['lastGuessOverall'] = savedGuesses.length > 0 ? savedGuesses[0] : null;
+  const lastGuessOverall: DerivedGuessState['lastGuessOverall'] =
+    savedGuesses.length > 0
+      ? (savedGuesses.find(g => !g.is_chain_solved) ?? savedGuesses[0])
+      : null;
   for (const g of savedGuesses) {
     if (g.user_id !== localUserId) { lastOpponentGuess = g; break; }
   }
