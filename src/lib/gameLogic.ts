@@ -52,14 +52,21 @@ export function deriveGuessState(
     historyMap.set(g.word_id, arr);
   }
 
-  // Find latest opponent guess and latest guess overall (first in desc order)
+  // Find latest guess overall: scope to the newest timestamp batch, prefer primary (non-chain-solved)
+  let lastGuessOverall: DerivedGuessState['lastGuessOverall'] = null;
+  if (savedGuesses.length > 0) {
+    const latestTs = savedGuesses[0].created_at;
+    const latestBatch = savedGuesses.filter(g => g.created_at === latestTs);
+    lastGuessOverall = latestBatch.find(g => !g.is_chain_solved) ?? latestBatch[0];
+  }
+
+  // Find latest opponent guess: scope to their newest timestamp batch, prefer primary
   let lastOpponentGuess: DerivedGuessState['lastOpponentGuess'] = null;
-  const lastGuessOverall: DerivedGuessState['lastGuessOverall'] =
-    savedGuesses.length > 0
-      ? (savedGuesses.find(g => !g.is_chain_solved) ?? savedGuesses[0])
-      : null;
-  for (const g of savedGuesses) {
-    if (g.user_id !== localUserId) { lastOpponentGuess = g; break; }
+  const firstOpp = savedGuesses.find(g => g.user_id !== localUserId);
+  if (firstOpp) {
+    const oppTs = firstOpp.created_at;
+    const oppBatch = savedGuesses.filter(g => g.user_id !== localUserId && g.created_at === oppTs);
+    lastOpponentGuess = oppBatch.find(g => !g.is_chain_solved) ?? oppBatch[0];
   }
 
   // Derive per-word display + keyboard state from ALL guesses (desc order)
