@@ -584,17 +584,17 @@ export const WordSearchGrid = ({
                       const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
                       // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
                       if (isActive && letter) {
-                        const aw = words.find(w => w.id === activeWordId);
-                        const isVert = aw?.direction === 'vertical';
-                        const tabStyle: React.CSSProperties = isVert
-                          ? { position: 'absolute', right: '100%', top: '50%', transform: 'translateY(-50%)', marginRight: 2, backgroundColor: pillBg, borderRadius: '4px 0 0 4px', padding: '1px 3px', zIndex: 3, opacity: feedback ? 0.5 : 1 }
-                          : { position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 2, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', padding: '1px 4px', zIndex: 3, opacity: feedback ? 0.5 : 1 };
-                        return (
-                          <div style={tabStyle}>
-                            <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
-                          </div>
-                        );
-                      }
+                         const aw = words.find(w => w.id === activeWordId);
+                         const isVert = aw?.direction === 'vertical';
+                         const tabStyle: React.CSSProperties = isVert
+                           ? { position: 'absolute', right: '100%', top: 0, width: 12, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3, opacity: feedback ? 0.5 : 1 }
+                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 12, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3, opacity: feedback ? 0.5 : 1 };
+                         return (
+                           <div style={tabStyle}>
+                             <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
+                           </div>
+                         );
+                       }
                       // Inactive or empty active tiles: pill at bottom-center
                       return (
                         <div
@@ -700,16 +700,16 @@ export const WordSearchGrid = ({
               return (
                 <>
                   {/* Points badge - top left */}
-                  <div
-                    className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
-                    style={{
-                      width: 26,
-                      height: 26,
-                      top: -13,
-                      left: -13,
-                      zIndex: 21,
-                    }}
-                  >
+                   <div
+                     className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
+                     style={{
+                       width: 26,
+                       height: 26,
+                       top: -16,
+                       left: -8,
+                       zIndex: 22,
+                     }}
+                   >
                     {activeWord.points}
                   </div>
                 </>
