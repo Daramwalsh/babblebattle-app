@@ -241,15 +241,17 @@ export const WordSearchGrid = ({
     });
 
     // Backdrop extends further than the border overlay
-    const pad = 12;
+    const pad = 14;
     setBackdropStyle({
       position: 'absolute',
       top: tlRect.top - gridRect.top - pad,
       left: tlRect.left - gridRect.left - pad,
       width: brRect.right - tlRect.left + pad * 2,
-      height: brRect.bottom - tlRect.top + pad * 2 + 36, // extra 36px for bottom bar
+      height: brRect.bottom - tlRect.top + pad * 2 + 32, // extra 32px for bottom bar
       backgroundColor: 'rgba(0,0,0,0.70)',
-      borderRadius: '0.5rem',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+      borderRadius: '1rem',
       pointerEvents: 'none',
       zIndex: 19,
     });
@@ -567,38 +569,22 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium indicator: tab for active tiles, corner triangle for inactive */}
-                    {premiumTileLabel && !isActive && (
-                      <div className="absolute bottom-0 right-0 overflow-hidden rounded-br" style={{ width: '60%', height: '60%' }}>
-                        <div
-                          className="absolute bottom-0 right-0 w-full h-full"
-                          style={{
-                            background: `linear-gradient(to top left, ${premiumTriangleColor} 50%, transparent 50%)`,
-                            opacity: feedback ? 0.5 : 1,
-                          }}
-                        />
-                        <span className="absolute bottom-0 right-0 text-[5.5px] xs:text-[6.5px] font-black leading-none text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">
-                          {premiumTileLabel}
-                        </span>
-                      </div>
-                    )}
-                    {premiumTileLabel && isActive && (() => {
-                      const activeWord = words.find(w => w.id === activeWordId);
-                      const isHorizontal = activeWord?.direction === 'horizontal' || activeWord?.direction === 'diagonal-down';
-                      const tabBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
+                    {/* Premium indicator: colored pill at bottom-center */}
+                    {premiumTileLabel && (() => {
+                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
                       return (
                         <div
-                          className="absolute flex items-center justify-center"
+                          className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full"
                           style={{
-                            backgroundColor: tabBg,
-                            ...(isHorizontal
-                              ? { top: -10, left: '50%', transform: 'translateX(-50%)', height: 10, minWidth: 18, borderRadius: '3px 3px 0 0', padding: '0 2px' }
-                              : { left: -14, top: '50%', transform: 'translateY(-50%)', width: 14, minHeight: 16, borderRadius: '3px 0 0 3px', padding: '1px 1px' }
-                            ),
-                            zIndex: 22,
+                            backgroundColor: pillBg,
+                            minWidth: 14,
+                            height: 10,
+                            padding: '0 2px',
+                            opacity: feedback ? 0.5 : 1,
+                            zIndex: 2,
                           }}
                         >
-                          <span className="text-[6px] font-black text-white leading-none">{premiumTileLabel}</span>
+                          <span className="text-[5px] font-black text-white leading-none">{premiumTileLabel}</span>
                         </div>
                       );
                     })()}
@@ -635,14 +621,14 @@ export const WordSearchGrid = ({
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
               return (
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 36, pointerEvents: 'auto' }}>
+                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
                   {/* Guess value (only for unsolved words with typed letters) */}
                   {!activeWord.is_solved && (
-                    <span className="text-[13px] font-bold text-white/90 tabular-nums">
+                    <span className="text-[12px] font-medium text-white/50 tabular-nums">
                       {hasGuessLetters ? (
-                        <>Guess: <span className="text-white">{guessValue}</span> / <span className="text-primary">{activeWord.points}</span></>
+                        <>Guess Value: <span className="text-white/80">{guessValue}</span></>
                       ) : (
-                        <span className="text-white/50">Guess: — / <span className="text-primary">{activeWord.points}</span></span>
+                        <>Guess Value: —</>
                       )}
                     </span>
                   )}
@@ -652,7 +638,7 @@ export const WordSearchGrid = ({
                     {wordGuesses.length > 0 && (
                       <button
                         onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
-                        className="flex items-center justify-center bg-muted/80 hover:bg-muted rounded-full text-muted-foreground shadow-md transition-colors"
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
                         style={{ width: 26, height: 26 }}
                       >
                         <History className="h-3.5 w-3.5" />
@@ -668,7 +654,7 @@ export const WordSearchGrid = ({
                           }
                           setShowDefinition(prev => !prev);
                         }}
-                        className="flex items-center justify-center bg-muted/80 hover:bg-muted rounded-full text-muted-foreground shadow-md transition-colors"
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
                         style={{ width: 26, height: 26 }}
                       >
                         <Info className="h-3.5 w-3.5" />
