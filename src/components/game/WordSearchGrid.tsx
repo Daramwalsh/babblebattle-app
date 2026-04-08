@@ -589,7 +589,7 @@ export const WordSearchGrid = ({
                          const isVert = aw?.direction === 'vertical';
                          const tabStyle: React.CSSProperties = isVert
                            ? { position: 'absolute', right: '100%', top: 0, width: 16, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 }
-                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: -1, paddingBottom: 2 };
+                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 2 };
                          return (
                            <div style={tabStyle}>
                              <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
