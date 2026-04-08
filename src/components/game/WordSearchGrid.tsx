@@ -651,10 +651,10 @@ export const WordSearchGrid = ({
                   {!activeWord.is_solved && (
                     <span className="text-[12px] font-medium text-white/50 tabular-nums">
                       {hasGuessLetters ? (
-                        <>Guess Value: <span className="text-white/80">{guessValue}</span></>
-                      ) : (
-                        <>Guess Value: —</>
-                      )}
+                         <>Guess: <span className="text-white/80">{guessValue}</span></>
+                       ) : (
+                         <>Guess: —</>
+                       )}
                     </span>
                   )}
                   {activeWord.is_solved && <span />}
