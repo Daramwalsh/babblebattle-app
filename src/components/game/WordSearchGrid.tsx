@@ -19,9 +19,9 @@ interface WordSearchGridProps {
   activeWordId: string | null;
   words: GameWord[];
   guesses: Map<string, string>;
-  letterFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
+  letterFeedback: Map<string, Map<number, "correct" | "present" | "absent">>;
   previousGuesses: Map<string, string>;
-  previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
+  previousFeedback: Map<string, Map<number, "correct" | "present" | "absent">>;
   lastPlayedWordId: string | null;
   guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
@@ -30,24 +30,51 @@ interface WordSearchGridProps {
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
-const TRIPLE_WORD = new Set([
-  "0-0", "0-7", "0-14", "7-0", "7-14", "14-0", "14-7", "14-14"
-]);
+const TRIPLE_WORD = new Set(["0-0", "0-7", "0-14", "7-0", "7-14", "14-0", "14-7", "14-14"]);
 const DOUBLE_WORD = new Set([
-  "1-1", "2-2", "3-3", "4-4",
-  "1-13", "2-12", "3-11", "4-10",
-  "13-1", "12-2", "11-3", "10-4",
-  "13-13", "12-12", "11-11", "10-10"
+  "1-1",
+  "2-2",
+  "3-3",
+  "4-4",
+  "1-13",
+  "2-12",
+  "3-11",
+  "4-10",
+  "13-1",
+  "12-2",
+  "11-3",
+  "10-4",
+  "13-13",
+  "12-12",
+  "11-11",
+  "10-10",
 ]);
-const TRIPLE_LETTER = new Set([
-  "1-5", "1-9", "5-1", "5-5", "5-9", "5-13",
-  "9-1", "9-5", "9-9", "9-13", "13-5", "13-9"
-]);
+const TRIPLE_LETTER = new Set(["1-5", "1-9", "5-1", "5-5", "5-9", "5-13", "9-1", "9-5", "9-9", "9-13", "13-5", "13-9"]);
 const DOUBLE_LETTER = new Set([
-  "0-3", "0-11", "2-6", "2-8", "3-0", "3-7", "3-14",
-  "6-2", "6-6", "6-8", "6-12", "7-3", "7-11",
-  "8-2", "8-6", "8-8", "8-12", "11-0", "11-7", "11-14",
-  "12-6", "12-8", "14-3", "14-11"
+  "0-3",
+  "0-11",
+  "2-6",
+  "2-8",
+  "3-0",
+  "3-7",
+  "3-14",
+  "6-2",
+  "6-6",
+  "6-8",
+  "6-12",
+  "7-3",
+  "7-11",
+  "8-2",
+  "8-6",
+  "8-8",
+  "8-12",
+  "11-0",
+  "11-7",
+  "11-14",
+  "12-6",
+  "12-8",
+  "14-3",
+  "14-11",
 ]);
 
 import { getWordLen } from "@/types/game";
@@ -67,7 +94,7 @@ export const WordSearchGrid = ({
   guessHistory,
   profiles,
   scoreAnims,
-  wordScoreAnim
+  wordScoreAnim,
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -98,7 +125,7 @@ export const WordSearchGrid = ({
     if (!activeWordId) return new Set<string>();
     const result = new Set<string>();
     for (const [key, entries] of cellToWordMap) {
-      if (entries.some(e => e.word.id === activeWordId)) {
+      if (entries.some((e) => e.word.id === activeWordId)) {
         result.add(key);
       }
     }
@@ -108,7 +135,7 @@ export const WordSearchGrid = ({
   // Pre-compute last played word cells with their sequential index for animation
   const lastPlayedCellMap = useMemo(() => {
     if (!lastPlayedWordId) return new Map<string, number>();
-    const word = words.find(w => w.id === lastPlayedWordId);
+    const word = words.find((w) => w.id === lastPlayedWordId);
     if (!word) return new Map<string, number>();
     const cells = getCellsForWord(word.start_row, word.start_col, getWordLen(word), word.direction);
     const map = new Map<string, number>();
@@ -129,7 +156,7 @@ export const WordSearchGrid = ({
   // Pre-compute word score animation center cell
   const wordScoreAnimCell = useMemo(() => {
     if (!wordScoreAnim) return null;
-    const word = words.find(w => w.id === wordScoreAnim.wordId);
+    const word = words.find((w) => w.id === wordScoreAnim.wordId);
     if (!word) return null;
     const cells = getCellsForWord(word.start_row, word.start_col, getWordLen(word), word.direction);
     const midIdx = Math.floor(cells.length / 2);
@@ -138,21 +165,26 @@ export const WordSearchGrid = ({
 
   const activeWordBounds = useMemo(() => {
     if (!activeWordId) return null;
-    const activeWord = words.find(w => w.id === activeWordId);
+    const activeWord = words.find((w) => w.id === activeWordId);
     if (!activeWord) return null;
 
-    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    const cells = getCellsForWord(
+      activeWord.start_row,
+      activeWord.start_col,
+      getWordLen(activeWord),
+      activeWord.direction,
+    );
     if (cells.length === 0) return null;
 
-    const rows = cells.map(c => c.row);
-    const cols = cells.map(c => c.col);
+    const rows = cells.map((c) => c.row);
+    const cols = cells.map((c) => c.col);
 
     return {
       minRow: Math.min(...rows),
       maxRow: Math.max(...rows),
       minCol: Math.min(...cols),
       maxCol: Math.max(...cols),
-      cells
+      cells,
     };
   }, [activeWordId, words]);
 
@@ -162,18 +194,25 @@ export const WordSearchGrid = ({
   // Live guess score calculator
   const guessValue = useMemo(() => {
     if (!activeWordId) return 0;
-    const activeWord = words.find(w => w.id === activeWordId);
+    const activeWord = words.find((w) => w.id === activeWordId);
     if (!activeWord || activeWord.is_solved) return 0;
-    const guess = guesses.get(activeWordId) || '';
-    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    const guess = guesses.get(activeWordId) || "";
+    const cells = getCellsForWord(
+      activeWord.start_row,
+      activeWord.start_col,
+      getWordLen(activeWord),
+      activeWord.direction,
+    );
     let sum = 0;
     for (let i = 0; i < cells.length; i++) {
       const ch = guess[i];
-      if (ch && ch !== ' ') {
+      if (ch && ch !== " ") {
         sum += getScrabbleLetterValue(ch) * getLetterMultiplier(cells[i].row, cells[i].col);
       }
     }
-    return sum * getWordMultiplier(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    return (
+      sum * getWordMultiplier(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
+    );
   }, [activeWordId, words, guesses]);
 
   // Definition state for solved words
@@ -194,12 +233,12 @@ export const WordSearchGrid = ({
       if (res.ok) {
         const data = await res.json();
         const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
-        setDefinition(meaning || 'No definition found.');
+        setDefinition(meaning || "No definition found.");
       } else {
-        setDefinition('No definition found.');
+        setDefinition("No definition found.");
       }
     } catch {
-      setDefinition('Unable to load definition.');
+      setDefinition("Unable to load definition.");
     } finally {
       setDefinitionLoading(false);
     }
@@ -229,44 +268,43 @@ export const WordSearchGrid = ({
     const brRect = bottomRightCell.getBoundingClientRect();
 
     setOverlayStyle({
-      position: 'absolute',
+      position: "absolute",
       top: tlRect.top - gridRect.top - 2,
       left: tlRect.left - gridRect.left - 2,
       width: brRect.right - tlRect.left + 4,
       height: brRect.bottom - tlRect.top + 4,
-      border: '3px solid hsl(var(--primary))',
-      borderRadius: '0.5rem',
-      pointerEvents: 'none',
-      zIndex: 25,
+      border: "3px solid hsl(var(--primary))",
+      borderRadius: "0.5rem",
+      pointerEvents: "none",
+      zIndex: 20,
     });
 
     // Backdrop extends further than the border overlay
     const pad = 14;
-    const topPad = pad + 16; // extra space for tabs above tiles
     setBackdropStyle({
-      position: 'absolute',
-      top: tlRect.top - gridRect.top - topPad,
+      position: "absolute",
+      top: tlRect.top - gridRect.top - pad,
       left: tlRect.left - gridRect.left - pad,
       width: brRect.right - tlRect.left + pad * 2,
-      height: brRect.bottom - tlRect.top + topPad + pad + 32, // extra 32px for bottom bar
-      backgroundColor: 'rgba(0,0,0,0.70)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      borderRadius: '1rem',
-      pointerEvents: 'none',
+      height: brRect.bottom - tlRect.top + pad * 2 + 32, // extra 32px for bottom bar
+      backgroundColor: "rgba(0,0,0,0.70)",
+      backdropFilter: "blur(16px)",
+      WebkitBackdropFilter: "blur(16px)",
+      borderRadius: "1rem",
+      pointerEvents: "none",
       zIndex: 19,
     });
   }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
 
   // Determine premium square type based on position — O(1) Set lookups
   const getPremiumSquare = (row: number, col: number) => {
-    if (row === 7 && col === 7) return 'center';
+    if (row === 7 && col === 7) return "center";
     const key = `${row}-${col}`;
-    if (TRIPLE_WORD.has(key)) return 'triple-word';
-    if (DOUBLE_WORD.has(key)) return 'double-word';
-    if (TRIPLE_LETTER.has(key)) return 'triple-letter';
-    if (DOUBLE_LETTER.has(key)) return 'double-letter';
-    return 'normal';
+    if (TRIPLE_WORD.has(key)) return "triple-word";
+    if (DOUBLE_WORD.has(key)) return "double-word";
+    if (TRIPLE_LETTER.has(key)) return "triple-letter";
+    if (DOUBLE_LETTER.has(key)) return "double-letter";
+    return "normal";
   };
 
   // Get letter and feedback for a cell
@@ -276,61 +314,69 @@ export const WordSearchGrid = ({
 
     // First priority: Check if this cell belongs to the ACTIVE word
     if (activeWordId) {
-      const activeEntry = cellEntries.find(e => e.word.id === activeWordId);
+      const activeEntry = cellEntries.find((e) => e.word.id === activeWordId);
       if (activeEntry && !activeEntry.word.is_solved) {
         const { word: activeWord, cellIndex } = activeEntry;
 
         // Check if this cell is a crossover with a SOLVED word — always show as green/locked
-        const solvedCross = cellEntries.find(e => e.word.is_solved && e.word.id !== activeWordId);
+        const solvedCross = cellEntries.find((e) => e.word.is_solved && e.word.id !== activeWordId);
         if (solvedCross) {
-          return { letter: solvedCross.word.word![solvedCross.cellIndex], feedback: 'correct' as const, isPrevious: false };
+          return {
+            letter: solvedCross.word.word![solvedCross.cellIndex],
+            feedback: "correct" as const,
+            isPrevious: false,
+          };
         }
 
         // Check if this position had 'correct' feedback from a previous guess on THIS word
         const prevFb = previousFeedback.get(activeWord.id);
-        const prevGuessOwn = previousGuesses.get(activeWord.id) || '';
-        if (prevFb?.get(cellIndex) === 'correct' && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== ' ') {
-          return { letter: prevGuessOwn[cellIndex], feedback: 'correct' as const, isPrevious: false };
+        const prevGuessOwn = previousGuesses.get(activeWord.id) || "";
+        if (prevFb?.get(cellIndex) === "correct" && prevGuessOwn[cellIndex] && prevGuessOwn[cellIndex] !== " ") {
+          return { letter: prevGuessOwn[cellIndex], feedback: "correct" as const, isPrevious: false };
         }
 
         // Check if an INTERSECTING unsolved word has green feedback at this crossover position
         for (const entry of cellEntries) {
           if (entry.word.is_solved || entry.word.id === activeWordId) continue;
           const otherPrevFb = previousFeedback.get(entry.word.id);
-          const otherPrevGuess = previousGuesses.get(entry.word.id) || '';
-          if (otherPrevFb?.get(entry.cellIndex) === 'correct' && otherPrevGuess[entry.cellIndex] && otherPrevGuess[entry.cellIndex] !== ' ') {
-            return { letter: otherPrevGuess[entry.cellIndex], feedback: 'correct' as const, isPrevious: false };
+          const otherPrevGuess = previousGuesses.get(entry.word.id) || "";
+          if (
+            otherPrevFb?.get(entry.cellIndex) === "correct" &&
+            otherPrevGuess[entry.cellIndex] &&
+            otherPrevGuess[entry.cellIndex] !== " "
+          ) {
+            return { letter: otherPrevGuess[entry.cellIndex], feedback: "correct" as const, isPrevious: false };
           }
         }
 
-        const guess = guesses.get(activeWord.id) || '';
+        const guess = guesses.get(activeWord.id) || "";
 
         // Show current guess if available (no feedback while typing)
-        if (guess[cellIndex] && guess[cellIndex] !== ' ') {
+        if (guess[cellIndex] && guess[cellIndex] !== " ") {
           return {
             letter: guess[cellIndex],
             feedback: undefined,
-            isPrevious: false
+            isPrevious: false,
           };
         }
 
         // Show previous guess at 30% opacity if no current guess
-        const prevGuessStr = previousGuesses.get(activeWord.id) || '';
+        const prevGuessStr = previousGuesses.get(activeWord.id) || "";
         const prevFeedbackMap = previousFeedback.get(activeWord.id);
-        if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
+        if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== " ") {
           let activeFb = prevFeedbackMap?.get(cellIndex);
           // Resolve crossover color using centralized engine
-          if (activeFb === 'present' || activeFb === 'absent' || activeFb === undefined) {
+          if (activeFb === "present" || activeFb === "absent" || activeFb === undefined) {
             const crossoverEntries = cellEntries
-              .filter(e => !e.word.is_solved && e.word.id !== activeWordId)
-              .map(e => ({ wordId: e.word.id, cellIndex: e.cellIndex, isSolved: e.word.is_solved }));
+              .filter((e) => !e.word.is_solved && e.word.id !== activeWordId)
+              .map((e) => ({ wordId: e.word.id, cellIndex: e.cellIndex, isSolved: e.word.is_solved }));
             const resolved = resolveGridCellCrossoverColor(activeFb, crossoverEntries, previousFeedback, activeWordId);
             if (resolved !== undefined) activeFb = resolved as any;
           }
           return {
             letter: prevGuessStr[cellIndex],
             feedback: activeFb,
-            isPrevious: true
+            isPrevious: true,
           };
         }
 
@@ -339,17 +385,17 @@ export const WordSearchGrid = ({
     }
 
     // Second priority: Check if any SOLVED word contains this cell
-    const solvedEntry = cellEntries.find(e => e.word.is_solved);
+    const solvedEntry = cellEntries.find((e) => e.word.is_solved);
     if (solvedEntry) {
-      return { letter: solvedEntry.word.word![solvedEntry.cellIndex], feedback: 'correct' as const, isPrevious: false };
+      return { letter: solvedEntry.word.word![solvedEntry.cellIndex], feedback: "correct" as const, isPrevious: false };
     }
 
     // Third priority: Check unsolved words for previous guesses
     // Two-pass: first collect guessed letters, then validate against ALL crossing words
     {
-      const intersecting = cellEntries.filter(e => !e.word.is_solved);
+      const intersecting = cellEntries.filter((e) => !e.word.is_solved);
 
-      let bestLetter = '';
+      let bestLetter = "";
       let bestFeedback: string | null = null;
       let bestHasRealFeedback = false;
 
@@ -357,18 +403,20 @@ export const WordSearchGrid = ({
       // Letters with real (non-null) feedback always win over propagated-only letters.
       // Among letters with feedback, prefer higher-priority: correct > present > absent.
       for (const { word, cellIndex } of intersecting) {
-        const prevGuess = previousGuesses.get(word.id) || '';
+        const prevGuess = previousGuesses.get(word.id) || "";
         const prevFeedback2 = previousFeedback.get(word.id);
-        if (prevGuess[cellIndex] && prevGuess[cellIndex] !== ' ') {
+        if (prevGuess[cellIndex] && prevGuess[cellIndex] !== " ") {
           let fb = prevFeedback2?.get(cellIndex) || null;
           // Server feedback is authoritative — no client-side word comparison
           const hasRealFb = fb !== null;
-          const fbPriority = fb === 'correct' ? 3 : fb === 'present' ? 2 : fb === 'absent' ? 1 : 0;
-          const bestPriority = bestFeedback === 'correct' ? 3 : bestFeedback === 'present' ? 2 : bestFeedback === 'absent' ? 1 : 0;
+          const fbPriority = fb === "correct" ? 3 : fb === "present" ? 2 : fb === "absent" ? 1 : 0;
+          const bestPriority =
+            bestFeedback === "correct" ? 3 : bestFeedback === "present" ? 2 : bestFeedback === "absent" ? 1 : 0;
 
-          const shouldReplace = !bestLetter
-            || (!bestHasRealFeedback && hasRealFb)
-            || (hasRealFb && bestHasRealFeedback && fbPriority > bestPriority);
+          const shouldReplace =
+            !bestLetter ||
+            (!bestHasRealFeedback && hasRealFb) ||
+            (hasRealFb && bestHasRealFeedback && fbPriority > bestPriority);
 
           if (shouldReplace) {
             bestLetter = prevGuess[cellIndex];
@@ -379,8 +427,8 @@ export const WordSearchGrid = ({
       }
 
       // Crossover color resolution using centralized engine
-      if (bestLetter && intersecting.length >= 2 && bestFeedback !== 'correct') {
-        const entries = intersecting.map(e => ({ wordId: e.word.id, cellIndex: e.cellIndex }));
+      if (bestLetter && intersecting.length >= 2 && bestFeedback !== "correct") {
+        const entries = intersecting.map((e) => ({ wordId: e.word.id, cellIndex: e.cellIndex }));
         const resolved = resolveInactiveCrossoverColor(entries, previousFeedback);
         if (resolved) bestFeedback = resolved;
       }
@@ -389,13 +437,13 @@ export const WordSearchGrid = ({
         return {
           letter: bestLetter,
           feedback: bestFeedback,
-          isPrevious: false
+          isPrevious: false,
         };
       }
     }
 
     // Not part of any word - return empty
-    return { letter: '', feedback: null, isPrevious: false };
+    return { letter: "", feedback: null, isPrevious: false };
   };
 
   return (
@@ -405,7 +453,7 @@ export const WordSearchGrid = ({
         className="grid gap-0.5 bg-gray-900 w-full h-full rounded-sm relative"
         style={{
           gridTemplateColumns: `repeat(${board[0]?.length || 15}, 1fr)`,
-          gridTemplateRows: `repeat(${board.length || 15}, 1fr)`
+          gridTemplateRows: `repeat(${board.length || 15}, 1fr)`,
         }}
       >
         {board.map((row, rowIdx) =>
@@ -418,34 +466,33 @@ export const WordSearchGrid = ({
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
             const lastPlayedIndex = lastPlayedCellMap.get(cellKey);
 
-
             // Determine premium square background
             let boardBgColor = "bg-gray-800";
             let premiumLabel = "";
 
             let premiumLabelColor = "";
             switch (premiumSquare) {
-              case 'center':
+              case "center":
                 boardBgColor = "bg-gradient-to-br from-rose-800/70 to-rose-900/70";
                 premiumLabel = "2W";
                 premiumLabelColor = "text-rose-200/60";
                 break;
-              case 'triple-word':
+              case "triple-word":
                 boardBgColor = "bg-gradient-to-br from-rose-400/40 to-rose-500/25";
                 premiumLabel = "3W";
                 premiumLabelColor = "text-rose-300/70";
                 break;
-              case 'double-word':
+              case "double-word":
                 boardBgColor = "bg-gradient-to-br from-rose-300/30 to-rose-400/18";
                 premiumLabel = "2W";
                 premiumLabelColor = "text-rose-200/60";
                 break;
-              case 'triple-letter':
+              case "triple-letter":
                 boardBgColor = "bg-gradient-to-br from-cyan-400/40 to-cyan-500/25";
                 premiumLabel = "3L";
                 premiumLabelColor = "text-cyan-300/70";
                 break;
-              case 'double-letter':
+              case "double-letter":
                 boardBgColor = "bg-gradient-to-br from-cyan-300/30 to-cyan-400/18";
                 premiumLabel = "2L";
                 premiumLabelColor = "text-cyan-200/60";
@@ -456,7 +503,7 @@ export const WordSearchGrid = ({
             let tileBgColor = "bg-white";
             let tileTextColor = "text-gray-900";
             let showTile = isWordCell;
-            const isOnPremium = premiumSquare !== 'normal';
+            const isOnPremium = premiumSquare !== "normal";
 
             // Premium border and label colors for tiles on bonus squares
             let premiumBorderClass = "";
@@ -464,27 +511,27 @@ export const WordSearchGrid = ({
             let premiumTriangleColor = "";
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
-                case 'triple-word':
+                case "triple-word":
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "3W";
                   premiumTriangleColor = "rgb(251 113 133)"; // rose-400
                   break;
-                case 'double-word':
+                case "double-word":
                   premiumBorderClass = "border-rose-300";
                   premiumTileLabel = "2W";
                   premiumTriangleColor = "rgb(253 164 175)"; // rose-300
                   break;
-                case 'triple-letter':
+                case "triple-letter":
                   premiumBorderClass = "border-cyan-400";
                   premiumTileLabel = "3L";
                   premiumTriangleColor = "rgb(34 211 238)"; // cyan-400
                   break;
-                case 'double-letter':
+                case "double-letter":
                   premiumBorderClass = "border-cyan-300";
                   premiumTileLabel = "2L";
                   premiumTriangleColor = "rgb(103 232 249)"; // cyan-300
                   break;
-                case 'center':
+                case "center":
                   premiumBorderClass = "border-rose-400";
                   premiumTileLabel = "2W";
                   premiumTriangleColor = "rgb(251 113 133)"; // rose-400
@@ -492,16 +539,16 @@ export const WordSearchGrid = ({
               }
             }
 
-            if (feedback === 'correct') {
+            if (feedback === "correct") {
               tileBgColor = "bg-green-500";
               tileTextColor = "text-white";
-            } else if (feedback === 'purple') {
+            } else if (feedback === "purple") {
               tileBgColor = "bg-purple-500";
               tileTextColor = "text-white";
-            } else if (feedback === 'present') {
+            } else if (feedback === "present") {
               tileBgColor = "bg-orange-500";
               tileTextColor = "text-white";
-            } else if (feedback === 'absent') {
+            } else if (feedback === "absent") {
               tileBgColor = "bg-gray-500";
               tileTextColor = "text-white";
             }
@@ -518,9 +565,9 @@ export const WordSearchGrid = ({
                   boardBgColor,
                   isWordCell && !isSolved && "hover:brightness-95 cursor-pointer",
                   (!isWordCell || isSolved) && "cursor-default",
-                  (scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
+                  (scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible",
                 )}
-                style={isActive ? { zIndex: 21, position: 'relative' } : undefined}
+                style={isActive ? { zIndex: 21, position: "relative" } : undefined}
                 onClick={() => {
                   if (!isWordCell) return;
                   onCellClick(rowIdx, colIdx);
@@ -528,35 +575,54 @@ export const WordSearchGrid = ({
                 disabled={false}
               >
                 {/* Premium square label — empty tile shows filled premium background */}
-                {!showTile && premiumLabel && (() => {
-                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(251,113,133,0.25)'
-                    : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,164,175,0.22)'
-                    : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
-                    : 'rgba(103,232,249,0.22)';
-                  return (
-                    <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
-                      <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
-                        {premiumLabel}
-                      </span>
-                    </div>
-                  );
-                })()}
-                {!showTile && premiumSquare === 'center' && (
-                  <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: 'rgba(253,164,175,0.22)' }}>
+                {!showTile &&
+                  premiumLabel &&
+                  (() => {
+                    const fillBg =
+                      premiumSquare === "triple-word"
+                        ? "rgba(251,113,133,0.25)"
+                        : premiumSquare === "double-word" || premiumSquare === "center"
+                          ? "rgba(253,164,175,0.22)"
+                          : premiumSquare === "triple-letter"
+                            ? "rgba(34,211,238,0.25)"
+                            : "rgba(103,232,249,0.22)";
+                    return (
+                      <div
+                        className="absolute inset-0 rounded flex items-center justify-center"
+                        style={{ backgroundColor: fillBg }}
+                      >
+                        <span
+                          className={cn(
+                            "text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight",
+                            premiumLabelColor,
+                          )}
+                        >
+                          {premiumLabel}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                {!showTile && premiumSquare === "center" && (
+                  <div
+                    className="absolute inset-0 rounded flex items-center justify-center"
+                    style={{ backgroundColor: "rgba(253,164,175,0.22)" }}
+                  >
                     <span className="text-sm sm:text-2xl text-white">★</span>
                   </div>
                 )}
 
                 {/* Blank white tile base layer for previous guesses */}
                 {showTile && isPrevious && (
-                  <div className={cn(
-                    "absolute inset-0 flex items-center justify-center",
-                    "rounded",
-                    "bg-white",
-                    "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                    "border-t-2 border-l-2 border-white/40",
-                    "border-b-2 border-r-2 border-gray-400/60"
-                  )} />
+                  <div
+                    className={cn(
+                      "absolute inset-0 flex items-center justify-center",
+                      "rounded",
+                      "bg-white",
+                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                      "border-t-2 border-l-2 border-white/40",
+                      "border-b-2 border-r-2 border-gray-400/60",
+                    )}
+                  />
                 )}
 
                 {/* 3D White tile on top */}
@@ -567,52 +633,88 @@ export const WordSearchGrid = ({
                       "rounded border-2",
                       tileBgColor,
                       "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                      premiumBorderClass ||
+                        "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       tileTextColor,
-                      isPrevious && "opacity-60"
+                      isPrevious && "opacity-60",
                     )}
-                    style={lastPlayedIndex !== undefined ? {
-                      animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
-                    } : undefined}
+                    style={
+                      lastPlayedIndex !== undefined
+                        ? {
+                            animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
+                          }
+                        : undefined
+                    }
                   >
-                    <span
-                      className="text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none"
-                    >
+                    <span className="text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none">
                       {letter}
                     </span>
                     {/* Premium indicator: tab or pill depending on active state */}
-                    {premiumTileLabel && (() => {
-                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
-                      // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                      if (isActive && letter) {
-                         const aw = words.find(w => w.id === activeWordId);
-                         const isVert = aw?.direction === 'vertical';
-                         const tabStyle: React.CSSProperties = isVert
-                           ? { position: 'absolute', right: '100%', top: 0, width: 16, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 }
-                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 2 };
-                         return (
-                           <div style={tabStyle}>
-                             <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
-                           </div>
-                         );
-                       }
-                      // Inactive or empty active tiles: pill at bottom-center
-                      return (
-                        <div
-                          className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full"
-                          style={{
-                            backgroundColor: pillBg,
-                            minWidth: 14,
-                            height: 10,
-                            padding: '0 2px',
-                            opacity: feedback ? 0.5 : 1,
-                            zIndex: 2,
-                          }}
-                        >
-                          <span className="text-[5px] font-black text-white leading-none">{premiumTileLabel}</span>
-                        </div>
-                      );
-                    })()}
+                    {premiumTileLabel &&
+                      (() => {
+                        const pillBg = premiumTileLabel.includes("W")
+                          ? "rgb(251 113 133)"
+                          : premiumTileLabel === "3L"
+                            ? "rgb(34 211 238)"
+                            : "rgb(251 146 60)";
+                        // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
+                        if (isActive && letter) {
+                          const aw = words.find((w) => w.id === activeWordId);
+                          const isVert = aw?.direction === "vertical";
+                          const tabStyle: React.CSSProperties = isVert
+                            ? {
+                                position: "absolute",
+                                right: "100%",
+                                top: 0,
+                                width: 12,
+                                height: "100%",
+                                backgroundColor: pillBg,
+                                borderRadius: "4px 0 0 4px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                zIndex: 3,
+                                opacity: feedback ? 0.5 : 1,
+                              }
+                            : {
+                                position: "absolute",
+                                bottom: "100%",
+                                left: 0,
+                                width: "100%",
+                                height: 12,
+                                backgroundColor: pillBg,
+                                borderRadius: "4px 4px 0 0",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                zIndex: 3,
+                                opacity: feedback ? 0.5 : 1,
+                              };
+                          return (
+                            <div style={tabStyle}>
+                              <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">
+                                {premiumTileLabel}
+                              </span>
+                            </div>
+                          );
+                        }
+                        // Inactive or empty active tiles: pill at bottom-center
+                        return (
+                          <div
+                            className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full"
+                            style={{
+                              backgroundColor: pillBg,
+                              minWidth: 14,
+                              height: 10,
+                              padding: "0 4px",
+                              opacity: feedback ? 0.5 : 1,
+                              zIndex: 2,
+                            }}
+                          >
+                            <span className="text-[5px] font-black text-white leading-none">{premiumTileLabel}</span>
+                          </div>
+                        );
+                      })()}
                   </div>
                 )}
 
@@ -627,31 +729,33 @@ export const WordSearchGrid = ({
 
                 {/* Word solve score animation - rendered on the center cell */}
                 {wordScoreAnim && wordScoreAnimCell === cellKey && (
-                  <WordScoreAnimation
-                    points={wordScoreAnim.points}
-                    delay={wordScoreAnim.delay}
-                  />
+                  <WordScoreAnimation points={wordScoreAnim.points} delay={wordScoreAnim.delay} />
                 )}
               </button>
             );
-          })
+          }),
         )}
 
         {/* Black backdrop behind the selection */}
         {backdropStyle && (
           <div style={backdropStyle}>
             {(() => {
-              const activeWord = words.find(w => w.id === activeWordId);
+              const activeWord = words.find((w) => w.id === activeWordId);
               if (!activeWord) return null;
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
-              const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
+              const hasGuessLetters = (guesses.get(activeWord.id) || "").replace(/ /g, "").length > 0;
               return (
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
+                <div
+                  className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5"
+                  style={{ height: 32, pointerEvents: "auto" }}
+                >
                   {/* Guess value (only for unsolved words with typed letters) */}
                   {!activeWord.is_solved && (
                     <span className="text-[12px] font-medium text-white/50 tabular-nums">
                       {hasGuessLetters ? (
-                        <>Guess Value: <span className="text-white/80">{guessValue}</span></>
+                        <>
+                          Guess Value: <span className="text-white/80">{guessValue}</span>
+                        </>
                       ) : (
                         <>Guess Value: —</>
                       )}
@@ -662,7 +766,10 @@ export const WordSearchGrid = ({
                     {/* History button */}
                     {wordGuesses.length > 0 && (
                       <button
-                        onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowHistory((prev) => !prev);
+                        }}
                         className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
                         style={{ width: 26, height: 26 }}
                       >
@@ -677,7 +784,7 @@ export const WordSearchGrid = ({
                           if (!showDefinition && !definition) {
                             fetchDefinition(activeWord.word!);
                           }
-                          setShowDefinition(prev => !prev);
+                          setShowDefinition((prev) => !prev);
                         }}
                         className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
                         style={{ width: 26, height: 26 }}
@@ -694,114 +801,126 @@ export const WordSearchGrid = ({
 
         {/* Pixel-perfect border overlay using measured cell positions */}
         {overlayStyle && (
-          <div style={overlayStyle} />
+          <div style={overlayStyle}>
+            {(() => {
+              const activeWord = words.find((w) => w.id === activeWordId);
+              if (!activeWord) return null;
+              return (
+                <>
+                  {/* Points badge - top left */}
+                  <div
+                    className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      top: -16,
+                      left: -8,
+                      zIndex: 22,
+                    }}
+                  >
+                    {activeWord.points}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         )}
 
-        {/* Points badge - rendered separately at highest z-index */}
-        {overlayStyle && (() => {
-          const activeWord = words.find(w => w.id === activeWordId);
-          if (!activeWord) return null;
-          const isVert = activeWord.direction === 'vertical';
-          return (
-            <div
-              className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-lg"
-              style={{
-                width: 22,
-                height: 22,
-                top: isVert
-                  ? (overlayStyle.top as number) - 11
-                  : (overlayStyle.top as number) + (overlayStyle.height as number) - 13,
-                left: (overlayStyle.left as number) - 9,
-                zIndex: 30,
-                pointerEvents: 'none',
-              }}
-            >
-              {activeWord.points}
-            </div>
-          );
-        })()}
-
         {/* Definition popover */}
-        {showDefinition && activeWordId && (() => {
-          const activeWord = words.find(w => w.id === activeWordId);
-          if (!activeWord || !backdropStyle) return null;
-          const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
-          return (
-            <div
-              className="absolute z-[61] bg-card border border-border rounded-lg shadow-xl p-3 max-w-[220px]"
-              style={{ top, left: backdropStyle.left as number, pointerEvents: 'auto' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-bold text-foreground uppercase">{activeWord.word}</span>
-                <button onClick={() => setShowDefinition(false)} className="text-muted-foreground hover:text-foreground ml-2">
-                  <X className="h-3 w-3" />
-                </button>
+        {showDefinition &&
+          activeWordId &&
+          (() => {
+            const activeWord = words.find((w) => w.id === activeWordId);
+            if (!activeWord || !backdropStyle) return null;
+            const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
+            return (
+              <div
+                className="absolute z-[61] bg-card border border-border rounded-lg shadow-xl p-3 max-w-[220px]"
+                style={{ top, left: backdropStyle.left as number, pointerEvents: "auto" }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-bold text-foreground uppercase">{activeWord.word}</span>
+                  <button
+                    onClick={() => setShowDefinition(false)}
+                    className="text-muted-foreground hover:text-foreground ml-2"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {definitionLoading ? "Loading..." : definition || "No definition found."}
+                </p>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                {definitionLoading ? 'Loading...' : definition || 'No definition found.'}
-              </p>
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         {/* Guess History Panel - positioned below the selection */}
-        {showHistory && activeWordId && (() => {
-          const wordGuesses = guessHistory?.get(activeWordId) || [];
-          if (wordGuesses.length === 0) return null;
-          if (!backdropStyle) return null;
-          const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
-          return (
-            <div
-              className="absolute z-[60] bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
-              style={{
-                top,
-                left: backdropStyle.left as number,
-                minWidth: backdropStyle.width as number,
-                maxWidth: 320,
-                pointerEvents: 'auto',
-              }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <History className="h-3 w-3 text-primary" />
-                  Guess History
-                </h3>
-                <button onClick={() => setShowHistory(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-              <ScrollArea className="flex-1 px-2 py-2 max-h-[160px]">
-                <div className="flex flex-col gap-1 items-center">
-                  {wordGuesses.map((g, i) => (
-                    <div key={i} className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
-                      <div className="flex gap-0.5">
-                        {g.guess.split('').map((letter, j) => {
-                          const fb = g.feedback[j];
-                          const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
-                          return (
-                            <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-sm`}>
-                              {letter.toUpperCase()}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {profiles && (
-                        <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
-                          <span className="text-[7px] font-bold text-muted-foreground">
-                            {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+        {showHistory &&
+          activeWordId &&
+          (() => {
+            const wordGuesses = guessHistory?.get(activeWordId) || [];
+            if (wordGuesses.length === 0) return null;
+            if (!backdropStyle) return null;
+            const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
+            return (
+              <div
+                className="absolute z-[60] bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
+                style={{
+                  top,
+                  left: backdropStyle.left as number,
+                  minWidth: backdropStyle.width as number,
+                  maxWidth: 320,
+                  pointerEvents: "auto",
+                }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+                  <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <History className="h-3 w-3 text-primary" />
+                    Guess History
+                  </h3>
+                  <button
+                    onClick={() => setShowHistory(false)}
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
-              </ScrollArea>
-            </div>
-          );
-        })()}
+                <ScrollArea className="flex-1 px-2 py-2 max-h-[160px]">
+                  <div className="flex flex-col gap-1 items-center">
+                    {wordGuesses.map((g, i) => (
+                      <div key={i} className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
+                        <div className="flex gap-0.5">
+                          {g.guess.split("").map((letter, j) => {
+                            const fb = g.feedback[j];
+                            const bg =
+                              fb === "correct" ? "bg-green-600" : fb === "present" ? "bg-yellow-600" : "bg-muted";
+                            return (
+                              <div
+                                key={j}
+                                className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-sm`}
+                              >
+                                {letter.toUpperCase()}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {profiles && (
+                          <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
+                            <span className="text-[7px] font-bold text-muted-foreground">
+                              {(profiles[g.userId]?.displayName || "?").charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </div>
+            );
+          })()}
       </div>
     </div>
   );
