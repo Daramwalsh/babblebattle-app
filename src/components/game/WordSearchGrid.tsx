@@ -710,8 +710,8 @@ export const WordSearchGrid = ({
                 height: 22,
                 top: isVert
                   ? (overlayStyle.top as number) - 11
-                  : (overlayStyle.top as number) + (overlayStyle.height as number) - 11,
-                left: (overlayStyle.left as number) - 11,
+                  : (overlayStyle.top as number) + (overlayStyle.height as number) - 13,
+                left: (overlayStyle.left as number) - 9,
                 zIndex: 30,
                 pointerEvents: 'none',
               }}
