@@ -1,10 +1,11 @@
-import { useRef, useState, useLayoutEffect, useMemo } from "react";
+import { useRef, useState, useLayoutEffect, useMemo, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
-import { History, X } from "lucide-react";
+import { History, X, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { ScoreAnimData } from "@/lib/scrabbleValues";
+import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
 import type { GameWord } from "@/types/game";
