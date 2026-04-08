@@ -156,10 +156,60 @@ export const WordSearchGrid = ({
     };
   }, [activeWordId, words]);
 
+  // Backdrop style (larger than overlay, behind it)
+  const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
+
+  // Live guess score calculator
+  const guessValue = useMemo(() => {
+    if (!activeWordId) return 0;
+    const activeWord = words.find(w => w.id === activeWordId);
+    if (!activeWord || activeWord.is_solved) return 0;
+    const guess = guesses.get(activeWordId) || '';
+    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    let sum = 0;
+    for (let i = 0; i < cells.length; i++) {
+      const ch = guess[i];
+      if (ch && ch !== ' ') {
+        sum += getScrabbleLetterValue(ch) * getLetterMultiplier(cells[i].row, cells[i].col);
+      }
+    }
+    return sum * getWordMultiplier(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+  }, [activeWordId, words, guesses]);
+
+  // Definition state for solved words
+  const [showDefinition, setShowDefinition] = useState(false);
+  const [definition, setDefinition] = useState<string | null>(null);
+  const [definitionLoading, setDefinitionLoading] = useState(false);
+  const prevActiveDefRef = useRef(activeWordId);
+  if (prevActiveDefRef.current !== activeWordId) {
+    prevActiveDefRef.current = activeWordId;
+    if (showDefinition) setShowDefinition(false);
+    setDefinition(null);
+  }
+
+  const fetchDefinition = useCallback(async (word: string) => {
+    setDefinitionLoading(true);
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+      if (res.ok) {
+        const data = await res.json();
+        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
+        setDefinition(meaning || 'No definition found.');
+      } else {
+        setDefinition('No definition found.');
+      }
+    } catch {
+      setDefinition('Unable to load definition.');
+    } finally {
+      setDefinitionLoading(false);
+    }
+  }, []);
+
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
     if (!activeWordBounds || !gridRef.current) {
       setOverlayStyle(null);
+      setBackdropStyle(null);
       return;
     }
 
@@ -171,6 +221,7 @@ export const WordSearchGrid = ({
 
     if (!topLeftCell || !bottomRightCell) {
       setOverlayStyle(null);
+      setBackdropStyle(null);
       return;
     }
 
@@ -187,6 +238,20 @@ export const WordSearchGrid = ({
       borderRadius: '0.5rem',
       pointerEvents: 'none',
       zIndex: 20,
+    });
+
+    // Backdrop extends further than the border overlay
+    const pad = 8;
+    setBackdropStyle({
+      position: 'absolute',
+      top: tlRect.top - gridRect.top - pad,
+      left: tlRect.left - gridRect.left - pad,
+      width: brRect.right - tlRect.left + pad * 2,
+      height: brRect.bottom - tlRect.top + pad * 2 + 28, // extra 28px for bottom bar
+      backgroundColor: 'rgba(0,0,0,0.70)',
+      borderRadius: '0.5rem',
+      pointerEvents: 'none',
+      zIndex: 19,
     });
   }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
 
