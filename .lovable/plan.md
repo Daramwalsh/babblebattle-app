@@ -1,76 +1,45 @@
 
 
-# Enhanced Selected Word Overlay
+# Fix: Black Backdrop Blocking Tiles + Match Mockup Sizing
 
-## Summary
-Add a semi-transparent black backdrop, colored premium tabs, live guess score calculator, repositioned history panel, and info button — while keeping the existing pink border and points circle exactly as they are.
+## Problem
+The `bg-black/70` backdrop at z-index 19 covers the tile area, making typed letters invisible. The tiles render at a lower z-index so the backdrop hides them. Also, the backdrop and controls are too small compared to the mockups.
 
-## Changes to `src/components/game/WordSearchGrid.tsx`
+## Solution
 
-### 1. Black backdrop behind existing overlay
-- Add a second absolutely positioned `div` rendered **behind** the existing pink border overlay
-- Styled with `bg-black/70 rounded-lg`, extending ~8px beyond the tile bounds (slightly larger padding than the border overlay)
-- The existing `overlayStyle` with pink border remains unchanged on top
+### 1. Make tiles visible above the backdrop
+- Keep the backdrop at z-index 19, but ensure the **active word tiles** render above it
+- Add `z-[21]` (or `style={{ zIndex: 21 }}`) to tile buttons that are part of the active word (`isActive` is true)
+- This way: backdrop (19) → border overlay (20) → active tiles (21) — tiles are visible on top of the black box
 
-### 2. Premium tabs on active word tiles only
-- When rendering tiles inside the active selection that sit on premium squares, **replace** the corner triangle with a small colored tab:
-  - **Horizontal words**: tab appears **above** each premium tile
-  - **Vertical words**: tab appears **to the left** of each premium tile
-- Tab styling: solid background matching existing palette (rose for word multipliers, cyan for 3L, orange for 2L), white bold label text, small rounded rectangle
-- Non-active tiles keep the current corner triangle — no change
+### 2. Enlarge the backdrop to match mockups
+- Increase padding from 8px to ~12px around the tiles
+- Increase the bottom bar height from 28px to ~36px for the Guess Value / buttons row
+- Make history and info buttons slightly larger (26px instead of 22px)
+- Increase font sizes: "Guess Value" text from 11px to 13px, button icons from h-3 to h-3.5
 
-### 3. Live guess score calculator
-- Below the tiles inside the black backdrop, show "Guess Value: X" in white text
-- Computed in real-time using `getScrabbleLetterValue`, `getLetterMultiplier`, and `getWordMultiplier` from `scrabbleValues.ts`
-- Only shown for unsolved words (no calculator needed for solved words)
-- The word's actual score (from `activeWord.points`) is shown in the red circle badge as it already is
-
-### 4. History button inside the black box
-- Move the existing history badge from the border overlay corner into the black backdrop area, as a circular icon button next to the guess value
-- Same `History` icon, same toggle behavior
-
-### 5. Info button for solved words
-- Add a circular `Info` (ⓘ) button next to history, visible only when `activeWord.is_solved`
-- On tap, fetch definition from `https://api.dictionaryapi.dev/api/v2/entries/en/{word}` and show in a small popover/card
-
-### 6. Guess history panel below the selected word
-- Instead of `fixed inset-0` full-screen modal, render as an absolutely positioned card directly below the black backdrop (or above if near bottom of grid)
-- Same content: numbered list of previous guesses with color-coded feedback tiles
-- Close button (X) in the header
+### 3. Match mockup layout details
+- In the mockups, the **points badge** (red circle with "34") is positioned at the **top-left** of the backdrop, slightly overlapping — keep current position but ensure it's sized at ~26px diameter
+- The "Guess Value: 12" text sits left-aligned in the bottom bar
+- History (clock) and Info (i) buttons are right-aligned in the bottom bar, matching current layout but larger
 
 ## Technical Details
 
-**File**: `src/components/game/WordSearchGrid.tsx` (primary), `src/lib/scrabbleValues.ts` (import only — no changes)
+**File**: `src/components/game/WordSearchGrid.tsx`
 
-**New state**:
-- `showDefinition: boolean` — toggle for definition popover
-- `definition: string | null` — cached API response
+**Change 1** — Active tile z-index (in the tile button render, ~line 462):
+Add `zIndex: 21` to the tile button's style when `isActive` is true, so tiles render above the backdrop.
 
-**Overlay DOM structure**:
-```text
-┌──────────────────────────────────────┐
-│  bg-black/70 backdrop (z-index 19)   │
-│  ┌──────────────────────────────┐    │
-│  │ existing pink border (z-20)  │    │
-│  │  [34]  tiles with tabs above │    │
-│  └──────────────────────────────┘    │
-│  Guess Value: 12        [⏱] [ⓘ]    │
-└──────────────────────────────────────┘
-   ┌─────────────────────┐  ← positioned below backdrop
-   │  Guess History    ✕  │
-   │  1. A S T R O ...    │
-   │  2. S M P L E ...    │
-   └─────────────────────┘
-```
+**Change 2** — Backdrop sizing (~line 244-255):
+- `pad` from 8 → 12
+- Bottom bar from 28 → 36
 
-**Guess value calculation** (via `useMemo`):
-```text
-for each cell in activeWord:
-  letter = guesses.get(wordId)?.[i] or confirmedLetter
-  if letter exists:
-    sum += scrabbleValue(letter) × letterMultiplier(row, col)
-guessValue = sum × wordMultiplier(startRow, startCol, length, direction)
-```
+**Change 3** — Bottom bar controls (~line 637):
+- Container height from 26 → 36
+- Button size from 22px → 26px
+- Icon size from h-3 → h-3.5
+- Text from text-[11px] → text-[13px]
 
-**Premium tab rendering**: In the cell render loop, when `isActive && premiumTileLabel`, conditionally render a tab div instead of the corner triangle. Tab position is determined by `activeWord.direction`.
+**Change 4** — Points badge (~line 692-703):
+- Size from 22px → 26px, offset from -11 → -13
 
