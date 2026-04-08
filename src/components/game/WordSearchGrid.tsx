@@ -704,10 +704,10 @@ export const WordSearchGrid = ({
             <div
               className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-lg"
               style={{
-                width: 28,
-                height: 28,
-                top: (overlayStyle.top as number) - 14,
-                left: (overlayStyle.left as number) - 8,
+                width: 22,
+                height: 22,
+                top: (overlayStyle.top as number) - 11,
+                left: (overlayStyle.left as number) - 6,
                 zIndex: 30,
                 pointerEvents: 'none',
               }}
