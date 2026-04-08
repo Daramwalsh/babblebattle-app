@@ -1,45 +1,48 @@
+# Refine Selected Word Overlay — Glassmorphism Tray + Bottom Utility Bar
+
+## Summary
+
+Restyle the selected word overlay to use a glassmorphism pill-shaped tray with backdrop blur, refine the bottom utility bar layout, move multiplier labels to colored pills inside tiles, and ensure proper padding/centering.
+
+## Changes — `src/components/game/WordSearchGrid.tsx`
+
+### 1. Glassmorphism Tray (backdrop div, ~line 245-255)
+
+- Change `backgroundColor: 'rgba(0,0,0,0.70)'` → `rgba(0,0,0,0.70)` with `backdropFilter: 'blur(16px)'`
+- Change `borderRadius: '0.5rem'` → `'1rem'` (pill shape)
+- Increase `pad` from 12 → 14 for more breathing room so pink border doesn't touch edges
+
+### 2. Bottom Utility Bar (~lines 638-678)
+
+- Left side: "Guess Value: [X]" in muted grey (`text-white/50`) small sans-serif (`text-[12px]`)
+- Right side: Two circular dark buttons (`bg-gray-800/90`) with History clock and Info icons
+- Increase bar height from 36 → 32 (tighter), buttons stay at 26px
+
+### 3. Multiplier Labels as Colored Pills Inside Tiles (~lines 571-604)
+
+- For **both** active and inactive tiles: replace the corner triangle and the floating tab with a tiny colored pill centered at the **bottom** of the tile
+- Pill styling: solid background (rose for word multipliers, cyan for 3L, orange for 2L), white bold text, `rounded-full`, ~14×10px, positioned `absolute bottom-0 left-1/2 -translate-x-1/2`
+- Remove the corner triangle div and the active-only floating tab div entirely
+- Semi-transparent on solved/feedback tiles (`opacity: 0.5`)
 
 
-# Fix: Black Backdrop Blocking Tiles + Match Mockup Sizing
 
-## Problem
-The `bg-black/70` backdrop at z-index 19 covers the tile area, making typed letters invisible. The tiles render at a lower z-index so the backdrop hides them. Also, the backdrop and controls are too small compared to the mockups.
+### 6. Points Badge
 
-## Solution
-
-### 1. Make tiles visible above the backdrop
-- Keep the backdrop at z-index 19, but ensure the **active word tiles** render above it
-- Add `z-[21]` (or `style={{ zIndex: 21 }}`) to tile buttons that are part of the active word (`isActive` is true)
-- This way: backdrop (19) → border overlay (20) → active tiles (21) — tiles are visible on top of the black box
-
-### 2. Enlarge the backdrop to match mockups
-- Increase padding from 8px to ~12px around the tiles
-- Increase the bottom bar height from 28px to ~36px for the Guess Value / buttons row
-- Make history and info buttons slightly larger (26px instead of 22px)
-- Increase font sizes: "Guess Value" text from 11px to 13px, button icons from h-3 to h-3.5
-
-### 3. Match mockup layout details
-- In the mockups, the **points badge** (red circle with "34") is positioned at the **top-left** of the backdrop, slightly overlapping — keep current position but ensure it's sized at ~26px diameter
-- The "Guess Value: 12" text sits left-aligned in the bottom bar
-- History (clock) and Info (i) buttons are right-aligned in the bottom bar, matching current layout but larger
+- Stays on the pink border overlay at top-left — no change needed
 
 ## Technical Details
 
-**File**: `src/components/game/WordSearchGrid.tsx`
 
-**Change 1** — Active tile z-index (in the tile button render, ~line 462):
-Add `zIndex: 21` to the tile button's style when `isActive` is true, so tiles render above the backdrop.
+| Area                         | Current                      | New                             |
+| ---------------------------- | ---------------------------- | ------------------------------- |
+| Backdrop filter              | none                         | `blur(16px)`                    |
+| Backdrop border-radius       | `0.5rem`                     | `1rem`                          |
+| Backdrop padding             | 12px                         | 14px                            |
+| Premium indicator (inactive) | Corner triangle bottom-right | Colored pill bottom-center      |
+| Premium indicator (active)   | Floating tab above/left      | Same colored pill bottom-center |
+| &nbsp;                       | &nbsp;                       | &nbsp;                          |
+| Utility bar buttons          | `bg-muted/80`                | `bg-gray-800/90`                |
 
-**Change 2** — Backdrop sizing (~line 244-255):
-- `pad` from 8 → 12
-- Bottom bar from 28 → 36
 
-**Change 3** — Bottom bar controls (~line 637):
-- Container height from 26 → 36
-- Button size from 22px → 26px
-- Icon size from h-3 → h-3.5
-- Text from text-[11px] → text-[13px]
-
-**Change 4** — Points badge (~line 692-703):
-- Size from 22px → 26px, offset from -11 → -13
-
+Single file change. No backend or state changes needed.
