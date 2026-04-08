@@ -587,8 +587,8 @@ export const WordSearchGrid = ({
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
                          const tabStyle: React.CSSProperties = isVert
-                           ? { position: 'absolute', right: '100%', top: 0, width: 12, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3, opacity: feedback ? 0.5 : 1 }
-                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 12, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3, opacity: feedback ? 0.5 : 1 };
+                           ? { position: 'absolute', right: '100%', top: 0, width: 12, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, opacity: feedback ? 0.5 : 1 }
+                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 12, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, opacity: feedback ? 0.5 : 1 };
                          return (
                            <div style={tabStyle}>
                              <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
@@ -693,30 +693,29 @@ export const WordSearchGrid = ({
 
         {/* Pixel-perfect border overlay using measured cell positions */}
         {overlayStyle && (
-          <div style={overlayStyle}>
-            {(() => {
-              const activeWord = words.find(w => w.id === activeWordId);
-              if (!activeWord) return null;
-              return (
-                <>
-                  {/* Points badge - top left */}
-                   <div
-                     className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
-                     style={{
-                       width: 26,
-                       height: 26,
-                       top: -16,
-                       left: -8,
-                       zIndex: 22,
-                     }}
-                   >
-                    {activeWord.points}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
+          <div style={overlayStyle} />
         )}
+
+        {/* Points badge - rendered separately at highest z-index */}
+        {overlayStyle && (() => {
+          const activeWord = words.find(w => w.id === activeWordId);
+          if (!activeWord) return null;
+          return (
+            <div
+              className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-lg"
+              style={{
+                width: 28,
+                height: 28,
+                top: (overlayStyle.top as number) - 14,
+                left: (overlayStyle.left as number) - 8,
+                zIndex: 30,
+                pointerEvents: 'none',
+              }}
+            >
+              {activeWord.points}
+            </div>
+          );
+        })()}
 
         {/* Definition popover */}
         {showDefinition && activeWordId && (() => {
