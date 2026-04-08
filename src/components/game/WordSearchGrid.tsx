@@ -237,7 +237,7 @@ export const WordSearchGrid = ({
       border: '3px solid hsl(var(--primary))',
       borderRadius: '0.5rem',
       pointerEvents: 'none',
-      zIndex: 20,
+      zIndex: 25,
     });
 
     // Backdrop extends further than the border overlay
