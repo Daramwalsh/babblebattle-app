@@ -566,8 +566,8 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium corner triangle with label */}
-                    {premiumTileLabel && (
+                    {/* Premium indicator: tab for active tiles, corner triangle for inactive */}
+                    {premiumTileLabel && !isActive && (
                       <div className="absolute bottom-0 right-0 overflow-hidden rounded-br" style={{ width: '60%', height: '60%' }}>
                         <div
                           className="absolute bottom-0 right-0 w-full h-full"
@@ -581,6 +581,26 @@ export const WordSearchGrid = ({
                         </span>
                       </div>
                     )}
+                    {premiumTileLabel && isActive && (() => {
+                      const activeWord = words.find(w => w.id === activeWordId);
+                      const isHorizontal = activeWord?.direction === 'horizontal' || activeWord?.direction === 'diagonal-down';
+                      const tabBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
+                      return (
+                        <div
+                          className="absolute flex items-center justify-center"
+                          style={{
+                            backgroundColor: tabBg,
+                            ...(isHorizontal
+                              ? { top: -10, left: '50%', transform: 'translateX(-50%)', height: 10, minWidth: 18, borderRadius: '3px 3px 0 0', padding: '0 2px' }
+                              : { left: -14, top: '50%', transform: 'translateY(-50%)', width: 14, minHeight: 16, borderRadius: '3px 0 0 3px', padding: '1px 1px' }
+                            ),
+                            zIndex: 22,
+                          }}
+                        >
+                          <span className="text-[6px] font-black text-white leading-none">{premiumTileLabel}</span>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 
