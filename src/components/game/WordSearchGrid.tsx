@@ -788,8 +788,6 @@ export const WordSearchGrid = ({
             </div>
           );
         })()}
-          );
-        })()}
       </div>
     </div>
   );
