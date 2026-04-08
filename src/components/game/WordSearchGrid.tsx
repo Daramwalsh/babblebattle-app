@@ -526,14 +526,24 @@ export const WordSearchGrid = ({
                 }}
                 disabled={false}
               >
-                {/* Premium square label */}
-                {!showTile && premiumLabel && (
-                  <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
-                    {premiumLabel}
-                  </span>
-                )}
+                {/* Premium square label — empty tile shows filled premium background */}
+                {!showTile && premiumLabel && (() => {
+                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(251,113,133,0.25)'
+                    : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,164,175,0.22)'
+                    : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
+                    : 'rgba(103,232,249,0.22)';
+                  return (
+                    <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
+                      <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
+                        {premiumLabel}
+                      </span>
+                    </div>
+                  );
+                })()}
                 {!showTile && premiumSquare === 'center' && (
-                  <span className="text-sm sm:text-2xl text-white">★</span>
+                  <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: 'rgba(253,164,175,0.22)' }}>
+                    <span className="text-sm sm:text-2xl text-white">★</span>
+                  </div>
                 )}
 
                 {/* Blank white tile base layer for previous guesses */}
@@ -569,9 +579,23 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium indicator: colored pill at bottom-center */}
+                    {/* Premium indicator: tab or pill depending on active state */}
                     {premiumTileLabel && (() => {
                       const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
+                      // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
+                      if (isActive && letter) {
+                        const aw = words.find(w => w.id === activeWordId);
+                        const isVert = aw?.direction === 'vertical';
+                        const tabStyle: React.CSSProperties = isVert
+                          ? { position: 'absolute', right: '100%', top: '50%', transform: 'translateY(-50%)', marginRight: 2, backgroundColor: pillBg, borderRadius: '4px 0 0 4px', padding: '1px 3px', zIndex: 3, opacity: feedback ? 0.5 : 1 }
+                          : { position: 'absolute', bottom: '100%', left: '50%', transform: 'translateX(-50%)', marginBottom: 2, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', padding: '1px 4px', zIndex: 3, opacity: feedback ? 0.5 : 1 };
+                        return (
+                          <div style={tabStyle}>
+                            <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
+                          </div>
+                        );
+                      }
+                      // Inactive or empty active tiles: pill at bottom-center
                       return (
                         <div
                           className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full"
