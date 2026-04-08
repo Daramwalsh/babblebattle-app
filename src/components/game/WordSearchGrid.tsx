@@ -242,12 +242,13 @@ export const WordSearchGrid = ({
 
     // Backdrop extends further than the border overlay
     const pad = 14;
+    const topPad = pad + 16; // extra space for tabs above tiles
     setBackdropStyle({
       position: 'absolute',
-      top: tlRect.top - gridRect.top - pad,
+      top: tlRect.top - gridRect.top - topPad,
       left: tlRect.left - gridRect.left - pad,
       width: brRect.right - tlRect.left + pad * 2,
-      height: brRect.bottom - tlRect.top + pad * 2 + 32, // extra 32px for bottom bar
+      height: brRect.bottom - tlRect.top + topPad + pad + 32, // extra 32px for bottom bar
       backgroundColor: 'rgba(0,0,0,0.70)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
@@ -587,8 +588,8 @@ export const WordSearchGrid = ({
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
                          const tabStyle: React.CSSProperties = isVert
-                           ? { position: 'absolute', right: '100%', top: 0, width: 12, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 }
-                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 12, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                           ? { position: 'absolute', right: '100%', top: 0, width: 16, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 }
+                           : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                          return (
                            <div style={tabStyle}>
                              <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
@@ -700,13 +701,16 @@ export const WordSearchGrid = ({
         {overlayStyle && (() => {
           const activeWord = words.find(w => w.id === activeWordId);
           if (!activeWord) return null;
+          const isVert = activeWord.direction === 'vertical';
           return (
             <div
               className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-lg"
               style={{
                 width: 22,
                 height: 22,
-                top: (overlayStyle.top as number) - 11,
+                top: isVert
+                  ? (overlayStyle.top as number) - 11
+                  : (overlayStyle.top as number) + (overlayStyle.height as number) - 11,
                 left: (overlayStyle.left as number) - 6,
                 zIndex: 30,
                 pointerEvents: 'none',
