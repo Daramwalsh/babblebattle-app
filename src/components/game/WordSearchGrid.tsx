@@ -241,13 +241,13 @@ export const WordSearchGrid = ({
     });
 
     // Backdrop extends further than the border overlay
-    const pad = 8;
+    const pad = 12;
     setBackdropStyle({
       position: 'absolute',
       top: tlRect.top - gridRect.top - pad,
       left: tlRect.left - gridRect.left - pad,
       width: brRect.right - tlRect.left + pad * 2,
-      height: brRect.bottom - tlRect.top + pad * 2 + 28, // extra 28px for bottom bar
+      height: brRect.bottom - tlRect.top + pad * 2 + 36, // extra 36px for bottom bar
       backgroundColor: 'rgba(0,0,0,0.70)',
       borderRadius: '0.5rem',
       pointerEvents: 'none',
@@ -517,6 +517,7 @@ export const WordSearchGrid = ({
                   (!isWordCell || isSolved) && "cursor-default",
                   (scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
                 )}
+                style={isActive ? { zIndex: 21, position: 'relative' } : undefined}
                 onClick={() => {
                   if (!isWordCell) return;
                   onCellClick(rowIdx, colIdx);
@@ -634,10 +635,10 @@ export const WordSearchGrid = ({
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
               return (
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2" style={{ height: 26, pointerEvents: 'auto' }}>
+                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 36, pointerEvents: 'auto' }}>
                   {/* Guess value (only for unsolved words with typed letters) */}
                   {!activeWord.is_solved && (
-                    <span className="text-[11px] font-bold text-white/90 tabular-nums">
+                    <span className="text-[13px] font-bold text-white/90 tabular-nums">
                       {hasGuessLetters ? (
                         <>Guess: <span className="text-white">{guessValue}</span> / <span className="text-primary">{activeWord.points}</span></>
                       ) : (
@@ -652,9 +653,9 @@ export const WordSearchGrid = ({
                       <button
                         onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
                         className="flex items-center justify-center bg-muted/80 hover:bg-muted rounded-full text-muted-foreground shadow-md transition-colors"
-                        style={{ width: 22, height: 22 }}
+                        style={{ width: 26, height: 26 }}
                       >
-                        <History className="h-3 w-3" />
+                        <History className="h-3.5 w-3.5" />
                       </button>
                     )}
                     {/* Info button for solved words */}
@@ -668,9 +669,9 @@ export const WordSearchGrid = ({
                           setShowDefinition(prev => !prev);
                         }}
                         className="flex items-center justify-center bg-muted/80 hover:bg-muted rounded-full text-muted-foreground shadow-md transition-colors"
-                        style={{ width: 22, height: 22 }}
+                        style={{ width: 26, height: 26 }}
                       >
-                        <Info className="h-3 w-3" />
+                        <Info className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
@@ -692,10 +693,10 @@ export const WordSearchGrid = ({
                   <div
                     className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-md"
                     style={{
-                      width: 22,
-                      height: 22,
-                      top: -11,
-                      left: -11,
+                      width: 26,
+                      height: 26,
+                      top: -13,
+                      left: -13,
                       zIndex: 21,
                     }}
                   >
