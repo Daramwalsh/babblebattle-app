@@ -281,7 +281,7 @@ export const WordSearchGrid = ({
           };
         }
       } else {
-        const tabH = 20;
+        const tabH = computedTabSize;
         const gap = 2;
         if (atBottom) {
           bStyle = {
@@ -651,19 +651,19 @@ export const WordSearchGrid = ({
                          const vertTabGoesLeft = edgeLayout?.vertTabsLeft;
                          const horizTabGoesBottom = edgeLayout?.horizReversed;
                          let tabStyle: React.CSSProperties;
-                         if (isVert) {
-                           if (vertTabGoesLeft) {
-                             tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           } else {
-                             tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           }
-                         } else {
-                           if (horizTabGoesBottom) {
-                             tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           } else {
-                             tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           }
-                         }
+                          if (isVert) {
+                            if (vertTabGoesLeft) {
+                              tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            } else {
+                              tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            }
+                          } else {
+                            if (horizTabGoesBottom) {
+                              tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            } else {
+                              tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            }
+                          }
                          return (
                            <div style={tabStyle}>
                              <span className="text-[7px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
