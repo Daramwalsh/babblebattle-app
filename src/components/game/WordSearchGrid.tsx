@@ -241,13 +241,13 @@ export const WordSearchGrid = ({
       let bStyle: React.CSSProperties;
 
       if (isVertWord) {
-        const tabW = 18;
+        const tabW = 22;
+        const gap = 2;
         if (atRight) {
-          // Tabs on left
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft - tabW,
+            left: selLeft - tabW - gap,
             width: tabW,
             height: selHeight,
             background: 'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
@@ -258,11 +258,10 @@ export const WordSearchGrid = ({
             animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
-          // Tabs on right
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft + selWidth,
+            left: selLeft + selWidth + gap,
             width: tabW,
             height: selHeight,
             background: 'linear-gradient(270deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
@@ -274,12 +273,12 @@ export const WordSearchGrid = ({
           };
         }
       } else {
-        const tabH = 16;
+        const tabH = 20;
+        const gap = 2;
         if (atBottom) {
-          // Tabs below
           bStyle = {
             position: 'absolute',
-            top: selTop + selHeight,
+            top: selTop + selHeight + gap,
             left: selLeft,
             width: selWidth,
             height: tabH,
@@ -291,10 +290,9 @@ export const WordSearchGrid = ({
             animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
-          // Tabs above
           bStyle = {
             position: 'absolute',
-            top: selTop - tabH,
+            top: selTop - tabH - gap,
             left: selLeft,
             width: selWidth,
             height: tabH,
