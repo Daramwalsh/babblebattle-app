@@ -152,7 +152,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
       )}
 
       {/* Definition Panel */}
-      {showDefinition && activeWord.is_solved && activeWord.word && (
+      {showDefinition && activeWord?.is_solved && activeWord.word && (
         <div className="mt-1 bg-card border border-border rounded-lg shadow-xl p-3">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs font-bold text-foreground uppercase">{activeWord.word}</span>
