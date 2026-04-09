@@ -204,6 +204,7 @@ export const WordSearchGrid = ({
       borderRadius: '0.5rem',
       pointerEvents: 'none',
       zIndex: 25,
+      boxSizing: 'border-box',
     });
 
     // Backdrop only shows behind premium tabs strip, not a full box
