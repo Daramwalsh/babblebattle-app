@@ -250,7 +250,7 @@ export const WordSearchGrid = ({
 
       if (isVertWord) {
         const tabW = computedTabSize;
-        const gap = 2;
+        const gap = 0;
         if (atRight) {
           bStyle = {
             position: 'absolute',
@@ -282,7 +282,7 @@ export const WordSearchGrid = ({
         }
       } else {
         const tabH = computedTabSize;
-        const gap = 2;
+        const gap = 0;
         if (atBottom) {
           bStyle = {
             position: 'absolute',
