@@ -94,7 +94,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
               <History className="h-3.5 w-3.5" />
             </button>
           )}
-          {activeWord.is_solved && activeWord.word && (
+          {activeWord?.is_solved && activeWord.word && (
             <button
               onClick={() => {
                 if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
