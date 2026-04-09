@@ -210,17 +210,21 @@ export const WordSearchGrid = ({
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
 
-    // Check if active word has any premium tiles (tabs only show on premium cells)
+    // Check if active word has any premium tiles WITH letters typed (tabs only show when cell has a letter)
     const activeWord = words.find(w => w.id === activeWordId);
     const activeCells = activeWord
       ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
       : [];
-    const hasPremiumTabs = activeCells.some(c => {
+    const currentGuess = activeWord ? (guesses.get(activeWord.id) || '') : '';
+    const hasPremiumTabsVisible = activeCells.some((c, i) => {
       const key = `${c.row}-${c.col}`;
-      return TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+      const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+      // Also check solved cells and previous guesses for letters
+      const hasLetter = (currentGuess[i] && currentGuess[i] !== ' ') || solvedCells.has(key);
+      return isPremium && hasLetter;
     });
 
-    if (!hasPremiumTabs) {
+    if (!hasPremiumTabsVisible) {
       setBackdropStyle(null);
     } else {
       const gridCols = board[0]?.length || 15;
@@ -305,7 +309,7 @@ export const WordSearchGrid = ({
 
       setBackdropStyle(bStyle);
     }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, guesses, solvedCells, words, activeWordId]);
 
   // Determine premium square type based on position — O(1) Set lookups
   const getPremiumSquare = (row: number, col: number) => {
