@@ -653,7 +653,7 @@ export const WordSearchGrid = ({
               const isVert = activeWord.direction === 'vertical';
               if (isVert) {
                 return (
-                  <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between px-1" style={{ width: 44, pointerEvents: 'auto', paddingTop: 'calc(50% / ' + (activeWord.word_length || 1) + ' * 1)', paddingBottom: 6 }}>
+                  <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between px-1" style={{ width: 44, pointerEvents: 'auto', paddingTop: 20, paddingBottom: 6 }}>
                     {/* Guess value aligned to start halfway down first tile */}
                     {!activeWord.is_solved ? (
                       <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
