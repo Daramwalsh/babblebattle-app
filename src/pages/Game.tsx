@@ -30,6 +30,7 @@ import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { isWordInDictionary } from '@/lib/dictionaryLoader';
 import { WordSearchGrid } from '@/components/game/WordSearchGrid';
 import { Keyboard } from '@/components/game/Keyboard';
+import GameToolbar from '@/components/game/GameToolbar';
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier, type ScoreAnimData } from '@/lib/scrabbleValues';
 import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
@@ -818,6 +819,19 @@ const Game = () => {
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
         <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
+
+        {/* Toolbar between grid and keyboard */}
+        {!isGameOver && activeWordId && (
+          <div className="py-1.5">
+            <GameToolbar
+              activeWordId={activeWordId}
+              words={words}
+              guesses={guesses}
+              guessHistory={allGuessHistory}
+              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+            />
+          </div>
+        )}
 
         {/* Spacer above keyboard */}
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
