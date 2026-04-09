@@ -1,43 +1,44 @@
-# Fix Vertical Word Selection Layout
+# Fix Vertical Selection Layout — Match Design
 
 ## Problem
 
-For vertical words, the backdrop and tabs don't account for direction:
-
-- Backdrop always adds extra top space (for horizontal tabs) and bottom space (for utility bar), but vertical words need extra **left** space for tabs and the utility bar should still be at the bottom
-- Premium tabs currently extend to the **left** (`right: '100%'`), which is incorrect per the design, they should be on right 
-- The utility bar renders horizontally at the bottom regardless of direction — this is fine, but the backdrop sizing needs adjustment
+The vertical word selection currently has the utility bar (Guess, History, Info) at the **bottom** horizontally, and the backdrop extends to the right. The design shows these elements on the **left side** stacked vertically, with premium tabs on the right.
 
 ## Changes — `src/components/game/WordSearchGrid.tsx`
 
-### 1. Direction-aware backdrop sizing (~lines 243-258)
+### 1. Backdrop sizing for vertical (~lines 244-261)
 
-Detect whether the active word is vertical by checking if `minRow !== maxRow && minCol === maxCol`. Then:
+For vertical words, extend the backdrop to the **left** instead of right:
 
-- **Horizontal (current behavior)**: `topPad = pad + 16` for tabs above, bottom gets `+32` for utility bar
-- **Vertical**: `leftPad = pad + 16` for tabs to the left, `topPad = pad` (no extra top), bottom still gets `+32` for utility bar at bottom
+- `leftPad = pad + 44` (space for guess text + buttons on the left)
+- `rightPad = pad + 16` (space for premium tabs on the right)
+- Remove the extra `+32` bottom padding for vertical (no bottom bar)
+- Keep horizontal layout unchanged
 
 ```
-const isVert = activeWordBounds.minCol === activeWordBounds.maxCol 
-            && activeWordBounds.minRow !== activeWordBounds.maxRow;
-const leftPad = isVert ? pad + 16 : pad;
-const topPad = isVert ? pad : pad + 16;
+const leftPad = isVertWord ? pad + 44 : pad;
+const rightPad = isVertWord ? pad + 16 : pad;
+const bottomExtra = isVertWord ? 0 : 32;
+// ...
+left: tlRect.left - gridRect.left - leftPad,
+width: brRect.right - tlRect.left + leftPad + rightPad,
+height: brRect.bottom - tlRect.top + topPad + pad + bottomExtra,
 ```
 
-Update backdrop `top`, `left`, `width`, `height` to use `leftPad` and `topPad` accordingly.
+### 2. Utility bar layout for vertical (~lines 652-692)
 
-### 2. Vertical premium tabs to the right
+Detect vertical direction. When vertical, render the utility bar as a **vertical column on the left side** instead of a horizontal row at the bottom:
 
-Current `right: '100%'` positioning is incorrect. The tab text alignment uses `alignItems: 'center'` which is already fine for vertical. The tabs should be on right
+- Position: `left-0 top-0 bottom-0` with fixed width (~40px)
+- Stack: Guess value text, History button, Info button vertically with `flex-col` and centered alignment
+- The "Guess:" text renders vertically with line breaks (Guess: on one line, value on next)
 
-### 3. Utility bar stays horizontal at bottom for both orientations (no change needed)
 
-The bottom bar with "Guess:", History, and Info buttons stays at the bottom in both layouts.
 
-### 4. Points badge vertical positioning (check ~lines 711-714)
+### 4. Premium tabs remain on right (no change)
 
-For vertical words, the badge is at top-left — this should remain unchanged.
+Already positioned at `left: '100%'` for vertical — correct per design.
 
 ## Summary
 
-Single change area: the backdrop sizing calculation needs to become direction-aware, allocating left padding for vertical tabs instead of top padding. 
+Three adjustments: backdrop extends left, utility bar becomes vertical column on the left. Horizontal layout unchanged.
