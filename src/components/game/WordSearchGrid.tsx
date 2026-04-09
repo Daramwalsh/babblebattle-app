@@ -156,6 +156,30 @@ export const WordSearchGrid = ({
     };
   }, [activeWordId, words]);
 
+  // Edge detection for adaptive layouts
+  const edgeLayout = useMemo(() => {
+    if (!activeWordBounds) return null;
+    const isVert = activeWordBounds.minCol === activeWordBounds.maxCol
+      && activeWordBounds.minRow !== activeWordBounds.maxRow;
+    const gridCols = board[0]?.length || 15;
+    const gridRows = board.length || 15;
+    const isAtLeftEdge = activeWordBounds.minCol === 0;
+    const isAtRightEdge = activeWordBounds.maxCol === gridCols - 1;
+    const isAtBottomEdge = activeWordBounds.maxRow === gridRows - 1;
+    return {
+      isVert,
+      isAtLeftEdge,
+      isAtRightEdge,
+      isAtBottomEdge,
+      // Vertical: utility moves below when at left edge
+      vertUtilBelow: isVert && isAtLeftEdge,
+      // Vertical: tabs move to left when at right edge
+      vertTabsLeft: isVert && isAtRightEdge,
+      // Horizontal: reverse layout (utility top, tabs bottom) when at bottom edge
+      horizReversed: !isVert && isAtBottomEdge,
+    };
+  }, [activeWordBounds, board]);
+
   // Backdrop style (larger than overlay, behind it)
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
 
