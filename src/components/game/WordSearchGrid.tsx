@@ -241,6 +241,8 @@ export const WordSearchGrid = ({
     });
 
     // Backdrop extends further than the border overlay
+    const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
+      && activeWordBounds.minRow !== activeWordBounds.maxRow;
     const pad = isVertWord ? 6 : 14;
     const topPad = isVertWord ? pad + 11 : pad + 16; // vertical: extra top for score bubble; horizontal: extra top for tabs
     const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs
