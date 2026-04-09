@@ -170,6 +170,8 @@ export const WordSearchGrid = ({
 
   // Backdrop style (larger than overlay, behind it)
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
+  // Tab size capped at 50% of tile size
+  const [tabSizePx, setTabSizePx] = useState(14);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
@@ -238,10 +240,16 @@ export const WordSearchGrid = ({
       const selWidth = brRect.right - tlRect.left + 8;
       const selHeight = brRect.bottom - tlRect.top + 8;
 
+      // Cap tab size at 50% of tile dimension
+      const tileW = tlRect.width;
+      const tileH = tlRect.height;
+      const computedTabSize = Math.floor(Math.min(tileW, tileH) * 0.5);
+      setTabSizePx(computedTabSize);
+
       let bStyle: React.CSSProperties;
 
       if (isVertWord) {
-        const tabW = 22;
+        const tabW = computedTabSize;
         const gap = 2;
         if (atRight) {
           bStyle = {
@@ -273,7 +281,7 @@ export const WordSearchGrid = ({
           };
         }
       } else {
-        const tabH = 20;
+        const tabH = computedTabSize;
         const gap = 2;
         if (atBottom) {
           bStyle = {
@@ -643,19 +651,19 @@ export const WordSearchGrid = ({
                          const vertTabGoesLeft = edgeLayout?.vertTabsLeft;
                          const horizTabGoesBottom = edgeLayout?.horizReversed;
                          let tabStyle: React.CSSProperties;
-                         if (isVert) {
-                           if (vertTabGoesLeft) {
-                             tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           } else {
-                             tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           }
-                         } else {
-                           if (horizTabGoesBottom) {
-                             tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           } else {
-                             tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                           }
-                         }
+                          if (isVert) {
+                            if (vertTabGoesLeft) {
+                              tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            } else {
+                              tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            }
+                          } else {
+                            if (horizTabGoesBottom) {
+                              tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            } else {
+                              tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                            }
+                          }
                          return (
                            <div style={tabStyle}>
                              <span className="text-[7px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
