@@ -204,6 +204,7 @@ export const WordSearchGrid = ({
       borderRadius: '0.5rem',
       pointerEvents: 'none',
       zIndex: 25,
+      boxSizing: 'border-box',
     });
 
     // Backdrop only shows behind premium tabs strip, not a full box
@@ -240,13 +241,13 @@ export const WordSearchGrid = ({
       let bStyle: React.CSSProperties;
 
       if (isVertWord) {
-        const tabW = 18;
+        const tabW = 22;
+        const gap = 2;
         if (atRight) {
-          // Tabs on left
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft - tabW,
+            left: selLeft - tabW - gap,
             width: tabW,
             height: selHeight,
             background: 'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
@@ -257,11 +258,10 @@ export const WordSearchGrid = ({
             animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
-          // Tabs on right
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft + selWidth,
+            left: selLeft + selWidth + gap,
             width: tabW,
             height: selHeight,
             background: 'linear-gradient(270deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
@@ -273,12 +273,12 @@ export const WordSearchGrid = ({
           };
         }
       } else {
-        const tabH = 16;
+        const tabH = 20;
+        const gap = 2;
         if (atBottom) {
-          // Tabs below
           bStyle = {
             position: 'absolute',
-            top: selTop + selHeight,
+            top: selTop + selHeight + gap,
             left: selLeft,
             width: selWidth,
             height: tabH,
@@ -290,10 +290,9 @@ export const WordSearchGrid = ({
             animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
-          // Tabs above
           bStyle = {
             position: 'absolute',
-            top: selTop - tabH,
+            top: selTop - tabH - gap,
             left: selLeft,
             width: selWidth,
             height: tabH,
@@ -646,24 +645,20 @@ export const WordSearchGrid = ({
                          let tabStyle: React.CSSProperties;
                          if (isVert) {
                            if (vertTabGoesLeft) {
-                             // Tabs on LEFT side of tiles
-                             tabStyle = { position: 'absolute', right: '100%', top: 0, width: 18, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, paddingRight: 3 };
+                             tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            } else {
-                             // Normal: tabs on RIGHT side
-                             tabStyle = { position: 'absolute', left: '100%', top: 0, width: 18, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, paddingLeft: 3 };
+                             tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: 22, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            }
                          } else {
                            if (horizTabGoesBottom) {
-                             // Tabs BELOW tiles
-                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                             tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            } else {
-                             // Normal: tabs ABOVE tiles
-                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
+                             tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: 20, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            }
                          }
                          return (
                            <div style={tabStyle}>
-                             <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
+                             <span className="text-[7px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
                            </div>
                          );
                        }
