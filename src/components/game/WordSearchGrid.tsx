@@ -733,10 +733,10 @@ export const WordSearchGrid = ({
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
               const isVert = activeWord.direction === 'vertical';
-              if (isVert) {
+              if (isVert && !edgeLayout?.vertUtilBelow) {
+                // Normal vertical: utility column on left
                 return (
                   <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between px-1" style={{ width: 44, pointerEvents: 'auto', paddingTop: 32, paddingBottom: 6 }}>
-                    {/* Guess value aligned to start halfway down first tile */}
                     {!activeWord.is_solved ? (
                       <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
                         {hasGuessLetters ? (
@@ -746,9 +746,7 @@ export const WordSearchGrid = ({
                         )}
                       </span>
                     ) : <span />}
-                    {/* Spacer */}
                     <div className="flex-1" />
-                    {/* Buttons at bottom */}
                     <div className="flex flex-col items-center gap-1.5">
                       {wordGuesses.length > 0 && (
                         <button
@@ -763,9 +761,7 @@ export const WordSearchGrid = ({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (!showDefinition && !definition) {
-                              fetchDefinition(activeWord.word!);
-                            }
+                            if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                             setShowDefinition(prev => !prev);
                           }}
                           className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
@@ -778,8 +774,14 @@ export const WordSearchGrid = ({
                   </div>
                 );
               }
+
+              // Horizontal utility bar (used for: normal horizontal, reversed horizontal top, vertical edge-below)
+              const utilPosition = edgeLayout?.horizReversed
+                ? "absolute top-0 left-0 right-0"
+                : "absolute bottom-0 left-0 right-0";
+
               return (
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
+                <div className={`${utilPosition} flex items-center justify-between px-2.5`} style={{ height: 32, pointerEvents: 'auto' }}>
                   {!activeWord.is_solved && (
                     <span className="text-[12px] font-medium text-white/50 tabular-nums whitespace-nowrap">
                       {hasGuessLetters ? (
@@ -804,9 +806,7 @@ export const WordSearchGrid = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!showDefinition && !definition) {
-                            fetchDefinition(activeWord.word!);
-                          }
+                          if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                           setShowDefinition(prev => !prev);
                         }}
                         className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
