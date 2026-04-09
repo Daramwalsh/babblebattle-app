@@ -232,10 +232,10 @@ export const WordSearchGrid = ({
       const atRight = activeWordBounds.maxCol === gridCols - 1;
       const atBottom = activeWordBounds.maxRow === gridRows - 1;
 
-      const selTop = tlRect.top - gridRect.top - 2;
-      const selLeft = tlRect.left - gridRect.left - 2;
-      const selWidth = brRect.right - tlRect.left + 4;
-      const selHeight = brRect.bottom - tlRect.top + 4;
+      const selTop = tlRect.top - gridRect.top - 4;
+      const selLeft = tlRect.left - gridRect.left - 4;
+      const selWidth = brRect.right - tlRect.left + 8;
+      const selHeight = brRect.bottom - tlRect.top + 8;
 
       let bStyle: React.CSSProperties;
 
@@ -247,7 +247,7 @@ export const WordSearchGrid = ({
             position: 'absolute',
             top: selTop,
             left: selLeft - tabW,
-            width: tabW + 2,
+            width: tabW,
             height: selHeight,
             background: 'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
@@ -261,8 +261,8 @@ export const WordSearchGrid = ({
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft + selWidth - 2,
-            width: tabW + 2,
+            left: selLeft + selWidth,
+            width: tabW,
             height: selHeight,
             background: 'linear-gradient(270deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
@@ -278,10 +278,10 @@ export const WordSearchGrid = ({
           // Tabs below
           bStyle = {
             position: 'absolute',
-            top: selTop + selHeight - 2,
+            top: selTop + selHeight,
             left: selLeft,
             width: selWidth,
-            height: tabH + 2,
+            height: tabH,
             background: 'linear-gradient(0deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0 0 0.4rem 0.4rem',
@@ -296,7 +296,7 @@ export const WordSearchGrid = ({
             top: selTop - tabH,
             left: selLeft,
             width: selWidth,
-            height: tabH + 2,
+            height: tabH,
             background: 'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem 0.4rem 0 0',
@@ -655,10 +655,10 @@ export const WordSearchGrid = ({
                          } else {
                            if (horizTabGoesBottom) {
                              // Tabs BELOW tiles
-                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: -1, paddingBottom: 3 };
+                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            } else {
                              // Normal: tabs ABOVE tiles
-                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 3 };
+                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            }
                          }
                          return (
