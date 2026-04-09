@@ -68,7 +68,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
   return (
     <div className="w-full max-w-2xl mx-auto px-2">
       <div className="flex items-center justify-between h-9 px-3 rounded-lg"
-        style={{ background: 'linear-gradient(180deg, hsl(var(--background) / 0.6) 0%, hsl(var(--background) / 0.9) 100%)' }}
+        style={{ background: 'linear-gradient(180deg, hsl(var(--muted) / 0.5) 0%, hsl(var(--background) / 0.95) 100%)' }}
       >
         {/* Guess score */}
         {!activeWord ? (
