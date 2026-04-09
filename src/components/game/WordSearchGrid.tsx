@@ -156,6 +156,30 @@ export const WordSearchGrid = ({
     };
   }, [activeWordId, words]);
 
+  // Edge detection for adaptive layouts
+  const edgeLayout = useMemo(() => {
+    if (!activeWordBounds) return null;
+    const isVert = activeWordBounds.minCol === activeWordBounds.maxCol
+      && activeWordBounds.minRow !== activeWordBounds.maxRow;
+    const gridCols = board[0]?.length || 15;
+    const gridRows = board.length || 15;
+    const isAtLeftEdge = activeWordBounds.minCol === 0;
+    const isAtRightEdge = activeWordBounds.maxCol === gridCols - 1;
+    const isAtBottomEdge = activeWordBounds.maxRow === gridRows - 1;
+    return {
+      isVert,
+      isAtLeftEdge,
+      isAtRightEdge,
+      isAtBottomEdge,
+      // Vertical: utility moves below when at left edge
+      vertUtilBelow: isVert && isAtLeftEdge,
+      // Vertical: tabs move to left when at right edge
+      vertTabsLeft: isVert && isAtRightEdge,
+      // Horizontal: reverse layout (utility top, tabs bottom) when at bottom edge
+      horizReversed: !isVert && isAtBottomEdge,
+    };
+  }, [activeWordBounds, board]);
+
   // Backdrop style (larger than overlay, behind it)
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
 
@@ -243,11 +267,53 @@ export const WordSearchGrid = ({
     // Backdrop extends further than the border overlay
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const pad = isVertWord ? 6 : 6;
-    const topPad = isVertWord ? pad + 11 : pad + 14; // horizontal: extra top so tabs aren't flush
-    const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs; horizontal: tight
-    const leftPad = isVertWord ? pad + 44 : pad + 8; // vertical: extra left for utility column; horizontal: extra for score bubble
-    const bottomExtra = isVertWord ? 0 : 32; // horizontal: extra bottom for utility bar
+    const pad = 6;
+
+    // Edge-aware padding
+    const gridCols = board[0]?.length || 15;
+    const gridRows = board.length || 15;
+    const atLeft = activeWordBounds.minCol === 0;
+    const atRight = activeWordBounds.maxCol === gridCols - 1;
+    const atBottom = activeWordBounds.maxRow === gridRows - 1;
+
+    let topPad: number, leftPad: number, rightPad: number, bottomExtra: number;
+
+    if (isVertWord) {
+      if (atLeft) {
+        // Utility below, tabs right
+        topPad = pad + 11;
+        leftPad = pad;
+        rightPad = pad + 16;
+        bottomExtra = 32;
+      } else if (atRight) {
+        // Tabs left, utility below
+        topPad = pad + 11;
+        leftPad = pad + 16;
+        rightPad = pad;
+        bottomExtra = 32;
+      } else {
+        // Normal: utility left, tabs right
+        topPad = pad + 11;
+        leftPad = pad + 44;
+        rightPad = pad + 16;
+        bottomExtra = 0;
+      }
+    } else {
+      if (atBottom) {
+        // Reversed: utility on top, tabs at bottom
+        topPad = pad + 32;
+        leftPad = pad + 8;
+        rightPad = pad;
+        bottomExtra = 14;
+      } else {
+        // Normal: tabs on top, utility at bottom
+        topPad = pad + 14;
+        leftPad = pad + 8;
+        rightPad = pad;
+        bottomExtra = 32;
+      }
+    }
+
     setBackdropStyle({
       position: 'absolute',
       top: tlRect.top - gridRect.top - topPad,
@@ -590,9 +656,27 @@ export const WordSearchGrid = ({
                       if (isActive && letter) {
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
-                           const tabStyle: React.CSSProperties = isVert
-                             ? { position: 'absolute', left: '100%', top: 0, width: 18, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, paddingLeft: 3 }
-                             : { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 3 };
+                         // Edge-aware tab positioning
+                         const vertTabGoesLeft = edgeLayout?.vertTabsLeft;
+                         const horizTabGoesBottom = edgeLayout?.horizReversed;
+                         let tabStyle: React.CSSProperties;
+                         if (isVert) {
+                           if (vertTabGoesLeft) {
+                             // Tabs on LEFT side of tiles
+                             tabStyle = { position: 'absolute', right: '100%', top: 0, width: 18, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, paddingRight: 3 };
+                           } else {
+                             // Normal: tabs on RIGHT side
+                             tabStyle = { position: 'absolute', left: '100%', top: 0, width: 18, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1, paddingLeft: 3 };
+                           }
+                         } else {
+                           if (horizTabGoesBottom) {
+                             // Tabs BELOW tiles
+                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: -1, paddingBottom: 3 };
+                           } else {
+                             // Normal: tabs ABOVE tiles
+                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 3 };
+                           }
+                         }
                          return (
                            <div style={tabStyle}>
                              <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
@@ -649,10 +733,10 @@ export const WordSearchGrid = ({
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
               const isVert = activeWord.direction === 'vertical';
-              if (isVert) {
+              if (isVert && !edgeLayout?.vertUtilBelow) {
+                // Normal vertical: utility column on left
                 return (
                   <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between px-1" style={{ width: 44, pointerEvents: 'auto', paddingTop: 32, paddingBottom: 6 }}>
-                    {/* Guess value aligned to start halfway down first tile */}
                     {!activeWord.is_solved ? (
                       <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
                         {hasGuessLetters ? (
@@ -662,9 +746,7 @@ export const WordSearchGrid = ({
                         )}
                       </span>
                     ) : <span />}
-                    {/* Spacer */}
                     <div className="flex-1" />
-                    {/* Buttons at bottom */}
                     <div className="flex flex-col items-center gap-1.5">
                       {wordGuesses.length > 0 && (
                         <button
@@ -679,9 +761,7 @@ export const WordSearchGrid = ({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (!showDefinition && !definition) {
-                              fetchDefinition(activeWord.word!);
-                            }
+                            if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                             setShowDefinition(prev => !prev);
                           }}
                           className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
@@ -694,8 +774,14 @@ export const WordSearchGrid = ({
                   </div>
                 );
               }
+
+              // Horizontal utility bar (used for: normal horizontal, reversed horizontal top, vertical edge-below)
+              const utilPosition = edgeLayout?.horizReversed
+                ? "absolute top-0 left-0 right-0"
+                : "absolute bottom-0 left-0 right-0";
+
               return (
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
+                <div className={`${utilPosition} flex items-center justify-between px-2.5`} style={{ height: 32, pointerEvents: 'auto' }}>
                   {!activeWord.is_solved && (
                     <span className="text-[12px] font-medium text-white/50 tabular-nums whitespace-nowrap">
                       {hasGuessLetters ? (
@@ -720,9 +806,7 @@ export const WordSearchGrid = ({
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (!showDefinition && !definition) {
-                            fetchDefinition(activeWord.word!);
-                          }
+                          if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                           setShowDefinition(prev => !prev);
                         }}
                         className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
