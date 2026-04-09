@@ -170,6 +170,8 @@ export const WordSearchGrid = ({
 
   // Backdrop style (larger than overlay, behind it)
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
+  // Tab size capped at 50% of tile size
+  const [tabSizePx, setTabSizePx] = useState(14);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
