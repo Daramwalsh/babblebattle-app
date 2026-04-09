@@ -60,8 +60,6 @@ export const WordSearchGrid = ({
   previousGuesses,
   previousFeedback,
   lastPlayedWordId,
-  guessHistory,
-  profiles,
   scoreAnims,
   wordScoreAnim
 }: WordSearchGridProps) => {
