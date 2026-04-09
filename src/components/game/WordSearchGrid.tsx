@@ -244,7 +244,7 @@ export const WordSearchGrid = ({
     const pad = 6;
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const topPad = isVertWord ? pad : pad + 16; // horizontal: extra top for tabs
+    const topPad = isVertWord ? pad + 11 : pad + 16; // vertical: extra top for score bubble; horizontal: extra top for tabs
     const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs
     const leftPad = isVertWord ? pad + 44 : pad; // vertical: extra left for utility column
     const bottomExtra = isVertWord ? 0 : 32; // horizontal: extra bottom for utility bar
