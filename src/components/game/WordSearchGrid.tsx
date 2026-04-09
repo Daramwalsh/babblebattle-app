@@ -243,7 +243,7 @@ export const WordSearchGrid = ({
       // Cap tab size at 50% of tile dimension
       const tileW = tlRect.width;
       const tileH = tlRect.height;
-      const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.55 : 0.5));
+      const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.6 : 0.5));
       setTabSizePx(computedTabSize);
 
       let bStyle: React.CSSProperties;
@@ -258,7 +258,7 @@ export const WordSearchGrid = ({
             left: selLeft - tabW - gap,
             width: selWidth + tabW + gap,
             height: selHeight,
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
+            background: 'linear-gradient(90deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.65) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem',
             pointerEvents: 'none',
@@ -272,7 +272,7 @@ export const WordSearchGrid = ({
             left: selLeft,
             width: selWidth + tabW + gap,
             height: selHeight,
-            background: 'linear-gradient(270deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
+            background: 'linear-gradient(270deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.65) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem',
             pointerEvents: 'none',
@@ -289,7 +289,7 @@ export const WordSearchGrid = ({
             left: selLeft,
             width: selWidth,
             height: selHeight + tabH + gap,
-            background: 'linear-gradient(0deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
+            background: 'linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.65) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem',
             pointerEvents: 'none',
@@ -303,7 +303,7 @@ export const WordSearchGrid = ({
             left: selLeft,
             width: selWidth,
             height: selHeight + tabH + gap,
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
+            background: 'linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.65) 100%)',
             backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem',
             pointerEvents: 'none',
