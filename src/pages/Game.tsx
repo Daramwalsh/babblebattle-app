@@ -737,20 +737,20 @@ const Game = () => {
                 return (
                   <div
                     key={participant.user_id}
-                    className={`rounded-lg p-1.5 sm:p-2 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? 'border-2 border-primary bg-muted/50' : 'border-0 bg-card'}`}
+                    className={`rounded-lg p-1 sm:p-1.5 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? 'border-2 border-primary bg-muted/50' : 'border-0 bg-card'}`}
                     onClick={() => navigate(`/profile/${participant.user_id}`)}
                   >
-                    <div className="flex items-center gap-1.5 sm:gap-3 h-full">
-                      <div className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1">
+                    <div className="flex items-center gap-1.5 sm:gap-2 h-full">
+                      <div className="flex-shrink-0 aspect-square h-full min-h-[1.4rem] max-h-[2.5rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-0.5">
                         {participant.profiles.avatar_url ? (
                           <img src={participant.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <span className="text-sm sm:text-lg font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
+                          <span className="text-xs sm:text-sm font-bold text-muted-foreground">{participant.profiles.display_name.charAt(0).toUpperCase()}</span>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[10px] sm:text-xs font-bold truncate">{participant.profiles.display_name}</p>
-                        <p className="text-base sm:text-xl font-bold text-primary">{participant.score}</p>
+                        <p className="text-[9px] sm:text-[10px] font-bold truncate">{participant.profiles.display_name}</p>
+                        <p className="text-sm sm:text-lg font-bold text-primary">{participant.score}</p>
                       </div>
                     </div>
                   </div>
