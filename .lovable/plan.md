@@ -1,48 +1,43 @@
-# Refine Selected Word Overlay — Glassmorphism Tray + Bottom Utility Bar
+# Fix Vertical Word Selection Layout
 
-## Summary
+## Problem
 
-Restyle the selected word overlay to use a glassmorphism pill-shaped tray with backdrop blur, refine the bottom utility bar layout, move multiplier labels to colored pills inside tiles, and ensure proper padding/centering.
+For vertical words, the backdrop and tabs don't account for direction:
+
+- Backdrop always adds extra top space (for horizontal tabs) and bottom space (for utility bar), but vertical words need extra **left** space for tabs and the utility bar should still be at the bottom
+- Premium tabs currently extend to the **left** (`right: '100%'`), which is incorrect per the design, they should be on right 
+- The utility bar renders horizontally at the bottom regardless of direction — this is fine, but the backdrop sizing needs adjustment
 
 ## Changes — `src/components/game/WordSearchGrid.tsx`
 
-### 1. Glassmorphism Tray (backdrop div, ~line 245-255)
+### 1. Direction-aware backdrop sizing (~lines 243-258)
 
-- Change `backgroundColor: 'rgba(0,0,0,0.70)'` → `rgba(0,0,0,0.70)` with `backdropFilter: 'blur(16px)'`
-- Change `borderRadius: '0.5rem'` → `'1rem'` (pill shape)
-- Increase `pad` from 12 → 14 for more breathing room so pink border doesn't touch edges
+Detect whether the active word is vertical by checking if `minRow !== maxRow && minCol === maxCol`. Then:
 
-### 2. Bottom Utility Bar (~lines 638-678)
+- **Horizontal (current behavior)**: `topPad = pad + 16` for tabs above, bottom gets `+32` for utility bar
+- **Vertical**: `leftPad = pad + 16` for tabs to the left, `topPad = pad` (no extra top), bottom still gets `+32` for utility bar at bottom
 
-- Left side: "Guess Value: [X]" in muted grey (`text-white/50`) small sans-serif (`text-[12px]`)
-- Right side: Two circular dark buttons (`bg-gray-800/90`) with History clock and Info icons
-- Increase bar height from 36 → 32 (tighter), buttons stay at 26px
+```
+const isVert = activeWordBounds.minCol === activeWordBounds.maxCol 
+            && activeWordBounds.minRow !== activeWordBounds.maxRow;
+const leftPad = isVert ? pad + 16 : pad;
+const topPad = isVert ? pad : pad + 16;
+```
 
-### 3. Multiplier Labels as Colored Pills Inside Tiles (~lines 571-604)
+Update backdrop `top`, `left`, `width`, `height` to use `leftPad` and `topPad` accordingly.
 
-- For **both** active and inactive tiles: replace the corner triangle and the floating tab with a tiny colored pill centered at the **bottom** of the tile
-- Pill styling: solid background (rose for word multipliers, cyan for 3L, orange for 2L), white bold text, `rounded-full`, ~14×10px, positioned `absolute bottom-0 left-1/2 -translate-x-1/2`
-- Remove the corner triangle div and the active-only floating tab div entirely
-- Semi-transparent on solved/feedback tiles (`opacity: 0.5`)
+### 2. Vertical premium tabs to the right
 
+Current `right: '100%'` positioning is incorrect. The tab text alignment uses `alignItems: 'center'` which is already fine for vertical. The tabs should be on right
 
+### 3. Utility bar stays horizontal at bottom for both orientations (no change needed)
 
-### 6. Points Badge
+The bottom bar with "Guess:", History, and Info buttons stays at the bottom in both layouts.
 
-- Stays on the pink border overlay at top-left — no change needed
+### 4. Points badge vertical positioning (check ~lines 711-714)
 
-## Technical Details
+For vertical words, the badge is at top-left — this should remain unchanged.
 
+## Summary
 
-| Area                         | Current                      | New                             |
-| ---------------------------- | ---------------------------- | ------------------------------- |
-| Backdrop filter              | none                         | `blur(16px)`                    |
-| Backdrop border-radius       | `0.5rem`                     | `1rem`                          |
-| Backdrop padding             | 12px                         | 14px                            |
-| Premium indicator (inactive) | Corner triangle bottom-right | Colored pill bottom-center      |
-| Premium indicator (active)   | Floating tab above/left      | Same colored pill bottom-center |
-| &nbsp;                       | &nbsp;                       | &nbsp;                          |
-| Utility bar buttons          | `bg-muted/80`                | `bg-gray-800/90`                |
-
-
-Single file change. No backend or state changes needed.
+Single change area: the backdrop sizing calculation needs to become direction-aware, allocating left padding for vertical tabs instead of top padding. 
