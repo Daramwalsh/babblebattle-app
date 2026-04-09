@@ -2,7 +2,7 @@ import { useRef, useState, useLayoutEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
-import { X } from "lucide-react";
+
 import type { ScoreAnimData } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
@@ -21,8 +21,6 @@ interface WordSearchGridProps {
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   lastPlayedWordId: string | null;
-  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
-  profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   scoreAnims?: ScoreAnimData[];
   wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
 }
