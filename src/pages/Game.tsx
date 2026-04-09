@@ -835,7 +835,7 @@ const Game = () => {
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {!isGameOver && (
-          <div className="relative flex justify-center min-h-[4rem]">
+          <div className="relative flex justify-center min-h-[10rem]">
             {isMultiplayer && !isMyTurn && (
               <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">Waiting for opponent's turn...</span></div>
             )}
