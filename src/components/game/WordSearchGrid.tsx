@@ -232,10 +232,10 @@ export const WordSearchGrid = ({
       const atRight = activeWordBounds.maxCol === gridCols - 1;
       const atBottom = activeWordBounds.maxRow === gridRows - 1;
 
-      const selTop = tlRect.top - gridRect.top - 2;
-      const selLeft = tlRect.left - gridRect.left - 2;
-      const selWidth = brRect.right - tlRect.left + 4;
-      const selHeight = brRect.bottom - tlRect.top + 4;
+      const selTop = tlRect.top - gridRect.top - 4;
+      const selLeft = tlRect.left - gridRect.left - 4;
+      const selWidth = brRect.right - tlRect.left + 8;
+      const selHeight = brRect.bottom - tlRect.top + 8;
 
       let bStyle: React.CSSProperties;
 
