@@ -217,26 +217,26 @@ const PlayerCardsWithNotch = ({
           const p = sortedParticipants[0];
           return (
             <div
-              className="flex-1 min-w-0 rounded-l-lg p-1.5 sm:p-2 pr-6 sm:pr-7 transition-colors relative cursor-pointer"
+              className="flex-1 min-w-0 rounded-l-lg p-1 sm:p-1.5 pr-6 sm:pr-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
             >
-              <div className="flex items-center gap-1.5 sm:gap-3 h-full">
+              <div className="flex items-center gap-1.5 sm:gap-2 h-full">
                 <div
                   ref={leftAvatarRef}
-                  className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1"
+                  className="flex-shrink-0 aspect-square h-full min-h-[1.4rem] max-h-[2.5rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-0.5"
                 >
                   {p.profiles.avatar_url ? (
                     <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-sm sm:text-lg font-bold text-muted-foreground">
+                    <span className="text-xs sm:text-sm font-bold text-muted-foreground">
                       {p.profiles.display_name.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-[9px] sm:text-[10px] font-bold truncate">{p.profiles.display_name}</p>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                    <p className="text-sm sm:text-lg font-bold text-primary">{p.score}</p>
                     {showPoke && pokeIsLeft && (
                       <button
                         onClick={handlePoke}
@@ -258,24 +258,24 @@ const PlayerCardsWithNotch = ({
           const p = sortedParticipants[1];
           return (
             <div
-              className="flex-1 min-w-0 rounded-r-lg p-1.5 sm:p-2 pl-6 sm:pl-7 transition-colors relative cursor-pointer"
+              className="flex-1 min-w-0 rounded-r-lg p-1 sm:p-1.5 pl-6 sm:pl-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
             >
-              <div className="flex items-center gap-1.5 sm:gap-3 h-full flex-row-reverse">
+              <div className="flex items-center gap-1.5 sm:gap-2 h-full flex-row-reverse">
                 <div
                   ref={rightAvatarRef}
-                  className="flex-shrink-0 aspect-square h-full min-h-[1.7rem] max-h-[3.4rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-1"
+                  className="flex-shrink-0 aspect-square h-full min-h-[1.4rem] max-h-[2.5rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-0.5"
                 >
                   {p.profiles.avatar_url ? (
                     <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-sm sm:text-lg font-bold text-muted-foreground">
+                    <span className="text-xs sm:text-sm font-bold text-muted-foreground">
                       {p.profiles.display_name.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0 text-right">
-                  <p className="text-[10px] sm:text-xs font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-[9px] sm:text-[10px] font-bold truncate">{p.profiles.display_name}</p>
                   <div className="flex items-center gap-1.5 justify-end">
                     {showPoke && !pokeIsLeft && (
                       <button
@@ -286,7 +286,7 @@ const PlayerCardsWithNotch = ({
                         {poking ? "..." : "Poke 👈"}
                       </button>
                     )}
-                    <p className="text-base sm:text-xl font-bold text-primary">{p.score}</p>
+                    <p className="text-sm sm:text-lg font-bold text-primary">{p.score}</p>
                   </div>
                 </div>
               </div>
