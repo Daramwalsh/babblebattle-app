@@ -206,52 +206,97 @@ export const WordSearchGrid = ({
       zIndex: 25,
     });
 
-    // Backdrop extends further than the border overlay
+    // Backdrop only shows behind premium tabs strip, not a full box
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const pad = 6;
 
-    // Edge-aware padding
-    const gridCols = board[0]?.length || 15;
-    const gridRows = board.length || 15;
-    const atLeft = activeWordBounds.minCol === 0;
-    const atRight = activeWordBounds.maxCol === gridCols - 1;
-    const atBottom = activeWordBounds.maxRow === gridRows - 1;
-
-    let topPad: number, leftPad: number, rightPad: number, bottomExtra: number;
-
-    if (isVertWord) {
-      // Vertical: tabs on right (or left at right edge), no utility bar
-      topPad = pad + 11;
-      leftPad = atRight ? pad + 16 : pad;
-      rightPad = atRight ? pad : pad + 16;
-      bottomExtra = 0;
-    } else {
-      // Horizontal: tabs on top (or bottom at bottom edge), no utility bar
-      if (atBottom) {
-        topPad = pad + 2;
-        leftPad = pad + 8;
-        rightPad = pad;
-        bottomExtra = 14;
-      } else {
-        topPad = pad + 14;
-        leftPad = pad + 8;
-        rightPad = pad;
-        bottomExtra = 0;
-      }
-    }
-
-    setBackdropStyle({
-      position: 'absolute',
-      top: tlRect.top - gridRect.top - topPad,
-      left: tlRect.left - gridRect.left - leftPad,
-      width: brRect.right - tlRect.left + leftPad + rightPad,
-      height: brRect.bottom - tlRect.top + topPad + pad + bottomExtra,
-      backgroundColor: 'rgba(0,0,0,0.70)',
-      borderRadius: '0.5rem',
-      pointerEvents: 'none',
-      zIndex: 19,
+    // Check if active word has any premium tiles (tabs only show on premium cells)
+    const activeWord = words.find(w => w.id === activeWordId);
+    const activeCells = activeWord
+      ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
+      : [];
+    const hasPremiumTabs = activeCells.some(c => {
+      const key = `${c.row}-${c.col}`;
+      return TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
     });
+
+    if (!hasPremiumTabs) {
+      setBackdropStyle(null);
+    } else {
+      const gridCols = board[0]?.length || 15;
+      const gridRows = board.length || 15;
+      const atRight = activeWordBounds.maxCol === gridCols - 1;
+      const atBottom = activeWordBounds.maxRow === gridRows - 1;
+
+      const selTop = tlRect.top - gridRect.top - 2;
+      const selLeft = tlRect.left - gridRect.left - 2;
+      const selWidth = brRect.right - tlRect.left + 4;
+      const selHeight = brRect.bottom - tlRect.top + 4;
+
+      let bStyle: React.CSSProperties;
+
+      if (isVertWord) {
+        const tabW = 18;
+        if (atRight) {
+          // Tabs on left
+          bStyle = {
+            position: 'absolute',
+            top: selTop,
+            left: selLeft - tabW,
+            width: tabW + 2,
+            height: selHeight,
+            background: 'linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            borderRadius: '0.4rem 0 0 0.4rem',
+            pointerEvents: 'none',
+            zIndex: 19,
+          };
+        } else {
+          // Tabs on right
+          bStyle = {
+            position: 'absolute',
+            top: selTop,
+            left: selLeft + selWidth - 2,
+            width: tabW + 2,
+            height: selHeight,
+            background: 'linear-gradient(270deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            borderRadius: '0 0.4rem 0.4rem 0',
+            pointerEvents: 'none',
+            zIndex: 19,
+          };
+        }
+      } else {
+        const tabH = 16;
+        if (atBottom) {
+          // Tabs below
+          bStyle = {
+            position: 'absolute',
+            top: selTop + selHeight - 2,
+            left: selLeft,
+            width: selWidth,
+            height: tabH + 2,
+            background: 'linear-gradient(0deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            borderRadius: '0 0 0.4rem 0.4rem',
+            pointerEvents: 'none',
+            zIndex: 19,
+          };
+        } else {
+          // Tabs above
+          bStyle = {
+            position: 'absolute',
+            top: selTop - tabH,
+            left: selLeft,
+            width: selWidth,
+            height: tabH + 2,
+            background: 'linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            borderRadius: '0.4rem 0.4rem 0 0',
+            pointerEvents: 'none',
+            zIndex: 19,
+          };
+        }
+      }
+
+      setBackdropStyle(bStyle);
+    }
   }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
 
   // Determine premium square type based on position — O(1) Set lookups
