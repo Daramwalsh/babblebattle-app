@@ -1,11 +1,9 @@
-import { useRef, useState, useLayoutEffect, useMemo, useEffect, useCallback } from "react";
+import { useRef, useState, useLayoutEffect, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
-import { History, X, Info } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import type { ScoreAnimData } from "@/lib/scrabbleValues";
-import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import TileScoreAnimation from "./TileScoreAnimation";
 import WordScoreAnimation from "./WordScoreAnimation";
 import type { GameWord } from "@/types/game";
@@ -23,8 +21,6 @@ interface WordSearchGridProps {
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   lastPlayedWordId: string | null;
-  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
-  profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   scoreAnims?: ScoreAnimData[];
   wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
 }
@@ -64,19 +60,11 @@ export const WordSearchGrid = ({
   previousGuesses,
   previousFeedback,
   lastPlayedWordId,
-  guessHistory,
-  profiles,
   scoreAnims,
   wordScoreAnim
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const prevActiveWordRef = useRef(activeWordId);
-  if (prevActiveWordRef.current !== activeWordId) {
-    prevActiveWordRef.current = activeWordId;
-    if (showHistory) setShowHistory(false);
-  }
 
   // ─── Pre-computed cell-to-word map for O(1) lookups ───
   const cellToWordMap = useMemo(() => {
@@ -183,52 +171,6 @@ export const WordSearchGrid = ({
   // Backdrop style (larger than overlay, behind it)
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
 
-  // Live guess score calculator
-  const guessValue = useMemo(() => {
-    if (!activeWordId) return 0;
-    const activeWord = words.find(w => w.id === activeWordId);
-    if (!activeWord || activeWord.is_solved) return 0;
-    const guess = guesses.get(activeWordId) || '';
-    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-    let sum = 0;
-    for (let i = 0; i < cells.length; i++) {
-      const ch = guess[i];
-      if (ch && ch !== ' ') {
-        sum += getScrabbleLetterValue(ch) * getLetterMultiplier(cells[i].row, cells[i].col);
-      }
-    }
-    return sum * getWordMultiplier(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-  }, [activeWordId, words, guesses]);
-
-  // Definition state for solved words
-  const [showDefinition, setShowDefinition] = useState(false);
-  const [definition, setDefinition] = useState<string | null>(null);
-  const [definitionLoading, setDefinitionLoading] = useState(false);
-  const prevActiveDefRef = useRef(activeWordId);
-  if (prevActiveDefRef.current !== activeWordId) {
-    prevActiveDefRef.current = activeWordId;
-    if (showDefinition) setShowDefinition(false);
-    setDefinition(null);
-  }
-
-  const fetchDefinition = useCallback(async (word: string) => {
-    setDefinitionLoading(true);
-    try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
-        setDefinition(meaning || 'No definition found.');
-      } else {
-        setDefinition('No definition found.');
-      }
-    } catch {
-      setDefinition('Unable to load definition.');
-    } finally {
-      setDefinitionLoading(false);
-    }
-  }, []);
-
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
     if (!activeWordBounds || !gridRef.current) {
@@ -279,38 +221,23 @@ export const WordSearchGrid = ({
     let topPad: number, leftPad: number, rightPad: number, bottomExtra: number;
 
     if (isVertWord) {
-      if (atLeft) {
-        // Utility below, tabs right
-        topPad = pad + 11;
-        leftPad = pad;
-        rightPad = pad + 16;
-        bottomExtra = 32;
-      } else if (atRight) {
-        // Tabs left, utility below
-        topPad = pad + 11;
-        leftPad = pad + 16;
-        rightPad = pad;
-        bottomExtra = 32;
-      } else {
-        // Normal: utility left, tabs right
-        topPad = pad + 11;
-        leftPad = pad + 44;
-        rightPad = pad + 16;
-        bottomExtra = 0;
-      }
+      // Vertical: tabs on right (or left at right edge), no utility bar
+      topPad = pad + 11;
+      leftPad = atRight ? pad + 16 : pad;
+      rightPad = atRight ? pad : pad + 16;
+      bottomExtra = 0;
     } else {
+      // Horizontal: tabs on top (or bottom at bottom edge), no utility bar
       if (atBottom) {
-        // Reversed: utility on top, tabs at bottom
-        topPad = pad + 32;
+        topPad = pad + 2;
         leftPad = pad + 8;
         rightPad = pad;
         bottomExtra = 14;
       } else {
-        // Normal: tabs on top, utility at bottom
         topPad = pad + 14;
         leftPad = pad + 8;
         rightPad = pad;
-        bottomExtra = 32;
+        bottomExtra = 0;
       }
     }
 
@@ -726,100 +653,7 @@ export const WordSearchGrid = ({
 
         {/* Black backdrop behind the selection */}
         {backdropStyle && (
-          <div style={backdropStyle}>
-            {(() => {
-              const activeWord = words.find(w => w.id === activeWordId);
-              if (!activeWord) return null;
-              const wordGuesses = guessHistory?.get(activeWord.id) || [];
-              const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
-              const isVert = activeWord.direction === 'vertical';
-              if (isVert && !edgeLayout?.vertUtilBelow) {
-                // Normal vertical: utility column on left
-                return (
-                  <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-between px-1" style={{ width: 44, pointerEvents: 'auto', paddingTop: 32, paddingBottom: 6 }}>
-                    {!activeWord.is_solved ? (
-                      <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
-                        {hasGuessLetters ? (
-                          <>Guess:<br/><span className="text-white/80">{guessValue}</span></>
-                        ) : (
-                          <>Guess:<br/>—</>
-                        )}
-                      </span>
-                    ) : <span />}
-                    <div className="flex-1" />
-                    <div className="flex flex-col items-center gap-1.5">
-                      {wordGuesses.length > 0 && (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
-                          className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                          style={{ width: 26, height: 26 }}
-                        >
-                          <History className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {activeWord.is_solved && activeWord.word && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
-                            setShowDefinition(prev => !prev);
-                          }}
-                          className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                          style={{ width: 26, height: 26 }}
-                        >
-                          <Info className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              }
-
-              // Horizontal utility bar (used for: normal horizontal, reversed horizontal top, vertical edge-below)
-              const utilPosition = edgeLayout?.horizReversed
-                ? "absolute top-0 left-0 right-0"
-                : "absolute bottom-0 left-0 right-0";
-
-              return (
-                <div className={`${utilPosition} flex items-center justify-between px-2.5`} style={{ height: 32, pointerEvents: 'auto' }}>
-                  {!activeWord.is_solved && (
-                    <span className="text-[12px] font-medium text-white/50 tabular-nums whitespace-nowrap">
-                      {hasGuessLetters ? (
-                         <>Guess: <span className="text-white/80">{guessValue}</span></>
-                       ) : (
-                         <>Guess: —</>
-                       )}
-                    </span>
-                  )}
-                  {activeWord.is_solved && <span />}
-                  <div className="flex items-center gap-1.5">
-                    {wordGuesses.length > 0 && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
-                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                        style={{ width: 26, height: 26 }}
-                      >
-                        <History className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {activeWord.is_solved && activeWord.word && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
-                          setShowDefinition(prev => !prev);
-                        }}
-                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                        style={{ width: 26, height: 26 }}
-                      >
-                        <Info className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
+          <div style={backdropStyle} />
         )}
 
         {/* Pixel-perfect border overlay using measured cell positions */}
@@ -847,88 +681,6 @@ export const WordSearchGrid = ({
               }}
             >
               {activeWord.points}
-            </div>
-          );
-        })()}
-
-        {/* Definition popover */}
-        {showDefinition && activeWordId && (() => {
-          const activeWord = words.find(w => w.id === activeWordId);
-          if (!activeWord || !backdropStyle) return null;
-          const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
-          return (
-            <div
-              className="absolute z-[61] bg-card border border-border rounded-lg shadow-xl p-3 max-w-[220px]"
-              style={{ top, left: backdropStyle.left as number, pointerEvents: 'auto' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-bold text-foreground uppercase">{activeWord.word}</span>
-                <button onClick={() => setShowDefinition(false)} className="text-muted-foreground hover:text-foreground ml-2">
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-snug">
-                {definitionLoading ? 'Loading...' : definition || 'No definition found.'}
-              </p>
-            </div>
-          );
-        })()}
-
-        {/* Guess History Panel - positioned below the selection */}
-        {showHistory && activeWordId && (() => {
-          const wordGuesses = guessHistory?.get(activeWordId) || [];
-          if (wordGuesses.length === 0) return null;
-          if (!backdropStyle) return null;
-          const top = (backdropStyle.top as number) + (backdropStyle.height as number) + 4;
-          return (
-            <div
-              className="absolute z-[60] bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
-              style={{
-                top,
-                left: backdropStyle.left as number,
-                minWidth: backdropStyle.width as number,
-                maxWidth: 320,
-                pointerEvents: 'auto',
-              }}
-              onClick={e => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <History className="h-3 w-3 text-primary" />
-                  Guess History
-                </h3>
-                <button onClick={() => setShowHistory(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-              <ScrollArea className="flex-1 px-2 py-2 max-h-[160px]">
-                <div className="flex flex-col gap-1 items-center">
-                  {wordGuesses.map((g, i) => (
-                    <div key={i} className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
-                      <div className="flex gap-0.5">
-                        {g.guess.split('').map((letter, j) => {
-                          const fb = g.feedback[j];
-                          const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
-                          return (
-                            <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-sm`}>
-                              {letter.toUpperCase()}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {profiles && (
-                        <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
-                          <span className="text-[7px] font-bold text-muted-foreground">
-                            {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
             </div>
           );
         })()}
