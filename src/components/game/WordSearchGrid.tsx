@@ -267,11 +267,53 @@ export const WordSearchGrid = ({
     // Backdrop extends further than the border overlay
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const pad = isVertWord ? 6 : 6;
-    const topPad = isVertWord ? pad + 11 : pad + 14; // horizontal: extra top so tabs aren't flush
-    const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs; horizontal: tight
-    const leftPad = isVertWord ? pad + 44 : pad + 8; // vertical: extra left for utility column; horizontal: extra for score bubble
-    const bottomExtra = isVertWord ? 0 : 32; // horizontal: extra bottom for utility bar
+    const pad = 6;
+
+    // Edge-aware padding
+    const gridCols = board[0]?.length || 15;
+    const gridRows = board.length || 15;
+    const atLeft = activeWordBounds.minCol === 0;
+    const atRight = activeWordBounds.maxCol === gridCols - 1;
+    const atBottom = activeWordBounds.maxRow === gridRows - 1;
+
+    let topPad: number, leftPad: number, rightPad: number, bottomExtra: number;
+
+    if (isVertWord) {
+      if (atLeft) {
+        // Utility below, tabs right
+        topPad = pad + 11;
+        leftPad = pad;
+        rightPad = pad + 16;
+        bottomExtra = 32;
+      } else if (atRight) {
+        // Tabs left, utility below
+        topPad = pad + 11;
+        leftPad = pad + 16;
+        rightPad = pad;
+        bottomExtra = 32;
+      } else {
+        // Normal: utility left, tabs right
+        topPad = pad + 11;
+        leftPad = pad + 44;
+        rightPad = pad + 16;
+        bottomExtra = 0;
+      }
+    } else {
+      if (atBottom) {
+        // Reversed: utility on top, tabs at bottom
+        topPad = pad + 32;
+        leftPad = pad + 8;
+        rightPad = pad;
+        bottomExtra = 14;
+      } else {
+        // Normal: tabs on top, utility at bottom
+        topPad = pad + 14;
+        leftPad = pad + 8;
+        rightPad = pad;
+        bottomExtra = 32;
+      }
+    }
+
     setBackdropStyle({
       position: 'absolute',
       top: tlRect.top - gridRect.top - topPad,
