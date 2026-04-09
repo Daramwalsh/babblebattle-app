@@ -650,91 +650,85 @@ export const WordSearchGrid = ({
               if (!activeWord) return null;
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
+              const isVert = activeWord.direction === 'vertical';
+              if (isVert) {
+                return (
+                  <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-center gap-1.5 px-1" style={{ width: 44, pointerEvents: 'auto' }}>
+                    {!activeWord.is_solved && (
+                      <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
+                        {hasGuessLetters ? (
+                          <>Guess:<br/><span className="text-white/80">{guessValue}</span></>
+                        ) : (
+                          <>Guess:<br/>—</>
+                        )}
+                      </span>
+                    )}
+                    {wordGuesses.length > 0 && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <History className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {activeWord.is_solved && activeWord.word && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!showDefinition && !definition) {
+                            fetchDefinition(activeWord.word!);
+                          }
+                          setShowDefinition(prev => !prev);
+                        }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              }
               return (
-                {(() => {
-                  const isVert = activeWord.direction === 'vertical';
-                  if (isVert) {
-                    // Vertical: utility column on the left side
-                    return (
-                      <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-center gap-1.5 px-1" style={{ width: 44, pointerEvents: 'auto' }}>
-                        {!activeWord.is_solved && (
-                          <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
-                            {hasGuessLetters ? (
-                              <>Guess:<br/><span className="text-white/80">{guessValue}</span></>
-                            ) : (
-                              <>Guess:<br/>—</>
-                            )}
-                          </span>
-                        )}
-                        {wordGuesses.length > 0 && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
-                            className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                            style={{ width: 26, height: 26 }}
-                          >
-                            <History className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                        {activeWord.is_solved && activeWord.word && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (!showDefinition && !definition) {
-                                fetchDefinition(activeWord.word!);
-                              }
-                              setShowDefinition(prev => !prev);
-                            }}
-                            className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                            style={{ width: 26, height: 26 }}
-                          >
-                            <Info className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  }
-                  // Horizontal: bottom bar (existing layout)
-                  return (
-                    <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
-                      {!activeWord.is_solved && (
-                        <span className="text-[12px] font-medium text-white/50 tabular-nums">
-                          {hasGuessLetters ? (
-                             <>Guess: <span className="text-white/80">{guessValue}</span></>
-                           ) : (
-                             <>Guess: —</>
-                           )}
-                        </span>
-                      )}
-                      {activeWord.is_solved && <span />}
-                      <div className="flex items-center gap-1.5">
-                        {wordGuesses.length > 0 && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
-                            className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                            style={{ width: 26, height: 26 }}
-                          >
-                            <History className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                        {activeWord.is_solved && activeWord.word && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (!showDefinition && !definition) {
-                                fetchDefinition(activeWord.word!);
-                              }
-                              setShowDefinition(prev => !prev);
-                            }}
-                            className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-                            style={{ width: 26, height: 26 }}
-                          >
-                            <Info className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
+                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
+                  {!activeWord.is_solved && (
+                    <span className="text-[12px] font-medium text-white/50 tabular-nums">
+                      {hasGuessLetters ? (
+                         <>Guess: <span className="text-white/80">{guessValue}</span></>
+                       ) : (
+                         <>Guess: —</>
+                       )}
+                    </span>
+                  )}
+                  {activeWord.is_solved && <span />}
+                  <div className="flex items-center gap-1.5">
+                    {wordGuesses.length > 0 && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <History className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {activeWord.is_solved && activeWord.word && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!showDefinition && !definition) {
+                            fetchDefinition(activeWord.word!);
+                          }
+                          setShowDefinition(prev => !prev);
+                        }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               );
             })()}
           </div>
