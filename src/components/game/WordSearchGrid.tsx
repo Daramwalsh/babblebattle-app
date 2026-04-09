@@ -309,7 +309,7 @@ export const WordSearchGrid = ({
 
       setBackdropStyle(bStyle);
     }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, guesses, solvedCells, words, activeWordId]);
 
   // Determine premium square type based on position — O(1) Set lookups
   const getPremiumSquare = (row: number, col: number) => {
