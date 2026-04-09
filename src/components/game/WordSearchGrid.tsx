@@ -240,10 +240,16 @@ export const WordSearchGrid = ({
       const selWidth = brRect.right - tlRect.left + 8;
       const selHeight = brRect.bottom - tlRect.top + 8;
 
+      // Cap tab size at 50% of tile dimension
+      const tileW = tlRect.width;
+      const tileH = tlRect.height;
+      const computedTabSize = Math.floor(Math.min(tileW, tileH) * 0.5);
+      setTabSizePx(computedTabSize);
+
       let bStyle: React.CSSProperties;
 
       if (isVertWord) {
-        const tabW = 22;
+        const tabW = computedTabSize;
         const gap = 2;
         if (atRight) {
           bStyle = {
