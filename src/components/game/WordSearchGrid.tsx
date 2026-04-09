@@ -246,12 +246,14 @@ export const WordSearchGrid = ({
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
     const topPad = isVertWord ? pad : pad + 16; // horizontal: extra top for tabs
     const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs
+    const leftPad = isVertWord ? pad + 44 : pad; // vertical: extra left for utility column
+    const bottomExtra = isVertWord ? 0 : 32; // horizontal: extra bottom for utility bar
     setBackdropStyle({
       position: 'absolute',
       top: tlRect.top - gridRect.top - topPad,
-      left: tlRect.left - gridRect.left - pad,
-      width: brRect.right - tlRect.left + pad + rightPad,
-      height: brRect.bottom - tlRect.top + topPad + pad + 32, // extra 32px for bottom bar
+      left: tlRect.left - gridRect.left - leftPad,
+      width: brRect.right - tlRect.left + leftPad + rightPad,
+      height: brRect.bottom - tlRect.top + topPad + pad + bottomExtra,
       backgroundColor: 'rgba(0,0,0,0.70)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
@@ -648,9 +650,48 @@ export const WordSearchGrid = ({
               if (!activeWord) return null;
               const wordGuesses = guessHistory?.get(activeWord.id) || [];
               const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
+              const isVert = activeWord.direction === 'vertical';
+              if (isVert) {
+                return (
+                  <div className="absolute left-0 top-0 bottom-0 flex flex-col items-center justify-center gap-1.5 px-1" style={{ width: 44, pointerEvents: 'auto' }}>
+                    {!activeWord.is_solved && (
+                      <span className="text-[10px] font-medium text-white/50 tabular-nums text-center leading-tight">
+                        {hasGuessLetters ? (
+                          <>Guess:<br/><span className="text-white/80">{guessValue}</span></>
+                        ) : (
+                          <>Guess:<br/>—</>
+                        )}
+                      </span>
+                    )}
+                    {wordGuesses.length > 0 && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <History className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {activeWord.is_solved && activeWord.word && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!showDefinition && !definition) {
+                            fetchDefinition(activeWord.word!);
+                          }
+                          setShowDefinition(prev => !prev);
+                        }}
+                        className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
+                        style={{ width: 26, height: 26 }}
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
-                  {/* Guess value (only for unsolved words with typed letters) */}
                   {!activeWord.is_solved && (
                     <span className="text-[12px] font-medium text-white/50 tabular-nums">
                       {hasGuessLetters ? (
@@ -662,7 +703,6 @@ export const WordSearchGrid = ({
                   )}
                   {activeWord.is_solved && <span />}
                   <div className="flex items-center gap-1.5">
-                    {/* History button */}
                     {wordGuesses.length > 0 && (
                       <button
                         onClick={(e) => { e.stopPropagation(); setShowHistory(prev => !prev); }}
@@ -672,7 +712,6 @@ export const WordSearchGrid = ({
                         <History className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    {/* Info button for solved words */}
                     {activeWord.is_solved && activeWord.word && (
                       <button
                         onClick={(e) => {
