@@ -279,38 +279,23 @@ export const WordSearchGrid = ({
     let topPad: number, leftPad: number, rightPad: number, bottomExtra: number;
 
     if (isVertWord) {
-      if (atLeft) {
-        // Utility below, tabs right
-        topPad = pad + 11;
-        leftPad = pad;
-        rightPad = pad + 16;
-        bottomExtra = 32;
-      } else if (atRight) {
-        // Tabs left, utility below
-        topPad = pad + 11;
-        leftPad = pad + 16;
-        rightPad = pad;
-        bottomExtra = 32;
-      } else {
-        // Normal: utility left, tabs right
-        topPad = pad + 11;
-        leftPad = pad + 44;
-        rightPad = pad + 16;
-        bottomExtra = 0;
-      }
+      // Vertical: tabs on right (or left at right edge), no utility bar
+      topPad = pad + 11;
+      leftPad = atRight ? pad + 16 : pad;
+      rightPad = atRight ? pad : pad + 16;
+      bottomExtra = 0;
     } else {
+      // Horizontal: tabs on top (or bottom at bottom edge), no utility bar
       if (atBottom) {
-        // Reversed: utility on top, tabs at bottom
-        topPad = pad + 32;
+        topPad = pad + 2;
         leftPad = pad + 8;
         rightPad = pad;
         bottomExtra = 14;
       } else {
-        // Normal: tabs on top, utility at bottom
         topPad = pad + 14;
         leftPad = pad + 8;
         rightPad = pad;
-        bottomExtra = 32;
+        bottomExtra = 0;
       }
     }
 
