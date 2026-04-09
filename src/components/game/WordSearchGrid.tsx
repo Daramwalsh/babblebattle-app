@@ -247,20 +247,20 @@ export const WordSearchGrid = ({
       setTabSizePx(computedTabSize);
 
       let bStyle: React.CSSProperties;
+      const gap = 2;
 
       if (isVertWord) {
         const tabW = computedTabSize;
-        const gap = 2;
         if (atRight) {
           bStyle = {
             position: 'absolute',
             top: selTop,
             left: selLeft - tabW - gap,
-            width: tabW,
+            width: selWidth + tabW + gap,
             height: selHeight,
             background: 'linear-gradient(90deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
-            borderRadius: '0.4rem 0 0 0.4rem',
+            borderRadius: '0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
             animation: 'tab-slide-in 0.25s ease-out both',
@@ -269,12 +269,12 @@ export const WordSearchGrid = ({
           bStyle = {
             position: 'absolute',
             top: selTop,
-            left: selLeft + selWidth + gap,
-            width: tabW,
+            left: selLeft,
+            width: selWidth + tabW + gap,
             height: selHeight,
             background: 'linear-gradient(270deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
-            borderRadius: '0 0.4rem 0.4rem 0',
+            borderRadius: '0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
             animation: 'tab-slide-in 0.25s ease-out both',
@@ -282,17 +282,16 @@ export const WordSearchGrid = ({
         }
       } else {
         const tabH = computedTabSize;
-        const gap = 2;
         if (atBottom) {
           bStyle = {
             position: 'absolute',
-            top: selTop + selHeight + gap,
+            top: selTop,
             left: selLeft,
             width: selWidth,
-            height: tabH,
+            height: selHeight + tabH + gap,
             background: 'linear-gradient(0deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
-            borderRadius: '0 0 0.4rem 0.4rem',
+            borderRadius: '0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
             animation: 'tab-slide-in 0.25s ease-out both',
@@ -303,10 +302,10 @@ export const WordSearchGrid = ({
             top: selTop - tabH - gap,
             left: selLeft,
             width: selWidth,
-            height: tabH,
+            height: selHeight + tabH + gap,
             background: 'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.5) 100%)',
             backdropFilter: 'blur(8px)',
-            borderRadius: '0.4rem 0.4rem 0 0',
+            borderRadius: '0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
             animation: 'tab-slide-in 0.25s ease-out both',
