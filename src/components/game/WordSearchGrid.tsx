@@ -244,7 +244,7 @@ export const WordSearchGrid = ({
     const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
       && activeWordBounds.minRow !== activeWordBounds.maxRow;
     const pad = isVertWord ? 6 : 6;
-    const topPad = isVertWord ? pad + 11 : pad + 10; // vertical: extra top for score bubble; horizontal: tight top for tabs
+    const topPad = isVertWord ? pad + 11 : pad + 14; // horizontal: extra top so tabs aren't flush
     const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs; horizontal: tight
     const leftPad = isVertWord ? pad + 44 : pad + 8; // vertical: extra left for utility column; horizontal: extra for score bubble
     const bottomExtra = isVertWord ? 0 : 32; // horizontal: extra bottom for utility bar
@@ -255,9 +255,7 @@ export const WordSearchGrid = ({
       width: brRect.right - tlRect.left + leftPad + rightPad,
       height: brRect.bottom - tlRect.top + topPad + pad + bottomExtra,
       backgroundColor: 'rgba(0,0,0,0.70)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      borderRadius: '1rem',
+      borderRadius: '0.5rem',
       pointerEvents: 'none',
       zIndex: 19,
     });
