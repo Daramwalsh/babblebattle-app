@@ -246,9 +246,11 @@ export const WordSearchGrid = ({
             width: tabW + 2,
             height: selHeight,
             background: 'linear-gradient(90deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem 0 0 0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
+            animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
           // Tabs on right
@@ -259,9 +261,11 @@ export const WordSearchGrid = ({
             width: tabW + 2,
             height: selHeight,
             background: 'linear-gradient(270deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            backdropFilter: 'blur(8px)',
             borderRadius: '0 0.4rem 0.4rem 0',
             pointerEvents: 'none',
             zIndex: 19,
+            animation: 'tab-slide-in 0.25s ease-out both',
           };
         }
       } else {
@@ -275,9 +279,11 @@ export const WordSearchGrid = ({
             width: selWidth,
             height: tabH + 2,
             background: 'linear-gradient(0deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            backdropFilter: 'blur(8px)',
             borderRadius: '0 0 0.4rem 0.4rem',
             pointerEvents: 'none',
             zIndex: 19,
+            animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
           // Tabs above
@@ -288,9 +294,11 @@ export const WordSearchGrid = ({
             width: selWidth,
             height: tabH + 2,
             background: 'linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.35) 100%)',
+            backdropFilter: 'blur(8px)',
             borderRadius: '0.4rem 0.4rem 0 0',
             pointerEvents: 'none',
             zIndex: 19,
+            animation: 'tab-slide-in 0.25s ease-out both',
           };
         }
       }
