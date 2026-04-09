@@ -819,7 +819,7 @@ const Game = () => {
         <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
 
         {/* Toolbar between grid and keyboard */}
-        {!isGameOver && activeWordId && (
+        {!isGameOver && (
           <div className="py-1.5">
             <GameToolbar
               activeWordId={activeWordId}

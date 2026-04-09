@@ -62,16 +62,18 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
     }
   }, []);
 
-  if (!activeWord) return null;
-
-  const hasGuessLetters = (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0;
-  const wordGuesses = guessHistory?.get(activeWord.id) || [];
+  const hasGuessLetters = activeWord ? (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0 : false;
+  const wordGuesses = activeWord ? (guessHistory?.get(activeWord.id) || []) : [];
 
   return (
     <div className="w-full max-w-2xl mx-auto px-2">
-      <div className="flex items-center justify-between h-9 px-3 rounded-lg bg-black/40">
+      <div className="flex items-center justify-between h-9 px-3 rounded-lg"
+        style={{ background: 'linear-gradient(180deg, hsl(var(--background) / 0.6) 0%, hsl(var(--background) / 0.9) 100%)' }}
+      >
         {/* Guess score */}
-        {!activeWord.is_solved ? (
+        {!activeWord ? (
+          <span className="text-xs font-medium text-white/30">Select a word</span>
+        ) : !activeWord.is_solved ? (
           <span className="text-xs font-medium text-white/50 tabular-nums whitespace-nowrap">
             Guess: <span className="text-white/80">{hasGuessLetters ? guessValue : '—'}</span>
           </span>
