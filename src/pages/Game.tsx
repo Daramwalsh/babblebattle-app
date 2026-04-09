@@ -785,8 +785,6 @@ const Game = () => {
               previousGuesses={previousGuesses}
               previousFeedback={previousFeedback}
               lastPlayedWordId={lastPlayedWordId}
-              guessHistory={allGuessHistory}
-              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
               scoreAnims={scoreAnims}
               wordScoreAnim={wordScoreAnim}
             />
