@@ -655,10 +655,10 @@ export const WordSearchGrid = ({
                          } else {
                            if (horizTabGoesBottom) {
                              // Tabs BELOW tiles
-                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: -1, paddingBottom: 3 };
+                             tabStyle = { position: 'absolute', top: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            } else {
                              // Normal: tabs ABOVE tiles
-                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', zIndex: -1, paddingTop: 3 };
+                             tabStyle = { position: 'absolute', bottom: '100%', left: 0, width: '100%', height: 16, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
                            }
                          }
                          return (
