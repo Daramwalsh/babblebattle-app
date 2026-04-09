@@ -658,7 +658,7 @@ export const WordSearchGrid = ({
                          }
                          return (
                            <div style={tabStyle}>
-                             <span className="text-[6px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
+                             <span className="text-[7px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
                            </div>
                          );
                        }
