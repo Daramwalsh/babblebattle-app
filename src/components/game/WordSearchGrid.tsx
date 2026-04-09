@@ -241,9 +241,7 @@ export const WordSearchGrid = ({
     });
 
     // Backdrop extends further than the border overlay
-    const pad = 6;
-    const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
-      && activeWordBounds.minRow !== activeWordBounds.maxRow;
+    const pad = isVertWord ? 6 : 14;
     const topPad = isVertWord ? pad + 11 : pad + 16; // vertical: extra top for score bubble; horizontal: extra top for tabs
     const rightPad = isVertWord ? pad + 16 : pad; // vertical: extra right for tabs
     const leftPad = isVertWord ? pad + 44 : pad; // vertical: extra left for utility column
@@ -699,7 +697,7 @@ export const WordSearchGrid = ({
               return (
                 <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2.5" style={{ height: 32, pointerEvents: 'auto' }}>
                   {!activeWord.is_solved && (
-                    <span className="text-[12px] font-medium text-white/50 tabular-nums">
+                    <span className="text-[12px] font-medium text-white/50 tabular-nums whitespace-nowrap">
                       {hasGuessLetters ? (
                          <>Guess: <span className="text-white/80">{guessValue}</span></>
                        ) : (
