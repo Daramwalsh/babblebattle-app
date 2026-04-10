@@ -75,7 +75,8 @@ export const WordSearchGrid = ({
   showHistory,
   onToggleHistory,
   guessHistory,
-  profiles
+  profiles,
+  isZoomed
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
