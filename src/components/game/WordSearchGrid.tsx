@@ -1,4 +1,6 @@
 import { useRef, useState, useLayoutEffect, useMemo } from "react";
+import { History, X } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
@@ -23,6 +25,10 @@ interface WordSearchGridProps {
   lastPlayedWordId: string | null;
   scoreAnims?: ScoreAnimData[];
   wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
+  showHistory?: boolean;
+  onToggleHistory?: () => void;
+  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -61,7 +67,11 @@ export const WordSearchGrid = ({
   previousFeedback,
   lastPlayedWordId,
   scoreAnims,
-  wordScoreAnim
+  wordScoreAnim,
+  showHistory,
+  onToggleHistory,
+  guessHistory,
+  profiles
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -740,6 +750,63 @@ export const WordSearchGrid = ({
               }}
             >
               {activeWord.points}
+            </div>
+          );
+        })()}
+
+        {/* Floating guess history panel below selected word */}
+        {showHistory && overlayStyle && (() => {
+          const wordGuesses = activeWordId ? (guessHistory?.get(activeWordId) || []) : [];
+          if (wordGuesses.length === 0) return null;
+          const panelTop = (overlayStyle.top as number) + (overlayStyle.height as number) + 6;
+          const panelLeft = overlayStyle.left as number;
+          const panelWidth = overlayStyle.width as number;
+          return (
+            <div
+              className="absolute bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
+              style={{
+                top: panelTop,
+                left: panelLeft,
+                minWidth: Math.max(panelWidth, 140),
+                zIndex: 35,
+              }}
+            >
+              <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+                <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <History className="h-3 w-3 text-primary" />
+                  Guess History
+                </h3>
+                <button onClick={onToggleHistory} className="text-muted-foreground hover:text-foreground transition-colors">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <ScrollArea className="flex-1 px-2 py-2 max-h-[160px]">
+                <div className="flex flex-col gap-1 items-center">
+                  {wordGuesses.map((g, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono text-muted-foreground w-3 text-right">{i + 1}</span>
+                      <div className="flex gap-0.5">
+                        {g.guess.split('').map((letter, j) => {
+                          const fb = g.feedback[j];
+                          const bg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-muted';
+                          return (
+                            <div key={j} className={`${bg} text-white font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded-sm`}>
+                              {letter.toUpperCase()}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {profiles && (
+                        <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
+                          <span className="text-[7px] font-bold text-muted-foreground">
+                            {(profiles[g.userId]?.displayName || '?').charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
             </div>
           );
         })()}

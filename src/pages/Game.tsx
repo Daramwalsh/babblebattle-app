@@ -50,6 +50,8 @@ const Game = () => {
 
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
+  const [showGuessHistory, setShowGuessHistory] = useState(false);
+  const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
   const isDebug = new URLSearchParams(window.location.search).get('debug') === '1' || sessionStorage.getItem('babble_debug') === '1';
@@ -105,6 +107,12 @@ const Game = () => {
     confirmedCorrectRef, allGuessHistoryRef, userIdRef, gameRef, wordsRef,
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
+
+  // Close guess history when active word changes
+  if (prevActiveWordRef.current !== activeWordId) {
+    prevActiveWordRef.current = activeWordId;
+    if (showGuessHistory) setShowGuessHistory(false);
+  }
 
   // ─── Unseen emoji reactions checker ───
   const checkUnseenReactions = useCallback(async () => {
@@ -787,6 +795,10 @@ const Game = () => {
               lastPlayedWordId={lastPlayedWordId}
               scoreAnims={scoreAnims}
               wordScoreAnim={wordScoreAnim}
+              showHistory={showGuessHistory}
+              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
+              guessHistory={allGuessHistory}
+              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
             />
           </div>
           {isGameOver && (
@@ -827,6 +839,8 @@ const Game = () => {
               guesses={guesses}
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+              showHistory={showGuessHistory}
+              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
             />
           </div>
         )}
