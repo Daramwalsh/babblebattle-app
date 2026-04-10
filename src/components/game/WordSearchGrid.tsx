@@ -701,7 +701,7 @@ export const WordSearchGrid = ({
                           }
                          return (
                            <div style={tabStyle}>
-                             <span className="text-[7px] font-black text-white leading-none whitespace-nowrap">{premiumTileLabel}</span>
+                             <span className="text-[7px] font-black leading-none whitespace-nowrap" style={{ color: premiumTileLabel.includes('L') ? 'rgb(30 58 138)' : 'white' }}>{premiumTileLabel}</span>
                            </div>
                          );
                        }
