@@ -43,12 +43,12 @@ export function deriveGuessState(
   const prevFbMap = new Map<string, Map<number, 'correct' | 'present' | 'absent'>>();
   const keyboardMap = new Map<string, Map<string, 'correct' | 'present' | 'absent'>>();
   const confirmedMap = new Map<string, Map<number, string>>();
-  const historyMap = new Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>();
+  const historyMap = new Map<string, Array<import('@/types/game').GuessHistoryEntry>>();
 
   // savedGuesses arrive in desc created_at order; build history chronologically
   for (const g of [...savedGuesses].reverse()) {
     const arr = historyMap.get(g.word_id) || [];
-    arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+    arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id, crossoverFeedback: g.crossover_feedback as CrossoverFeedbackEntry[] | null });
     historyMap.set(g.word_id, arr);
   }
 

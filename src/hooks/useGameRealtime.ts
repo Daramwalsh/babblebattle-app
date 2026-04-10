@@ -99,7 +99,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
               const updatedHistory = new Map(guessState.allGuessHistoryRef.current);
               const existingArr = updatedHistory.get(g.word_id) || [];
               const arr = [...existingArr];
-              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id });
+              arr.push({ guess: g.guess, feedback: g.feedback as string[], userId: g.user_id, crossoverFeedback: g.crossover_feedback as import('@/types/game').CrossoverFeedbackEntry[] | null });
               updatedHistory.set(g.word_id, arr);
               guessState.allGuessHistoryRef.current = updatedHistory;
               guessState.setAllGuessHistory(updatedHistory);
