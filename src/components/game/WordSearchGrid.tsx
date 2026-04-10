@@ -755,11 +755,25 @@ export const WordSearchGrid = ({
         })()}
 
         {/* Floating guess history panel */}
-        {showHistory && overlayStyle && (() => {
+        {showHistory && overlayStyle && gridRef.current && (() => {
           const wordGuesses = activeWordId ? (guessHistory?.get(activeWordId) || []) : [];
           if (wordGuesses.length === 0) return null;
           const activeWord = words.find(w => w.id === activeWordId);
           const isVert = activeWord?.direction === 'vertical';
+
+          // Check if the word has any premium cells at all
+          const wordCells = activeWord
+            ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
+            : [];
+          const wordHasPremium = wordCells.some(c => {
+            const key = `${c.row}-${c.col}`;
+            return TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+          });
+
+          const gridW = gridRef.current!.offsetWidth;
+          const gridH = gridRef.current!.offsetHeight;
+          const panelW = 140;
+          const panelMaxH = 200; // max-h-[200px]
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
@@ -767,35 +781,55 @@ export const WordSearchGrid = ({
             const tabsGoLeft = edgeLayout?.vertTabsLeft;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = tabSizePx + 10; // clear past tabs
-            panelStyle = tabsGoLeft
-              ? { top: overlayStyle.top as number, right: undefined, left: selLeft - gap - 140, minWidth: 140, zIndex: 35 }
-              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: 140, zIndex: 35 };
+            const gap = wordHasPremium ? tabSizePx + 10 : 6; // closer if no premium tabs
+            let preferLeft = !!tabsGoLeft;
+
+            // Check bounds and flip if needed
+            if (preferLeft) {
+              const leftPos = selLeft - gap - panelW;
+              if (leftPos < 0) preferLeft = false; // flip to right
+            } else {
+              const rightPos = selRight + gap + panelW;
+              if (rightPos > gridW) preferLeft = true; // flip to left
+            }
+
+            panelStyle = preferLeft
+              ? { top: overlayStyle.top as number, left: selLeft - gap - panelW, minWidth: panelW, zIndex: 35 }
+              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: panelW, zIndex: 35 };
           } else {
             // Horizontal: above the premium tab area
             const tabsAtBottom = edgeLayout?.horizReversed;
-            const tabH = tabSizePx;
+            const tabH = wordHasPremium ? tabSizePx : 0; // no tab height offset if no premium
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
-            // Place panel above the tab strip (which is either above or below the selection)
-            if (tabsAtBottom) {
-              // Tabs are below selection — place history above the selection
+            let placeAbove = true; // default: above
+
+            // Check if panel would go off the top
+            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            if (topPos < 0) placeAbove = false;
+
+            // If placing below, check it doesn't go off bottom
+            if (!placeAbove) {
+              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              if (bottomPos > gridH) placeAbove = true; // flip back, top is lesser evil
+            }
+
+            if (placeAbove) {
+              const offset = wordHasPremium ? tabH + 4 : 2;
               panelStyle = {
-                bottom: undefined,
-                top: selTop - 2,
+                top: selTop - offset,
                 left: overlayStyle.left as number,
-                minWidth: Math.max(overlayStyle.width as number, 140),
+                minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
                 transform: 'translateY(-100%)',
               };
             } else {
-              // Tabs are above selection — place history above the tabs
+              const offset = wordHasPremium ? tabH + 4 : 2;
               panelStyle = {
-                top: selTop - tabH - 4,
+                top: selBottom + offset,
                 left: overlayStyle.left as number,
-                minWidth: Math.max(overlayStyle.width as number, 140),
+                minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
-                transform: 'translateY(-100%)',
               };
             }
           }
