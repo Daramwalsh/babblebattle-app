@@ -788,6 +788,10 @@ const Game = () => {
               lastPlayedWordId={lastPlayedWordId}
               scoreAnims={scoreAnims}
               wordScoreAnim={wordScoreAnim}
+              showHistory={showGuessHistory}
+              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
+              guessHistory={allGuessHistory}
+              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
             />
           </div>
           {isGameOver && (
@@ -828,6 +832,8 @@ const Game = () => {
               guesses={guesses}
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+              showHistory={showGuessHistory}
+              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
             />
           </div>
         )}
