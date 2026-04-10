@@ -31,6 +31,7 @@ interface WordSearchGridProps {
   onToggleHistory?: () => void;
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
+  isZoomed?: boolean;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
