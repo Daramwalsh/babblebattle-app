@@ -260,7 +260,8 @@ export const WordSearchGrid = ({
       if (!isPremium) return false;
       // Check if cell has any letter (typed or solved crossover)
       const cellEntries = cellToWordMap.get(key) || [];
-      const hasLetter = activeTypedCells.has(key) || cellEntries.some(e => e.letter);
+      const hasSolvedLetter = cellEntries.some(e => e.word.is_solved && e.word.word);
+      const hasLetter = activeTypedCells.has(key) || hasSolvedLetter;
       return hasLetter;
     });
 
