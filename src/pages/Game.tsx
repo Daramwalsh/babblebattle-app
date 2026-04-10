@@ -195,7 +195,7 @@ const Game = () => {
       const cells = getCellsForWord(word.start_row, word.start_col, wordOrLen(word), word.direction);
       return cells.some(c => `${c.row}-${c.col}` === cellKey);
     });
-    if (matchingWords.length === 0) return;
+    if (matchingWords.length === 0) { setActiveWordIdSafe(null); return; }
     const unsolvedWords = matchingWords.filter(w => !w.is_solved);
     const preferredWords = unsolvedWords.length > 0 ? unsolvedWords : matchingWords;
 
