@@ -113,6 +113,7 @@ const Game = () => {
   if (prevActiveWordRef.current !== activeWordId) {
     prevActiveWordRef.current = activeWordId;
     if (showGuessHistory) setShowGuessHistory(false);
+    if (isZoomed) setIsZoomed(false);
   }
 
   // ─── Unseen emoji reactions checker ───
