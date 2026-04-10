@@ -310,6 +310,7 @@ export function enrichBannerFeedbackWithPurple(
 
     let hasUnsolvedCross = false;
     let crossHasPresent = false;
+    let hasCrossoverData = false;
     for (const otherWord of currentWords) {
       if (otherWord.id === wordId || otherWord.is_solved) continue;
       const otherCells = getCellsForWord(otherWord.start_row, otherWord.start_col, wordOrLen(otherWord), otherWord.direction);
@@ -318,8 +319,11 @@ export function enrichBannerFeedbackWithPurple(
         hasUnsolvedCross = true;
         if (crossoverFb) {
           for (const cf of crossoverFb) {
-            if (cf.word_id === otherWord.id && cf.index === otherIdx && cf.feedback === 'present') {
-              crossHasPresent = true;
+            if (cf.word_id === otherWord.id && cf.index === otherIdx) {
+              hasCrossoverData = true;
+              if (cf.feedback === 'present') {
+                crossHasPresent = true;
+              }
               break;
             }
           }
@@ -327,11 +331,13 @@ export function enrichBannerFeedbackWithPurple(
         break;
       }
     }
-    // Present in active word + crossing word does NOT have present → purple
-    if (hasUnsolvedCross && !crossHasPresent) {
+    // Only upgrade to purple when we have explicit crossover data showing NOT present
+    // If no crossover data exists for this position, keep as orange (present)
+    if (hasUnsolvedCross && hasCrossoverData && !crossHasPresent) {
       enriched.set(idx, 'purple');
     }
     // Both present → stays 'present' (orange) — no change needed
+    // No crossover data → stays 'present' (orange) — we can't determine direction
   });
   return enriched;
 }
