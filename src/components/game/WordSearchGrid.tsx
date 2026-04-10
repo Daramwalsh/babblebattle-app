@@ -617,7 +617,6 @@ export const WordSearchGrid = ({
                 )}
                 style={isActive ? { zIndex: 21, position: 'relative' } : undefined}
                 onClick={() => {
-                  if (!isWordCell) return;
                   onCellClick(rowIdx, colIdx);
                 }}
                 disabled={false}
