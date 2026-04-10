@@ -239,10 +239,10 @@ export const WordSearchGrid = ({
 
     setOverlayStyle({
       position: 'absolute',
-      top: tlRect.top - gridRect.top - 4,
-      left: tlRect.left - gridRect.left - 4,
-      width: brRect.right - tlRect.left + 8,
-      height: brRect.bottom - tlRect.top + 8,
+      top: (tlRect.top - gridRect.top) / scale - 4,
+      left: (tlRect.left - gridRect.left) / scale - 4,
+      width: (brRect.right - tlRect.left) / scale + 8,
+      height: (brRect.bottom - tlRect.top) / scale + 8,
       border: '3px solid hsl(var(--primary))',
       borderRadius: '0.5rem',
       pointerEvents: 'none',
