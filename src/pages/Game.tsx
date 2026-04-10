@@ -613,7 +613,7 @@ const Game = () => {
       setAllGuessHistory(prev => {
         const next = new Map(prev);
         const arr = [...(next.get(currentActiveId) || [])];
-        arr.push({ guess: guessWord, feedback: fbArray as string[], userId: currentUserId });
+        arr.push({ guess: guessWord, feedback: fbArray as string[], userId: currentUserId, crossoverFeedback: result.crossover_updates || null });
         next.set(currentActiveId, arr);
         allGuessHistoryRef.current = next;
         return next;

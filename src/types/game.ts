@@ -62,8 +62,15 @@ export const wordOrLen = (w: GameWord): string | number => w.word ?? w.word_leng
  * This is the single source of truth for board guess state, used by initial load,
  * turn-handoff sync, and channel (re)subscribe sync.
  */
+export interface GuessHistoryEntry {
+  guess: string;
+  feedback: string[];
+  userId: string;
+  crossoverFeedback?: CrossoverFeedbackEntry[] | null;
+}
+
 export interface DerivedGuessState {
-  allGuessHistory: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  allGuessHistory: Map<string, GuessHistoryEntry[]>;
   previousGuesses: Map<string, string>;
   previousFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
   perWordUsedKeys: Map<string, Map<string, 'correct' | 'present' | 'absent' | 'purple'>>;

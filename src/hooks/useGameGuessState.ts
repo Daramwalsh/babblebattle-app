@@ -36,7 +36,7 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
   const [previousFeedback, setPreviousFeedback] = useState<Map<string, Map<number, 'correct' | 'present' | 'absent'>>>(new Map());
   const [perWordUsedKeys, setPerWordUsedKeys] = useState<Map<string, Map<string, 'correct' | 'present' | 'absent' | 'purple'>>>(new Map());
   const [confirmedCorrect, setConfirmedCorrect] = useState<Map<string, Map<number, string>>>(new Map());
-  const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>>(new Map());
+  const [allGuessHistory, setAllGuessHistory] = useState<Map<string, Array<import('@/types/game').GuessHistoryEntry>>>(new Map());
   const [lastGuess, setLastGuess] = useState<LastGuessBanner | null>(null);
   const [lastPlayedWordId, setLastPlayedWordId] = useState<string | null>(null);
   const [scoreAnims, setScoreAnims] = useState<ScoreAnimData[]>([]);
