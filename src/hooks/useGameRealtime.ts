@@ -83,7 +83,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_guesses', filter: `game_id=eq.${gameId}` },
           (payload) => {
             console.log('[RT] game_guesses INSERT received');
-            const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string };
+            const g = payload.new as { word_id: string; guess: string; feedback: any; is_correct: boolean; user_id: string; crossover_feedback?: any };
 
             // ─── Early dedup guard: skip replayed realtime events for opponent guesses ───
             if (g.user_id !== guessState.userIdRef.current) {
