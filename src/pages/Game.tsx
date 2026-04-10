@@ -842,6 +842,7 @@ const Game = () => {
               onToggleHistory={() => setShowGuessHistory(prev => !prev)}
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+              isZoomed={isZoomed}
             />
           </div>
           {isGameOver && (

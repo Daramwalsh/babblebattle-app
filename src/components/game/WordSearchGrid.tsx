@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect, useMemo } from "react";
+import { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
 import { History, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ interface WordSearchGridProps {
   onToggleHistory?: () => void;
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
+  isZoomed?: boolean;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -74,7 +75,8 @@ export const WordSearchGrid = ({
   showHistory,
   onToggleHistory,
   guessHistory,
-  profiles
+  profiles,
+  isZoomed
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -208,6 +210,13 @@ export const WordSearchGrid = ({
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
   // Tab size capped at 50% of tile size
   const [tabSizePx, setTabSizePx] = useState(14);
+  // Re-measure after zoom CSS transition completes (350ms)
+  const [zoomTick, setZoomTick] = useState(0);
+  useEffect(() => {
+    if (isZoomed === undefined) return;
+    const t = setTimeout(() => setZoomTick(k => k + 1), 370);
+    return () => clearTimeout(t);
+  }, [isZoomed]);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
@@ -219,6 +228,11 @@ export const WordSearchGrid = ({
 
     const grid = gridRef.current;
     const gridRect = grid.getBoundingClientRect();
+
+    // Detect CSS transform scale on the grid (or any ancestor)
+    // getBoundingClientRect returns screen-space (transformed) values,
+    // but absolute positioning inside a transformed container uses local (untransformed) space.
+    const scale = grid.offsetWidth > 0 ? gridRect.width / grid.offsetWidth : 1;
 
     const topLeftCell = grid.querySelector(`[data-cell="${activeWordBounds.minRow}-${activeWordBounds.minCol}"]`);
     const bottomRightCell = grid.querySelector(`[data-cell="${activeWordBounds.maxRow}-${activeWordBounds.maxCol}"]`);
@@ -234,10 +248,10 @@ export const WordSearchGrid = ({
 
     setOverlayStyle({
       position: 'absolute',
-      top: tlRect.top - gridRect.top - 4,
-      left: tlRect.left - gridRect.left - 4,
-      width: brRect.right - tlRect.left + 8,
-      height: brRect.bottom - tlRect.top + 8,
+      top: (tlRect.top - gridRect.top) / scale - 4,
+      left: (tlRect.left - gridRect.left) / scale - 4,
+      width: (brRect.right - tlRect.left) / scale + 8,
+      height: (brRect.bottom - tlRect.top) / scale + 8,
       border: '3px solid hsl(var(--primary))',
       borderRadius: '0.5rem',
       pointerEvents: 'none',
@@ -273,14 +287,14 @@ export const WordSearchGrid = ({
       const atRight = activeWordBounds.maxCol === gridCols - 1;
       const atBottom = activeWordBounds.maxRow === gridRows - 1;
 
-      const selTop = tlRect.top - gridRect.top - 4;
-      const selLeft = tlRect.left - gridRect.left - 4;
-      const selWidth = brRect.right - tlRect.left + 8;
-      const selHeight = brRect.bottom - tlRect.top + 8;
+      const selTop = (tlRect.top - gridRect.top) / scale - 4;
+      const selLeft = (tlRect.left - gridRect.left) / scale - 4;
+      const selWidth = (brRect.right - tlRect.left) / scale + 8;
+      const selHeight = (brRect.bottom - tlRect.top) / scale + 8;
 
-      // Cap tab size at 50% of tile dimension
-      const tileW = tlRect.width;
-      const tileH = tlRect.height;
+      // Cap tab size at 50% of tile dimension (use unscaled tile size)
+      const tileW = tlRect.width / scale;
+      const tileH = tlRect.height / scale;
       const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.6 : 0.5));
       setTabSizePx(computedTabSize);
 
@@ -356,9 +370,9 @@ export const WordSearchGrid = ({
 
       setBackdropStyle(bStyle);
     }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed, zoomTick]);
 
-  // Determine premium square type based on position — O(1) Set lookups
+
   const getPremiumSquare = (row: number, col: number) => {
     if (row === 7 && col === 7) return 'center';
     const key = `${row}-${col}`;
