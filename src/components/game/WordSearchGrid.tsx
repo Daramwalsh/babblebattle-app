@@ -677,7 +677,7 @@ export const WordSearchGrid = ({
                     </span>
                     {/* Premium indicator: tab or pill depending on active state */}
                     {premiumTileLabel && (() => {
-                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
+                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(103 232 249)';
                       // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
                        if (isActive && !!activeWordId && showActivePremiumTab && letter) {
                          const aw = words.find(w => w.id === activeWordId);
