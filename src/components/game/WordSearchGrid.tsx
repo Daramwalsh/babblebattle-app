@@ -257,7 +257,10 @@ export const WordSearchGrid = ({
     const hasPremiumTabsVisible = activeCells.some((c) => {
       const key = `${c.row}-${c.col}`;
       const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-      return isPremium && activeTypedCells.has(key);
+      if (!isPremium) return false;
+      // Check if cell has any letter (typed or solved crossover)
+      const hasLetter = activeTypedCells.has(key) || !!getCellContent(c.row, c.col).letter;
+      return hasLetter;
     });
 
     if (!hasPremiumTabsVisible) {
