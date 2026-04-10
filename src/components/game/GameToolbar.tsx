@@ -9,7 +9,7 @@ interface GameToolbarProps {
   activeWordId: string | null;
   words: GameWord[];
   guesses: Map<string, string>;
-  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   showHistory: boolean;
   onToggleHistory: () => void;

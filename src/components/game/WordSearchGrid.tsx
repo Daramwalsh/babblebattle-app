@@ -29,7 +29,7 @@ interface WordSearchGridProps {
   wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
   showHistory?: boolean;
   onToggleHistory?: () => void;
-  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 

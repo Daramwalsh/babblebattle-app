@@ -26,7 +26,7 @@ interface GameMenuProps {
   gameStatus: string;
   onResigned?: () => void;
   activeWordId?: string | null;
-  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   channelRef?: React.RefObject<ReturnType<typeof supabase.channel> | null>;
 }
