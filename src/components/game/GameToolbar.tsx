@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useMemo } from "react";
-import { History, Info, X } from "lucide-react";
+import { History, Info, X, ZoomIn, ZoomOut } from "lucide-react";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
@@ -13,9 +13,11 @@ interface GameToolbarProps {
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   showHistory: boolean;
   onToggleHistory: () => void;
+  isZoomed: boolean;
+  onToggleZoom: () => void;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory }: GameToolbarProps) => {
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, isZoomed, onToggleZoom }: GameToolbarProps) => {
   const [showDefinition, setShowDefinition] = useState(false);
   const [definition, setDefinition] = useState<string | null>(null);
   const [definitionLoading, setDefinitionLoading] = useState(false);
@@ -84,6 +86,15 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
 
         {/* Buttons */}
         <div className="flex items-center gap-2">
+          {activeWord && (
+            <button
+              onClick={onToggleZoom}
+              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
+              style={{ width: 30, height: 30 }}
+            >
+              {isZoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
+            </button>
+          )}
           {wordGuesses.length > 0 && (
             <button
               onClick={onToggleHistory}
