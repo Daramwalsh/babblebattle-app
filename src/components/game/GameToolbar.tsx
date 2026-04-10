@@ -88,7 +88,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
           {wordGuesses.length > 0 && (
             <button
               onClick={() => setShowHistory(prev => !prev)}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary/60"
+              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
               style={{ width: 30, height: 30 }}
             >
               <History className="h-3.5 w-3.5" />
@@ -100,7 +100,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
                 if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                 setShowDefinition(prev => !prev);
               }}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary/60"
+              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
               style={{ width: 30, height: 30 }}
             >
               <Info className="h-3.5 w-3.5" />
