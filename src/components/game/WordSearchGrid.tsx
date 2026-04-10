@@ -705,21 +705,23 @@ export const WordSearchGrid = ({
                            </div>
                          );
                        }
-                      // Inactive or empty active tiles: pill at bottom-center
+                      // Inactive or empty active tiles: centered label text colored to match premium
+                      const labelColor = premiumTileLabel.includes('W')
+                        ? 'rgb(251 113 133)' // rose-400
+                        : premiumTileLabel === '3L'
+                          ? 'rgb(34 211 238)' // cyan-400
+                          : 'rgb(103 232 249)'; // cyan-300
                       return (
-                        <div
-                          className="absolute bottom-0 left-1/2 -translate-x-1/2 flex items-center justify-center rounded-full"
+                        <span
+                          className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
                           style={{
-                            backgroundColor: pillBg,
-                            minWidth: 14,
-                            height: 10,
-                            padding: '0 2px',
-                            opacity: feedback ? 0.5 : 1,
+                            color: labelColor,
+                            opacity: feedback ? 0.4 : 0.8,
                             zIndex: 2,
                           }}
                         >
-                          <span className="text-[5px] font-black text-white leading-none">{premiumTileLabel}</span>
-                        </div>
+                          {premiumTileLabel}
+                        </span>
                       );
                     })()}
                   </div>
