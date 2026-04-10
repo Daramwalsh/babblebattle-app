@@ -880,32 +880,42 @@ export const WordSearchGrid = ({
                     <div key={i} className="flex items-center gap-1.5">
                       <span className="text-[10px] font-medium text-muted-foreground w-3 text-right tabular-nums">{i + 1}</span>
                       <div className="flex gap-0.5">
-                        {g.guess.split('').map((letter, j) => {
-                          const fb = g.feedback[j];
-                          const tileBg = fb === 'correct' ? 'bg-green-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-white';
-                          const textColor = fb === 'correct' || fb === 'present' ? 'text-white' : 'text-gray-900';
-                          const borderClass = fb === 'correct'
-                            ? 'border-t-green-400/60 border-l-green-400/60 border-b-green-800/80 border-r-green-800/80'
-                            : fb === 'present'
-                            ? 'border-t-yellow-400/60 border-l-yellow-400/60 border-b-yellow-800/80 border-r-yellow-800/80'
-                            : 'border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60';
-                          return (
-                            <div
-                              key={j}
-                              className={cn(
-                                "flex items-center justify-center rounded border",
-                                tileBg,
-                                borderClass,
-                                "shadow-[0_1px_2px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.15)]"
-                              )}
-                              style={{ width: 20, height: 20 }}
-                            >
-                              <span className={cn("text-[13px] font-bold drop-shadow-sm leading-none", textColor)}>
-                                {letter.toUpperCase()}
-                              </span>
-                            </div>
-                          );
-                        })}
+                        {(() => {
+                          // Compute enriched feedback with purple for this history entry
+                          const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
+                          g.feedback.forEach((fb, idx) => fbMap.set(idx, fb as 'correct' | 'present' | 'absent'));
+                          const enriched = activeWordId
+                            ? enrichBannerFeedbackWithPurple(fbMap, activeWordId, (g.crossoverFeedback || null) as CrossoverFeedbackEntry[] | null, words)
+                            : fbMap;
+                          return g.guess.split('').map((letter, j) => {
+                            const fb = enriched.get(j) || g.feedback[j];
+                            const tileBg = fb === 'correct' ? 'bg-green-600' : fb === 'purple' ? 'bg-purple-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-white';
+                            const textColor = fb === 'correct' || fb === 'present' || fb === 'purple' ? 'text-white' : 'text-gray-900';
+                            const borderClass = fb === 'correct'
+                              ? 'border-t-green-400/60 border-l-green-400/60 border-b-green-800/80 border-r-green-800/80'
+                              : fb === 'purple'
+                              ? 'border-t-purple-400/60 border-l-purple-400/60 border-b-purple-800/80 border-r-purple-800/80'
+                              : fb === 'present'
+                              ? 'border-t-yellow-400/60 border-l-yellow-400/60 border-b-yellow-800/80 border-r-yellow-800/80'
+                              : 'border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60';
+                            return (
+                              <div
+                                key={j}
+                                className={cn(
+                                  "flex items-center justify-center rounded border",
+                                  tileBg,
+                                  borderClass,
+                                  "shadow-[0_1px_2px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.15)]"
+                                )}
+                                style={{ width: 20, height: 20 }}
+                              >
+                                <span className={cn("text-[13px] font-bold drop-shadow-sm leading-none", textColor)}>
+                                  {letter.toUpperCase()}
+                                </span>
+                              </div>
+                            );
+                          });
+                        })()}
                       </div>
                       {profiles && (
                         <div className="w-4 h-4 rounded-full border border-muted-foreground flex items-center justify-center flex-shrink-0">
