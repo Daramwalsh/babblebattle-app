@@ -108,6 +108,12 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
+  // Close guess history when active word changes
+  if (prevActiveWordRef.current !== activeWordId) {
+    prevActiveWordRef.current = activeWordId;
+    if (showGuessHistory) setShowGuessHistory(false);
+  }
+
   // ─── Unseen emoji reactions checker ───
   const checkUnseenReactions = useCallback(async () => {
     if (!gameId || !userId) return;
