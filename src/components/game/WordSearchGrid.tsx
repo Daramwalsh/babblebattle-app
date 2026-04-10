@@ -705,7 +705,8 @@ export const WordSearchGrid = ({
                            </div>
                          );
                        }
-                      // Inactive or empty active tiles: centered label text colored to match premium
+                      // Only show centered label when tile has no letter (untyped)
+                      if (letter) return null;
                       const labelColor = premiumTileLabel.includes('W')
                         ? 'rgb(251 113 133)' // rose-400
                         : premiumTileLabel === '3L'
@@ -716,7 +717,7 @@ export const WordSearchGrid = ({
                           className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
                           style={{
                             color: labelColor,
-                            opacity: feedback ? 0.4 : 0.8,
+                            opacity: 0.8,
                             zIndex: 2,
                           }}
                         >
