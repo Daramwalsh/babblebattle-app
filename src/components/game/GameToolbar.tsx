@@ -66,16 +66,16 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
   const wordGuesses = activeWord ? (guessHistory?.get(activeWord.id) || []) : [];
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-2">
-      <div className="flex items-center justify-between h-9 px-3 rounded-lg"
-        style={{ background: 'linear-gradient(180deg, hsl(var(--muted) / 0.5) 0%, hsl(var(--background) / 0.95) 100%)' }}
+    <div className="w-full">
+      <div className="flex items-center justify-between h-10 px-4"
+        style={{ background: 'hsl(var(--muted) / 0.7)', borderBottom: '1px solid hsl(var(--border) / 0.5)' }}
       >
         {/* Guess score */}
         {!activeWord ? (
           <span className="text-xs font-medium text-white/30">Select a word</span>
         ) : !activeWord.is_solved ? (
           <span className="text-xs font-medium text-white/50 tabular-nums whitespace-nowrap">
-            Guess: <span className="text-white/80">{hasGuessLetters ? guessValue : '—'}</span>
+            Guess value: <span className="text-white/80">{hasGuessLetters ? guessValue : '—'}</span>
           </span>
         ) : (
           <span className="text-xs font-medium text-white/50">
@@ -84,12 +84,12 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
         )}
 
         {/* Buttons */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {wordGuesses.length > 0 && (
             <button
               onClick={() => setShowHistory(prev => !prev)}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-              style={{ width: 28, height: 28 }}
+              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border border-primary/60"
+              style={{ width: 30, height: 30 }}
             >
               <History className="h-3.5 w-3.5" />
             </button>
@@ -100,8 +100,8 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles }: G
                 if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                 setShowDefinition(prev => !prev);
               }}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors"
-              style={{ width: 28, height: 28 }}
+              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border border-primary/60"
+              style={{ width: 30, height: 30 }}
             >
               <Info className="h-3.5 w-3.5" />
             </button>
