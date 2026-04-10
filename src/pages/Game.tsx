@@ -791,7 +791,7 @@ const Game = () => {
           <div
             className="w-full max-w-2xl"
             style={(() => {
-              if (!isZoomed || !activeWordId) return {};
+              if (!isZoomed || !activeWordId) return { transition: 'transform 0.35s ease-out' };
               const aw = words.find(w => w.id === activeWordId);
               if (!aw) return {};
               const gridSize = 15;
