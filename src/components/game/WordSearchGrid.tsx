@@ -25,6 +25,10 @@ interface WordSearchGridProps {
   lastPlayedWordId: string | null;
   scoreAnims?: ScoreAnimData[];
   wordScoreAnim?: { wordId: string; points: number; delay: number } | null;
+  showHistory?: boolean;
+  onToggleHistory?: () => void;
+  guessHistory?: Map<string, Array<{ guess: string; feedback: string[]; userId: string }>>;
+  profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
