@@ -294,7 +294,9 @@ export const WordSearchGrid = ({
         }
       } else {
         const tabH = computedTabSize;
-        if (atBottom) {
+        const atTop = activeWordBounds.minRow === 0;
+        if (atTop) {
+          // Tabs go below when word is at the topmost row
           bStyle = {
             position: 'absolute',
             top: selTop,
@@ -309,6 +311,7 @@ export const WordSearchGrid = ({
             animation: 'tab-slide-in 0.25s ease-out both',
           };
         } else {
+          // Tabs go above by default
           bStyle = {
             position: 'absolute',
             top: selTop - tabH - gap,
