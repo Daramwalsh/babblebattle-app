@@ -163,18 +163,20 @@ export const WordSearchGrid = ({
     const gridRows = board.length || 15;
     const isAtLeftEdge = activeWordBounds.minCol === 0;
     const isAtRightEdge = activeWordBounds.maxCol === gridCols - 1;
+    const isAtTopEdge = activeWordBounds.minRow === 0;
     const isAtBottomEdge = activeWordBounds.maxRow === gridRows - 1;
     return {
       isVert,
       isAtLeftEdge,
       isAtRightEdge,
+      isAtTopEdge,
       isAtBottomEdge,
       // Vertical: utility moves below when at left edge
       vertUtilBelow: isVert && isAtLeftEdge,
       // Vertical: tabs move to left when at right edge
       vertTabsLeft: isVert && isAtRightEdge,
-      // Horizontal: reverse layout (utility top, tabs bottom) when at bottom edge
-      horizReversed: !isVert && isAtBottomEdge,
+      // Horizontal: tabs go below only when word is at the topmost row
+      horizReversed: !isVert && isAtTopEdge,
     };
   }, [activeWordBounds, board]);
 
