@@ -787,7 +787,7 @@ const Game = () => {
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {/* Game Board */}
-        <div className="flex justify-center w-full px-px sm:px-0 relative overflow-hidden">
+        <div className="flex justify-center w-full px-px sm:px-0 relative" style={{ zIndex: 1, contain: 'paint' }}>
           <div
             className="w-full max-w-2xl"
             style={(() => {
@@ -811,8 +811,8 @@ const Game = () => {
 
               // Scale so the word fills 95% of the relevant axis
               const scale = isVert
-                ? 0.95 / wordH   // vertical: fit to height
-                : 0.95 / wordW;  // horizontal: fit to width
+                ? 0.95 / wordH
+                : 0.95 / wordW;
 
               // Translate to center the word
               const tx = (0.5 - wordCx) * 100;
