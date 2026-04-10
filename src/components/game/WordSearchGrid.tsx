@@ -515,7 +515,7 @@ export const WordSearchGrid = ({
             const isWordCell = wordCells.has(cellKey);
             const isActive = activeWordCells.has(cellKey);
             const { letter, feedback, isPrevious } = getCellContent(rowIdx, colIdx);
-            const showActivePremiumTab = isActive && !!letter;
+            const showActivePremiumTab = isActive && !!letter && !isPrevious;
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
             const lastPlayedIndex = lastPlayedCellMap.get(cellKey);
 
