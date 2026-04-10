@@ -782,7 +782,7 @@ export const WordSearchGrid = ({
               // Tabs are below selection — place history above the selection
               panelStyle = {
                 bottom: undefined,
-                top: selTop - 6,
+                top: selTop - 2,
                 left: overlayStyle.left as number,
                 minWidth: Math.max(overlayStyle.width as number, 140),
                 zIndex: 35,
@@ -791,7 +791,7 @@ export const WordSearchGrid = ({
             } else {
               // Tabs are above selection — place history above the tabs
               panelStyle = {
-                top: selTop - tabH - 12,
+                top: selTop - tabH - 4,
                 left: overlayStyle.left as number,
                 minWidth: Math.max(overlayStyle.width as number, 140),
                 zIndex: 35,
