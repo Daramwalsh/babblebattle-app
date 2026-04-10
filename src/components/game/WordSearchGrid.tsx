@@ -658,8 +658,7 @@ export const WordSearchGrid = ({
                     {premiumTileLabel && (() => {
                       const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
                       // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                      // Only show tabs when this cell's word is actively selected and not solved
-                      if (isActive && activeWordId && letter && !isPrevious) {
+                      if (isActive && !!activeWordId && letter) {
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
                          // Edge-aware tab positioning
