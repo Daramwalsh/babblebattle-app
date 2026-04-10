@@ -809,10 +809,10 @@ const Game = () => {
               const wordCx = (x1 + x2) / 2;
               const wordCy = (y1 + y2) / 2;
 
-              // Scale so the word fills 95% of the relevant axis
+              // Scale so the word fills 80% of the relevant axis
               const scale = isVert
-                ? 0.95 / wordH
-                : 0.95 / wordW;
+                ? 0.80 / wordH
+                : 0.80 / wordW;
 
               // Translate to center the word
               const tx = (0.5 - wordCx) * 100;
