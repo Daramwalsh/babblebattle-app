@@ -809,17 +809,19 @@ const Game = () => {
               const wordCx = (x1 + x2) / 2;
               const wordCy = (y1 + y2) / 2;
 
-              // Scale so the word fills 95% of viewport
-              const scale = 0.95 / Math.max(wordW, wordH);
+              // Scale so the word fills 95% of the relevant axis
+              const scale = isVert
+                ? 0.95 / wordH   // vertical: fit to height
+                : 0.95 / wordW;  // horizontal: fit to width
 
-              // Translate to center the word (in percentage of container)
+              // Translate to center the word
               const tx = (0.5 - wordCx) * 100;
               const ty = (0.5 - wordCy) * 100;
 
               return {
-                transform: `translate(${tx}%, ${ty}%) scale(${scale})`,
+                transform: `scale(${scale}) translate(${tx}%, ${ty}%)`,
                 transition: 'transform 0.35s ease-out',
-                transformOrigin: `${wordCx * 100}% ${wordCy * 100}%`,
+                transformOrigin: '50% 50%',
               };
             })()}
           >
