@@ -587,12 +587,12 @@ export const WordSearchGrid = ({
                 key={cellKey}
                 data-cell={cellKey}
                 className={cn(
-                  "w-full aspect-square flex items-center justify-center relative",
+                  "w-full aspect-square flex items-center justify-center relative overflow-hidden",
                   "rounded transition-all duration-200",
                   boardBgColor,
                   isWordCell && !isSolved && "hover:brightness-95 cursor-pointer",
                   (!isWordCell || isSolved) && "cursor-default",
-                  (scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
+                  (isActive || scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
                 )}
                 style={isActive ? { zIndex: 21, position: 'relative' } : undefined}
                 onClick={() => {
@@ -658,7 +658,7 @@ export const WordSearchGrid = ({
                     {premiumTileLabel && (() => {
                       const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
                       // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                      if (isActive && letter) {
+                      if (isActive && !!activeWordId && letter) {
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
                          // Edge-aware tab positioning
