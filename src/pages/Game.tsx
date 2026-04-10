@@ -787,8 +787,42 @@ const Game = () => {
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {/* Game Board */}
-        <div className="flex justify-center w-full px-px sm:px-0 relative">
-          <div className="w-full max-w-2xl">
+        <div className="flex justify-center w-full px-px sm:px-0 relative overflow-hidden">
+          <div
+            className="w-full max-w-2xl"
+            style={(() => {
+              if (!isZoomed || !activeWordId) return {};
+              const aw = words.find(w => w.id === activeWordId);
+              if (!aw) return {};
+              const gridSize = 15;
+              const wordLen = getWordLen(aw);
+              const isVert = aw.direction === 'vertical';
+
+              // Word bounding box in grid fractions (0-1)
+              const x1 = aw.start_col / gridSize;
+              const y1 = aw.start_row / gridSize;
+              const x2 = (aw.start_col + (isVert ? 1 : wordLen)) / gridSize;
+              const y2 = (aw.start_row + (isVert ? wordLen : 1)) / gridSize;
+
+              const wordW = x2 - x1;
+              const wordH = y2 - y1;
+              const wordCx = (x1 + x2) / 2;
+              const wordCy = (y1 + y2) / 2;
+
+              // Scale so the word fills 95% of viewport
+              const scale = 0.95 / Math.max(wordW, wordH);
+
+              // Translate to center the word (in percentage of container)
+              const tx = (0.5 - wordCx) * 100;
+              const ty = (0.5 - wordCy) * 100;
+
+              return {
+                transform: `translate(${tx}%, ${ty}%) scale(${scale})`,
+                transition: 'transform 0.35s ease-out',
+                transformOrigin: `${wordCx * 100}% ${wordCy * 100}%`,
+              };
+            })()}
+          >
             <WordSearchGrid
               board={board}
               solvedCells={solvedCells}
