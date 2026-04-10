@@ -51,6 +51,7 @@ const Game = () => {
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
   const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
