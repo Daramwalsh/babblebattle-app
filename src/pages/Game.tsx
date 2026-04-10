@@ -787,7 +787,7 @@ const Game = () => {
         {!isGameOver && <div className="flex-[1] min-h-1.5 sm:min-h-4" />}
 
         {/* Game Board */}
-        <div className="flex justify-center w-full px-px sm:px-0 relative overflow-hidden">
+        <div className="flex justify-center w-full px-px sm:px-0 relative overflow-hidden" style={{ zIndex: 1 }}>
           <div
             className="w-full max-w-2xl"
             style={(() => {
