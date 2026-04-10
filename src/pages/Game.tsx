@@ -809,10 +809,14 @@ const Game = () => {
               const wordCx = (x1 + x2) / 2;
               const wordCy = (y1 + y2) / 2;
 
-              // Scale so the word fills 95% of the relevant axis
-              const scale = isVert
-                ? 0.95 / wordH   // vertical: fit to height
-                : 0.95 / wordW;  // horizontal: fit to width
+              // Scale so the word fills 95% of the relevant axis, but don't exceed container
+              const rawScale = isVert
+                ? 0.95 / wordH
+                : 0.95 / wordW;
+              // Cap scale so the grid doesn't visually exceed its container on either axis
+              const maxScaleX = 1 / wordW;   // grid width = 1
+              const maxScaleY = 1 / wordH;   // grid height = 1 (square)
+              const scale = Math.min(rawScale, maxScaleX, maxScaleY);
 
               // Translate to center the word
               const tx = (0.5 - wordCx) * 100;
