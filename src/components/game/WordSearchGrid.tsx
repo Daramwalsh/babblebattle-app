@@ -772,13 +772,32 @@ export const WordSearchGrid = ({
               ? { top: overlayStyle.top as number, right: undefined, left: selLeft - gap - 140, minWidth: 140, zIndex: 35 }
               : { top: overlayStyle.top as number, left: selRight + gap, minWidth: 140, zIndex: 35 };
           } else {
-            // Horizontal: below the selection
-            panelStyle = {
-              top: (overlayStyle.top as number) + (overlayStyle.height as number) + 6,
-              left: overlayStyle.left as number,
-              minWidth: Math.max(overlayStyle.width as number, 140),
-              zIndex: 35,
-            };
+            // Horizontal: above the premium tab area
+            const tabsAtBottom = edgeLayout?.horizReversed;
+            const tabH = tabSizePx;
+            const selTop = overlayStyle.top as number;
+            const selBottom = selTop + (overlayStyle.height as number);
+            // Place panel above the tab strip (which is either above or below the selection)
+            if (tabsAtBottom) {
+              // Tabs are below selection — place history above the selection
+              panelStyle = {
+                bottom: undefined,
+                top: selTop - 6,
+                left: overlayStyle.left as number,
+                minWidth: Math.max(overlayStyle.width as number, 140),
+                zIndex: 35,
+                transform: 'translateY(-100%)',
+              };
+            } else {
+              // Tabs are above selection — place history above the tabs
+              panelStyle = {
+                top: selTop - tabH - 12,
+                left: overlayStyle.left as number,
+                minWidth: Math.max(overlayStyle.width as number, 140),
+                zIndex: 35,
+                transform: 'translateY(-100%)',
+              };
+            }
           }
 
           return (
