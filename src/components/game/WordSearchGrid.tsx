@@ -754,22 +754,37 @@ export const WordSearchGrid = ({
           );
         })()}
 
-        {/* Floating guess history panel below selected word */}
+        {/* Floating guess history panel */}
         {showHistory && overlayStyle && (() => {
           const wordGuesses = activeWordId ? (guessHistory?.get(activeWordId) || []) : [];
           if (wordGuesses.length === 0) return null;
-          const panelTop = (overlayStyle.top as number) + (overlayStyle.height as number) + 6;
-          const panelLeft = overlayStyle.left as number;
-          const panelWidth = overlayStyle.width as number;
+          const activeWord = words.find(w => w.id === activeWordId);
+          const isVert = activeWord?.direction === 'vertical';
+
+          let panelStyle: React.CSSProperties;
+          if (isVert) {
+            // Position beside the selection, same side as premium tabs
+            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
+            const selLeft = overlayStyle.left as number;
+            const gap = tabSizePx + 10; // clear past tabs
+            panelStyle = tabsGoLeft
+              ? { top: overlayStyle.top as number, right: undefined, left: selLeft - gap - 140, minWidth: 140, zIndex: 35 }
+              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: 140, zIndex: 35 };
+          } else {
+            // Horizontal: below the selection
+            panelStyle = {
+              top: (overlayStyle.top as number) + (overlayStyle.height as number) + 6,
+              left: overlayStyle.left as number,
+              minWidth: Math.max(overlayStyle.width as number, 140),
+              zIndex: 35,
+            };
+          }
+
           return (
             <div
               className="absolute bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
-              style={{
-                top: panelTop,
-                left: panelLeft,
-                minWidth: Math.max(panelWidth, 140),
-                zIndex: 35,
-              }}
+              style={panelStyle}
             >
               <div className="flex items-center justify-between px-3 py-2 border-b border-border">
                 <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5">
