@@ -157,6 +157,12 @@ const Game = () => {
     return buildKeyboardStateForWord(activeWordId, words, perWordUsedKeys, previousFeedback, previousGuesses, prefilled);
   }, [activeWordId, perWordUsedKeys, words, previousFeedback, previousGuesses, board, getPrefilledGuess]);
 
+  const activeWordPrefilledGuess = useMemo(() => {
+    if (!activeWordId) return '';
+    const activeWord = words.find(w => w.id === activeWordId);
+    return activeWord ? getPrefilledGuess(activeWord, words) : '';
+  }, [activeWordId, words, getPrefilledGuess]);
+
   // Merge prefilled letters into guesses when words change
   useEffect(() => {
     if (words.length === 0 || board.length === 0) return;
@@ -787,6 +793,7 @@ const Game = () => {
               onCellClick={handleCellClick}
               wordCells={wordCells}
               activeWordId={activeWordId}
+              activeWordPrefilledGuess={activeWordPrefilledGuess}
               words={words}
               guesses={guesses}
               letterFeedback={letterFeedback}

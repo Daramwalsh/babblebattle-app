@@ -17,6 +17,7 @@ interface WordSearchGridProps {
   onCellClick: (row: number, col: number) => void;
   wordCells: Set<string>;
   activeWordId: string | null;
+  activeWordPrefilledGuess?: string;
   words: GameWord[];
   guesses: Map<string, string>;
   letterFeedback: Map<string, Map<number, 'correct' | 'present' | 'absent'>>;
@@ -60,6 +61,7 @@ export const WordSearchGrid = ({
   onCellClick,
   wordCells,
   activeWordId,
+  activeWordPrefilledGuess,
   words,
   guesses,
   letterFeedback,
@@ -102,6 +104,27 @@ export const WordSearchGrid = ({
     }
     return result;
   }, [activeWordId, cellToWordMap]);
+
+  const activeTypedCells = useMemo(() => {
+    if (!activeWordId) return new Set<string>();
+    const activeWord = words.find(w => w.id === activeWordId);
+    if (!activeWord) return new Set<string>();
+
+    const currentGuess = guesses.get(activeWord.id) || '';
+    const prefilledGuess = activeWordPrefilledGuess || '';
+    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    const result = new Set<string>();
+
+    cells.forEach((cell, index) => {
+      const currentChar = currentGuess[index] ?? ' ';
+      const prefilledChar = prefilledGuess[index] ?? ' ';
+      if (currentChar !== ' ' && currentChar !== prefilledChar) {
+        result.add(`${cell.row}-${cell.col}`);
+      }
+    });
+
+    return result;
+  }, [activeWordId, words, guesses, activeWordPrefilledGuess]);
 
   // Pre-compute last played word cells with their sequential index for animation
   const lastPlayedCellMap = useMemo(() => {
@@ -230,13 +253,10 @@ export const WordSearchGrid = ({
     const activeCells = activeWord
       ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
       : [];
-    const currentGuess = activeWord ? (guesses.get(activeWord.id) || '') : '';
-    const hasPremiumTabsVisible = activeCells.some((c, i) => {
+    const hasPremiumTabsVisible = activeCells.some((c) => {
       const key = `${c.row}-${c.col}`;
       const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-      // Also check solved cells and previous guesses for letters
-      const hasLetter = (currentGuess[i] && currentGuess[i] !== ' ') || solvedCells.has(key);
-      return isPremium && hasLetter;
+      return isPremium && activeTypedCells.has(key);
     });
 
     if (!hasPremiumTabsVisible) {
@@ -330,7 +350,7 @@ export const WordSearchGrid = ({
 
       setBackdropStyle(bStyle);
     }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, guesses, solvedCells, words, activeWordId]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId]);
 
   // Determine premium square type based on position — O(1) Set lookups
   const getPremiumSquare = (row: number, col: number) => {
@@ -488,6 +508,7 @@ export const WordSearchGrid = ({
             const isSolved = solvedCells.has(cellKey);
             const isWordCell = wordCells.has(cellKey);
             const isActive = activeWordCells.has(cellKey);
+            const showActivePremiumTab = activeTypedCells.has(cellKey);
             const { letter, feedback, isPrevious } = getCellContent(rowIdx, colIdx);
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
             const lastPlayedIndex = lastPlayedCellMap.get(cellKey);
@@ -658,7 +679,7 @@ export const WordSearchGrid = ({
                     {premiumTileLabel && (() => {
                       const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(251 146 60)';
                       // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                      if (isActive && !!activeWordId && letter) {
+                       if (isActive && !!activeWordId && showActivePremiumTab && letter) {
                          const aw = words.find(w => w.id === activeWordId);
                          const isVert = aw?.direction === 'vertical';
                          // Edge-aware tab positioning
