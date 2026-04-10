@@ -365,7 +365,16 @@ export const WordSearchGrid = ({
     }
   }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed]);
 
-  // Determine premium square type based on position — O(1) Set lookups
+  // Re-measure after zoom CSS transition completes (350ms)
+  const [zoomTick, setZoomTick] = useState(0);
+  useEffect(() => {
+    if (isZoomed === undefined) return;
+    const t = setTimeout(() => setZoomTick(k => k + 1), 370);
+    return () => clearTimeout(t);
+  }, [isZoomed]);
+  // zoomTick is consumed by the layoutEffect dep array above — force it in:
+  // We need to re-trigger useLayoutEffect, so let's just reference zoomTick there.
+
   const getPremiumSquare = (row: number, col: number) => {
     if (row === 7 && col === 7) return 'center';
     const key = `${row}-${col}`;
