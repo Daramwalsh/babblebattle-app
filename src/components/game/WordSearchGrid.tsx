@@ -210,6 +210,13 @@ export const WordSearchGrid = ({
   const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
   // Tab size capped at 50% of tile size
   const [tabSizePx, setTabSizePx] = useState(14);
+  // Re-measure after zoom CSS transition completes (350ms)
+  const [zoomTick, setZoomTick] = useState(0);
+  useEffect(() => {
+    if (isZoomed === undefined) return;
+    const t = setTimeout(() => setZoomTick(k => k + 1), 370);
+    return () => clearTimeout(t);
+  }, [isZoomed]);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
