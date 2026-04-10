@@ -51,6 +51,7 @@ const Game = () => {
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
+  const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
   const isDebug = new URLSearchParams(window.location.search).get('debug') === '1' || sessionStorage.getItem('babble_debug') === '1';
