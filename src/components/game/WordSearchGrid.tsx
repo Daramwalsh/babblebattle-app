@@ -220,6 +220,11 @@ export const WordSearchGrid = ({
     const grid = gridRef.current;
     const gridRect = grid.getBoundingClientRect();
 
+    // Detect CSS transform scale on the grid (or any ancestor)
+    // getBoundingClientRect returns screen-space (transformed) values,
+    // but absolute positioning inside a transformed container uses local (untransformed) space.
+    const scale = grid.offsetWidth > 0 ? gridRect.width / grid.offsetWidth : 1;
+
     const topLeftCell = grid.querySelector(`[data-cell="${activeWordBounds.minRow}-${activeWordBounds.minCol}"]`);
     const bottomRightCell = grid.querySelector(`[data-cell="${activeWordBounds.maxRow}-${activeWordBounds.maxCol}"]`);
 
