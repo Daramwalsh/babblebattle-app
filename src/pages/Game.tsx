@@ -884,6 +884,8 @@ const Game = () => {
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
               showHistory={showGuessHistory}
               onToggleHistory={() => setShowGuessHistory(prev => !prev)}
+              isZoomed={isZoomed}
+              onToggleZoom={() => setIsZoomed(prev => !prev)}
             />
           </div>
         )}
