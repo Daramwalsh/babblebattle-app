@@ -799,9 +799,13 @@ export const WordSearchGrid = ({
           const wordCells = activeWord
             ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
             : [];
+          // Premium tabs are only visible when cell has a non-previous letter
           const wordHasPremium = wordCells.some(c => {
             const key = `${c.row}-${c.col}`;
-            return TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+            const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+            if (!isPremiumSquare) return false;
+            const { letter: cellLetter, isPrevious: cellIsPrevious } = getCellContent(c.row, c.col);
+            return !!cellLetter && !cellIsPrevious;
           });
 
           const gridW = gridRef.current!.offsetWidth;
