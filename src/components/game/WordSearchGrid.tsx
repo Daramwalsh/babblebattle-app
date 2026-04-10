@@ -278,14 +278,14 @@ export const WordSearchGrid = ({
       const atRight = activeWordBounds.maxCol === gridCols - 1;
       const atBottom = activeWordBounds.maxRow === gridRows - 1;
 
-      const selTop = tlRect.top - gridRect.top - 4;
-      const selLeft = tlRect.left - gridRect.left - 4;
-      const selWidth = brRect.right - tlRect.left + 8;
-      const selHeight = brRect.bottom - tlRect.top + 8;
+      const selTop = (tlRect.top - gridRect.top) / scale - 4;
+      const selLeft = (tlRect.left - gridRect.left) / scale - 4;
+      const selWidth = (brRect.right - tlRect.left) / scale + 8;
+      const selHeight = (brRect.bottom - tlRect.top) / scale + 8;
 
-      // Cap tab size at 50% of tile dimension
-      const tileW = tlRect.width;
-      const tileH = tlRect.height;
+      // Cap tab size at 50% of tile dimension (use unscaled tile size)
+      const tileW = tlRect.width / scale;
+      const tileH = tlRect.height / scale;
       const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.6 : 0.5));
       setTabSizePx(computedTabSize);
 
