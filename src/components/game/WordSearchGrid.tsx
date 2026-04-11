@@ -32,6 +32,7 @@ interface WordSearchGridProps {
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   isZoomed?: boolean;
+  onZoomTargetChange?: (bounds: { wordId: string; left: number; top: number; width: number; height: number } | null) => void;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
@@ -76,7 +77,8 @@ export const WordSearchGrid = ({
   onToggleHistory,
   guessHistory,
   profiles,
-  isZoomed
+  isZoomed,
+  onZoomTargetChange,
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
@@ -217,6 +219,93 @@ export const WordSearchGrid = ({
     const t = setTimeout(() => setZoomTick(k => k + 1), 370);
     return () => clearTimeout(t);
   }, [isZoomed]);
+
+  useLayoutEffect(() => {
+    if (!onZoomTargetChange) return;
+    if (!gridRef.current || !overlayStyle || !activeWordId) {
+      onZoomTargetChange(null);
+      return;
+    }
+
+    const grid = gridRef.current;
+    const gridRect = grid.getBoundingClientRect();
+    const scale = grid.offsetWidth > 0 ? gridRect.width / grid.offsetWidth : 1;
+    const gridW = grid.offsetWidth || 1;
+    const gridH = grid.offsetHeight || 1;
+
+    let left = overlayStyle.left as number;
+    let top = overlayStyle.top as number;
+    let right = left + (overlayStyle.width as number);
+    let bottom = top + (overlayStyle.height as number);
+
+    if (backdropStyle) {
+      const backdropLeft = backdropStyle.left as number;
+      const backdropTop = backdropStyle.top as number;
+      const backdropRight = backdropLeft + (backdropStyle.width as number);
+      const backdropBottom = backdropTop + (backdropStyle.height as number);
+      left = Math.min(left, backdropLeft);
+      top = Math.min(top, backdropTop);
+      right = Math.max(right, backdropRight);
+      bottom = Math.max(bottom, backdropBottom);
+    }
+
+    const activeWord = words.find(w => w.id === activeWordId);
+    if (activeWord) {
+      const isVert = activeWord.direction === 'vertical';
+      const atLeftEdge = activeWord.start_col === 0;
+      const badgeSize = 22;
+      const badgeTop = isVert
+        ? (overlayStyle.top as number) - 11
+        : (overlayStyle.top as number) + (overlayStyle.height as number) - 13;
+      const badgeLeft = atLeftEdge
+        ? (overlayStyle.left as number) + (overlayStyle.width as number) - 13
+        : (overlayStyle.left as number) - 9;
+      left = Math.min(left, badgeLeft);
+      top = Math.min(top, badgeTop);
+      right = Math.max(right, badgeLeft + badgeSize);
+      bottom = Math.max(bottom, badgeTop + badgeSize);
+    }
+
+    const historyPanel = showHistory
+      ? (grid.querySelector('[data-history-panel="true"]') as HTMLDivElement | null)
+      : null;
+
+    if (historyPanel) {
+      const panelRect = historyPanel.getBoundingClientRect();
+      const panelLeft = (panelRect.left - gridRect.left) / scale;
+      const panelTop = (panelRect.top - gridRect.top) / scale;
+      const panelRight = panelLeft + panelRect.width / scale;
+      const panelBottom = panelTop + panelRect.height / scale;
+      left = Math.min(left, panelLeft);
+      top = Math.min(top, panelTop);
+      right = Math.max(right, panelRight);
+      bottom = Math.max(bottom, panelBottom);
+    }
+
+    onZoomTargetChange({
+      wordId: activeWordId,
+      left: left / gridW,
+      top: top / gridH,
+      width: (right - left) / gridW,
+      height: (bottom - top) / gridH,
+    });
+  }, [
+    activeWordId,
+    onZoomTargetChange,
+    showHistory,
+    guessHistory,
+    tabSizePx,
+    zoomTick,
+    words,
+    overlayStyle?.left,
+    overlayStyle?.top,
+    overlayStyle?.width,
+    overlayStyle?.height,
+    backdropStyle?.left,
+    backdropStyle?.top,
+    backdropStyle?.width,
+    backdropStyle?.height,
+  ]);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
   useLayoutEffect(() => {
@@ -899,6 +988,7 @@ export const WordSearchGrid = ({
 
           return (
             <div
+              data-history-panel="true"
               className="absolute bg-card border border-border rounded-lg shadow-2xl flex flex-col max-h-[200px] overflow-hidden animate-scale-in"
               style={panelStyle}
             >
