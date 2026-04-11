@@ -686,6 +686,12 @@ const Game = () => {
     return 0;
   }), [game.game_participants, userId]);
 
+  const participantProfiles = useMemo(() => Object.fromEntries(
+    game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])
+  ), [game.game_participants]);
+
+  const handleProfileClick = useCallback((id: string) => navigate(`/profile/${id}`), [navigate]);
+
   const tilesLeft = wordCells.size - solvedCells.size;
 
   return (
