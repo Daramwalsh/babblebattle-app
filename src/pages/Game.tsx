@@ -832,8 +832,8 @@ const Game = () => {
               const targetHeight = Math.max(targetBounds.height, 1 / gridSize);
               const targetCx = targetBounds.left + targetWidth / 2;
               const targetCy = targetBounds.top + targetHeight / 2;
-              const padFrac = 0.02; // 2% padding between word and container edge
-              const scale = Math.min(0.96 / targetWidth, 0.96 / targetHeight);
+              const maxFill = wordLen <= 4 ? 0.65 : 0.96;
+              const scale = Math.min(maxFill / targetWidth, maxFill / targetHeight);
               const tx = (0.5 - targetCx) * 100;
               const ty = (0.5 - targetCy) * 100;
 
