@@ -521,7 +521,7 @@ export const WordSearchGrid = ({
   };
 
   return (
-    <div className="w-full aspect-square rounded shadow-2xl">
+    <div className="w-full aspect-square rounded shadow-2xl overflow-visible">
       <div
         ref={gridRef}
         className="grid gap-0.5 bg-gray-900 w-full h-full rounded-sm relative"
