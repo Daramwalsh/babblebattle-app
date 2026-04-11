@@ -238,7 +238,7 @@ const PlayerCardsWithNotch = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[9px] sm:text-[10px] font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-sm sm:text-lg font-bold truncate">{p.profiles.display_name}</p>
                   <div className="flex items-center gap-1.5">
                     <p className={`text-sm sm:text-lg font-bold ${currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
                     {showPoke && pokeIsLeft && (
@@ -279,7 +279,7 @@ const PlayerCardsWithNotch = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0 text-right">
-                  <p className="text-[9px] sm:text-[10px] font-bold truncate">{p.profiles.display_name}</p>
+                  <p className="text-sm sm:text-lg font-bold truncate">{p.profiles.display_name}</p>
                   <div className="flex items-center gap-1.5 justify-end">
                     {showPoke && !pokeIsLeft && (
                       <button
