@@ -1054,6 +1054,102 @@ export const WordSearchGrid = ({
             </div>
           );
         })()}
+
+        {/* Floating definition panel — same positioning as guess history */}
+        {showDefinition && overlayStyle && gridRef.current && (() => {
+          const activeWord = words.find(w => w.id === activeWordId);
+          if (!activeWord?.is_solved || !activeWord.word) return null;
+          const isVert = activeWord.direction === 'vertical';
+
+          const wordCellsForPremium = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+          const wordHasPremium = wordCellsForPremium.some(c => {
+            const key = `${c.row}-${c.col}`;
+            const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
+            if (!isPremiumSquare) return false;
+            const { letter: cellLetter, isPrevious: cellIsPrevious } = getCellContent(c.row, c.col);
+            return !!cellLetter && !cellIsPrevious;
+          });
+
+          const gridW = gridRef.current!.offsetWidth;
+          const gridH = gridRef.current!.offsetHeight;
+          const panelW = 160;
+          const panelMaxH = 100;
+
+          let panelStyle: React.CSSProperties;
+          if (isVert) {
+            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
+            const selLeft = overlayStyle.left as number;
+            const gap = wordHasPremium ? tabSizePx + 10 : 6;
+            let preferLeft = !!tabsGoLeft;
+
+            if (preferLeft) {
+              const leftPos = selLeft - gap - panelW;
+              if (leftPos < 0) preferLeft = false;
+            } else {
+              const rightPos = selRight + gap + panelW;
+              if (rightPos > gridW) preferLeft = true;
+            }
+
+            panelStyle = preferLeft
+              ? { top: overlayStyle.top as number, left: selLeft - gap - panelW, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
+              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
+          } else {
+            const tabsAtBottom = edgeLayout?.horizReversed;
+            const tabH = wordHasPremium ? tabSizePx : 0;
+            const selTop = overlayStyle.top as number;
+            const selBottom = selTop + (overlayStyle.height as number);
+            let placeAbove = true;
+
+            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            if (topPos < 0) placeAbove = false;
+
+            if (!placeAbove) {
+              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              if (bottomPos > gridH) placeAbove = true;
+            }
+
+            if (placeAbove) {
+              const offset = wordHasPremium ? tabH + 4 : 2;
+              panelStyle = {
+                top: selTop - offset,
+                left: overlayStyle.left as number,
+                minWidth: Math.max(overlayStyle.width as number, panelW),
+                maxWidth: Math.max(overlayStyle.width as number, panelW + 40),
+                zIndex: 35,
+                transform: 'translateY(-100%)',
+              };
+            } else {
+              const offset = wordHasPremium ? tabH + 4 : 2;
+              panelStyle = {
+                top: selBottom + offset,
+                left: overlayStyle.left as number,
+                minWidth: Math.max(overlayStyle.width as number, panelW),
+                maxWidth: Math.max(overlayStyle.width as number, panelW + 40),
+                zIndex: 35,
+              };
+            }
+          }
+
+          return (
+            <div
+              className="absolute bg-card border border-border rounded-lg shadow-2xl flex flex-col overflow-hidden animate-scale-in"
+              style={panelStyle}
+            >
+              <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+                <h3 className="text-xs font-bold text-foreground uppercase">{activeWord.word}</h3>
+                <button onClick={() => onToggleDefinition?.()} className="text-muted-foreground hover:text-foreground transition-colors">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="px-3 py-2">
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {definitionLoading ? 'Loading...' : definition || 'No definition found.'}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
