@@ -21,18 +21,6 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
-const ToolbarButton = ({ icon: Icon, label, active }: { icon: typeof ZoomIn; label: string; active?: boolean }) => (
-  <div className="flex flex-col items-center gap-1.5">
-    <div
-      className={`flex items-center justify-center rounded-full border-[3px] border-primary shadow-md ${active ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
-      style={{ width: 36, height: 36 }}
-    >
-      <Icon className="h-4 w-4" />
-    </div>
-    <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
-  </div>
-);
-
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "hsla(228, 25%, 6%, 0.85)" }}>
