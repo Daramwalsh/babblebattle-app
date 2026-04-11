@@ -41,9 +41,9 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           {/* Header with logo */}
           <div className="px-6 pt-5 pb-4 text-center">
             <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 mx-auto mb-3" />
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 mb-1">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs font-semibold text-primary tracking-wide uppercase">What's New</span>
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1.5 mb-1 shadow-md">
+              <Sparkles className="h-4 w-4 text-primary-foreground" />
+              <span className="text-sm font-bold text-primary-foreground tracking-wide uppercase">What's New</span>
             </div>
             
           </div>
@@ -113,7 +113,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                   <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Zoom</span> — magnify selected words</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-primary text-primary-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
+                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
                     <History className="h-3.5 w-3.5" />
                   </div>
                   <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">History</span> — view past guesses</p>
