@@ -878,7 +878,7 @@ const Game = () => {
 
         {/* Toolbar between grid and keyboard */}
         {!isGameOver && (
-          <div className="py-1.5">
+          <div className="py-1.5 relative z-0">
             <GameToolbar
               activeWordId={activeWordId}
               words={words}

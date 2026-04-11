@@ -89,7 +89,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           {activeWord && (
             <button
               onClick={onToggleZoom}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
+              className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${isZoomed ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
               {isZoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
@@ -98,7 +98,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           {wordGuesses.length > 0 && (
             <button
               onClick={onToggleHistory}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
+              className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showHistory ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
               <History className="h-3.5 w-3.5" />
@@ -110,7 +110,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
                 if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
                 setShowDefinition(prev => !prev);
               }}
-              className="flex items-center justify-center bg-gray-800/90 hover:bg-gray-700/90 rounded-full text-white/70 shadow-md transition-colors border-[3px] border-primary"
+              className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showDefinition ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
               <Info className="h-3.5 w-3.5" />
