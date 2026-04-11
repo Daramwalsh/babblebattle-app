@@ -25,6 +25,7 @@ import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
+import WhatsNewOverlay, { useWhatsNewOverlay } from '@/components/game/WhatsNewOverlay';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { isWordInDictionary } from '@/lib/dictionaryLoader';
