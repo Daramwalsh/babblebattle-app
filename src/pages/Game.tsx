@@ -851,7 +851,7 @@ const Game = () => {
               showHistory={showGuessHistory}
               onToggleHistory={() => setShowGuessHistory(prev => !prev)}
               guessHistory={allGuessHistory}
-              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+               profiles={participantProfiles}
               isZoomed={isZoomed}
               onZoomTargetChange={setZoomTargetBounds}
             />
@@ -893,7 +893,7 @@ const Game = () => {
               words={words}
               guesses={guesses}
               guessHistory={allGuessHistory}
-              profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
+              profiles={participantProfiles}
               showHistory={showGuessHistory}
               onToggleHistory={() => setShowGuessHistory(prev => !prev)}
               isZoomed={isZoomed}
