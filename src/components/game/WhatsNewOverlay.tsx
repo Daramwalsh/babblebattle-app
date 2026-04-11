@@ -61,20 +61,48 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <h3 className="text-sm font-bold text-foreground mb-2">Premium Tile Indicators</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                Coloured tabs now appear on the grid as you type, showing you which letter and word multipliers apply to each cell.
+                Coloured tabs now appear on the grid as you type, showing which multipliers apply to each cell.
               </p>
-              <div className="flex items-center gap-2 justify-center">
-                {[
-                  { label: "2×L", colors: "bg-blue-500 text-white" },
-                  { label: "3×L", colors: "bg-sky-400 text-white" },
-                  { label: "2×W", colors: "bg-orange-500 text-white" },
-                  { label: "3×W", colors: "bg-red-500 text-white" },
-                ].map(({ label, colors }) => (
-                  <div key={label} className="flex flex-col items-center gap-1">
-                    <div className={`rounded px-2 py-0.5 text-[10px] font-bold ${colors}`}>{label}</div>
-                  </div>
-                ))}
+              {/* Realistic example: horizontal word "BLAST" with tabs above */}
+              <div className="flex items-center justify-center">
+                <div className="flex gap-[3px]">
+                  {([
+                    { letter: "B", tab: null },
+                    { letter: "L", tab: { label: "2L", bg: "rgb(103 232 249)", textColor: "rgb(30 58 138)" } },
+                    { letter: "A", tab: null },
+                    { letter: "S", tab: { label: "2W", bg: "rgb(251 113 133)", textColor: "white" } },
+                    { letter: "T", tab: null },
+                  ] as const).map(({ letter, tab }, i) => (
+                    <div key={i} className="relative" style={{ width: 36, height: 36 }}>
+                      {/* Tab above tile */}
+                      {tab && (
+                        <div
+                          className="absolute left-0 w-full flex items-center justify-center"
+                          style={{
+                            bottom: "calc(100% + 3px)",
+                            height: 14,
+                            backgroundColor: tab.bg,
+                            borderRadius: "4px 4px 0 0",
+                          }}
+                        >
+                          <span className="text-[7px] font-black leading-none whitespace-nowrap" style={{ color: tab.textColor }}>{tab.label}</span>
+                        </div>
+                      )}
+                      {/* 3D tile */}
+                      <div
+                        className="absolute inset-0 flex items-center justify-center rounded border-2 bg-white border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60"
+                        style={{ boxShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)" }}
+                      >
+                        <span className="text-[17px] font-bold text-gray-900 drop-shadow-sm leading-none">{letter}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
+              <p className="text-[10px] text-muted-foreground text-center mt-4">
+                <span style={{ color: "rgb(103 232 249)" }}>●</span> Letter multipliers &nbsp;
+                <span style={{ color: "rgb(251 113 133)" }}>●</span> Word multipliers
+              </p>
             </div>
           </div>
 
