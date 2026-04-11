@@ -39,13 +39,12 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
         {/* Scrollable content */}
         <div className="overflow-y-auto" style={{ maxHeight: "85dvh" }}>
           {/* Header with logo */}
-          <div className="px-6 pt-5 pb-4 text-center">
-            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 mx-auto mb-3" />
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1.5 mb-1 shadow-md">
+          <div className="px-6 pt-4 pb-3 text-center">
+            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 mx-auto mb-2" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 shadow-md">
               <Sparkles className="h-4 w-4 text-primary-foreground" />
               <span className="text-sm font-bold text-primary-foreground tracking-wide uppercase">What's New</span>
             </div>
-            
           </div>
 
           {/* Feature 1: Premium tile tabs */}
