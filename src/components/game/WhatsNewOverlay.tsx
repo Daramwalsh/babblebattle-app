@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { X, ZoomIn, History, Info, Sparkles } from "lucide-react";
+import { X, ZoomIn, History, Info, Sparkles, Hash } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v1";
@@ -39,24 +39,23 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
         {/* Scrollable content */}
         <div className="overflow-y-auto" style={{ maxHeight: "85dvh" }}>
           {/* Header with logo */}
-          <div className="px-6 pt-5 pb-4 text-center">
-            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 mx-auto mb-3" />
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1.5 mb-1 shadow-md">
+          <div className="px-6 pt-4 pb-3 text-center">
+            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 mx-auto mb-2" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 shadow-md">
               <Sparkles className="h-4 w-4 text-primary-foreground" />
               <span className="text-sm font-bold text-primary-foreground tracking-wide uppercase">What's New</span>
             </div>
-            
           </div>
 
           {/* Feature 1: Premium tile tabs */}
-          <div className="px-6 pb-5">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-2">Premium Tile Indicators</h3>
+          <div className="px-6 pb-4">
+            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
+              <h3 className="text-sm font-bold text-foreground mb-1.5">Premium Tile Indicators</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-1">
                 Tabs show multipliers as you type
               </p>
               {/* Realistic example: horizontal word "BLAST" with tabs above */}
-              <div className="flex items-center justify-center pt-5">
+              <div className="flex items-center justify-center pt-4">
                 <div className="flex gap-[3px]">
                   {([
                     { letter: "B", tab: null },
@@ -91,7 +90,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                   ))}
                 </div>
               </div>
-              <p className="text-[10px] text-muted-foreground text-center mt-4">
+              <p className="text-[10px] text-muted-foreground text-center mt-3">
                 <span style={{ color: "rgb(103 232 249)" }}>●</span> Letter multipliers &nbsp;
                 <span style={{ color: "rgb(251 113 133)" }}>●</span> Word multipliers
               </p>
@@ -99,18 +98,15 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Feature 2: Game toolbar */}
-          <div className="px-6 pb-6">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-3">Game Toolbar</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                New toolbar above the keyboard:
-              </p>
-              <div className="space-y-3">
+          <div className="px-6 pb-4">
+            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
+              <h3 className="text-sm font-bold text-foreground mb-2">Game Toolbar</h3>
+              <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center h-[30px] px-2 rounded bg-muted border border-border flex-shrink-0">
-                    <span className="text-[10px] font-medium text-muted-foreground">Score: <span className="text-foreground">12</span></span>
+                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
+                    <Hash className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Guess Score</span> — see word value as you type</p>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Score</span> — word value as you type</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
@@ -135,10 +131,10 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Dismiss button */}
-          <div className="px-6 pb-6">
+          <div className="px-6 pb-5">
             <button
               onClick={onDismiss}
-              className="w-full rounded-xl bg-primary text-primary-foreground font-semibold py-3 text-sm hover:bg-primary/90 transition-colors"
+              className="w-full rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:bg-primary/90 transition-colors"
             >
               Got it!
             </button>
