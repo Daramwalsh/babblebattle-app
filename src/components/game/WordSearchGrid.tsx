@@ -266,12 +266,15 @@ export const WordSearchGrid = ({
       bottom = Math.max(bottom, badgeTop + badgeSize);
     }
 
-    const historyPanel = showHistory
+    // Expand zoom target to include history or definition panel if visible
+    const floatingPanel = showHistory
       ? (grid.querySelector('[data-history-panel="true"]') as HTMLDivElement | null)
-      : null;
+      : showDefinition
+        ? (grid.querySelector('[data-definition-panel="true"]') as HTMLDivElement | null)
+        : null;
 
-    if (historyPanel) {
-      const panelRect = historyPanel.getBoundingClientRect();
+    if (floatingPanel) {
+      const panelRect = floatingPanel.getBoundingClientRect();
       const panelLeft = (panelRect.left - gridRect.left) / scale;
       const panelTop = (panelRect.top - gridRect.top) / scale;
       const panelRight = panelLeft + panelRect.width / scale;
@@ -293,6 +296,8 @@ export const WordSearchGrid = ({
     activeWordId,
     onZoomTargetChange,
     showHistory,
+    showDefinition,
+    definition,
     guessHistory,
     tabSizePx,
     zoomTick,
@@ -1133,6 +1138,7 @@ export const WordSearchGrid = ({
 
           return (
             <div
+              data-definition-panel="true"
               className="absolute bg-card border border-border rounded-lg shadow-2xl flex flex-col overflow-hidden animate-scale-in"
               style={panelStyle}
             >
