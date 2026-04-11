@@ -190,12 +190,10 @@
 @keyframes tab-slide-in {
   0% {
     opacity: 0;
-    backdrop-filter: blur(0px);
     transform: scale(0.92);
   }
   100% {
     opacity: 1;
-    backdrop-filter: blur(8px);
     transform: scale(1);
   }
 }
