@@ -45,7 +45,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               <Sparkles className="h-3.5 w-3.5 text-primary" />
               <span className="text-xs font-semibold text-primary tracking-wide uppercase">What's New</span>
             </div>
-            <p className="text-sm text-muted-foreground mt-1.5">Here's what's new</p>
+            
           </div>
 
           {/* Feature 1: Premium tile tabs */}
