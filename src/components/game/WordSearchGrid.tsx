@@ -83,6 +83,10 @@ export const WordSearchGrid = ({
   profiles,
   isZoomed,
   onZoomTargetChange,
+  showDefinition,
+  definition,
+  definitionLoading,
+  onToggleDefinition,
 }: WordSearchGridProps) => {
   const gridRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties | null>(null);
