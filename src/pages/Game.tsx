@@ -79,7 +79,7 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
-  const { showWhatsNew, dismissWhatsNew } = useWhatsNewOverlay();
+  const { showWhatsNew, dismissWhatsNew, reshowWhatsNew } = useWhatsNewOverlay();
   const [zoomTargetBounds, setZoomTargetBounds] = useState<{ wordId: string; left: number; top: number; width: number; height: number } | null>(null);
   const [showDefinition, setShowDefinition] = useState(false);
   const [definition, setDefinition] = useState<string | null>(null);
