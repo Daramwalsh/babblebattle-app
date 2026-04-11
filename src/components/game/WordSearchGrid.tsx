@@ -273,8 +273,7 @@ export const WordSearchGrid = ({
       const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
       if (!isPremium) return false;
       // Check if cell has any letter (typed or solved crossover)
-      const cellEntries = cellToWordMap.get(key) || [];
-      const hasSolvedLetter = cellEntries.some(e => e.word.is_solved && e.word.word);
+      const hasSolvedLetter = solvedCells.has(key);
       const hasLetter = activeTypedCells.has(key) || hasSolvedLetter;
       return hasLetter;
     });
