@@ -79,6 +79,45 @@ const Game = () => {
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomTargetBounds, setZoomTargetBounds] = useState<{ wordId: string; left: number; top: number; width: number; height: number } | null>(null);
+  const [showDefinition, setShowDefinition] = useState(false);
+  const [definition, setDefinition] = useState<string | null>(null);
+  const [definitionLoading, setDefinitionLoading] = useState(false);
+
+  const fetchDefinition = useCallback(async (word: string) => {
+    setDefinitionLoading(true);
+    try {
+      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+      if (res.ok) {
+        const data = await res.json();
+        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
+        setDefinition(meaning || 'No definition found.');
+      } else {
+        setDefinition('No definition found.');
+      }
+    } catch {
+      setDefinition('Unable to load definition.');
+    } finally {
+      setDefinitionLoading(false);
+    }
+  }, []);
+
+  const handleToggleHistory = useCallback(() => {
+    setShowGuessHistory(prev => {
+      if (!prev) setShowDefinition(false); // close definition when opening history
+      return !prev;
+    });
+  }, []);
+
+  const handleToggleDefinition = useCallback((word?: string) => {
+    setShowDefinition(prev => {
+      const next = !prev;
+      if (next) {
+        setShowGuessHistory(false); // close history when opening definition
+        if (word && !definition) fetchDefinition(word);
+      }
+      return next;
+    });
+  }, [definition, fetchDefinition]);
   const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
