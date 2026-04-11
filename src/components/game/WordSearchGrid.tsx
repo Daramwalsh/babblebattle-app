@@ -293,10 +293,6 @@ export const WordSearchGrid = ({
     overlayStyle?.top,
     overlayStyle?.width,
     overlayStyle?.height,
-    backdropStyle?.left,
-    backdropStyle?.top,
-    backdropStyle?.width,
-    backdropStyle?.height,
   ]);
 
   // Measure actual cell positions from the DOM for pixel-perfect overlay
