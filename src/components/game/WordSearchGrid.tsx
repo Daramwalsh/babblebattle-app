@@ -893,7 +893,7 @@ export const WordSearchGrid = ({
                 left: atLeftEdge
                   ? (overlayStyle.left as number) + (overlayStyle.width as number) - 13
                   : (overlayStyle.left as number) - 9,
-                zIndex: 30,
+                zIndex: 40,
                 pointerEvents: 'none',
               }}
             >
