@@ -647,6 +647,24 @@ const Game = () => {
   // ─── Global keyboard listener ───
   useGameKeyboard({ handleKeyPress, handleBackspace, handleEnter });
 
+  const sortedParticipants = useMemo(() => {
+    if (!game) return [];
+    return [...game.game_participants].sort((a, b) => {
+      if (a.user_id === userId) return -1;
+      if (b.user_id === userId) return 1;
+      return 0;
+    });
+  }, [game?.game_participants, userId]);
+
+  const participantProfiles = useMemo(() => {
+    if (!game) return {};
+    return Object.fromEntries(
+      game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])
+    );
+  }, [game?.game_participants]);
+
+  const handleProfileClick = useCallback((id: string) => navigate(`/profile/${id}`), [navigate]);
+
   // ─── Render ───
   if (loading) {
     return (
@@ -679,18 +697,6 @@ const Game = () => {
     setGame(prev => prev ? { ...prev, status: 'resigned' } : prev);
     setActiveWordIdSafe(null);
   };
-
-  const sortedParticipants = useMemo(() => [...game.game_participants].sort((a, b) => {
-    if (a.user_id === userId) return -1;
-    if (b.user_id === userId) return 1;
-    return 0;
-  }), [game.game_participants, userId]);
-
-  const participantProfiles = useMemo(() => Object.fromEntries(
-    game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])
-  ), [game.game_participants]);
-
-  const handleProfileClick = useCallback((id: string) => navigate(`/profile/${id}`), [navigate]);
 
   const tilesLeft = wordCells.size - solvedCells.size;
 
