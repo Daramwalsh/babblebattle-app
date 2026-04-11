@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { X, ZoomIn, History, Info, Sparkles, Hash } from "lucide-react";
+import { X, ZoomIn, History, Info, Sparkles, CircleFadingPlus } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v1";
@@ -104,7 +104,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
-                    <Hash className="h-3.5 w-3.5" />
+                    <CircleFadingPlus className="h-3.5 w-3.5" />
                   </div>
                   <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Score</span> — word value as you type</p>
                 </div>
