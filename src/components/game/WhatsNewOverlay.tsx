@@ -107,6 +107,12 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               </p>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center h-[30px] px-2 rounded bg-muted border border-border flex-shrink-0">
+                    <span className="text-[10px] font-medium text-muted-foreground">Score: <span className="text-foreground">12</span></span>
+                  </div>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Guess Score</span> — see word value as you type</p>
+                </div>
+                <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
                     <ZoomIn className="h-3.5 w-3.5" />
                   </div>
