@@ -48,14 +48,14 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Feature 1: Premium tile tabs */}
-          <div className="px-6 pb-5">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-2">Premium Tile Indicators</h3>
+          <div className="px-6 pb-4">
+            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
+              <h3 className="text-sm font-bold text-foreground mb-1.5">Premium Tile Indicators</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-1">
                 Tabs show multipliers as you type
               </p>
               {/* Realistic example: horizontal word "BLAST" with tabs above */}
-              <div className="flex items-center justify-center pt-5">
+              <div className="flex items-center justify-center pt-4">
                 <div className="flex gap-[3px]">
                   {([
                     { letter: "B", tab: null },
@@ -90,7 +90,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                   ))}
                 </div>
               </div>
-              <p className="text-[10px] text-muted-foreground text-center mt-4">
+              <p className="text-[10px] text-muted-foreground text-center mt-3">
                 <span style={{ color: "rgb(103 232 249)" }}>●</span> Letter multipliers &nbsp;
                 <span style={{ color: "rgb(251 113 133)" }}>●</span> Word multipliers
               </p>
