@@ -790,6 +790,7 @@ const Game = () => {
         {/* Game Board */}
         <div className="flex justify-center w-full px-px sm:px-0 relative overflow-visible" style={{ zIndex: 1, contain: isZoomed ? 'paint' : undefined }}>
           <div
+            ref={gridWrapperRef}
             className="w-full max-w-2xl"
             style={(() => {
               if (!isZoomed || !activeWordId) return { transition: 'transform 0.35s ease-out' };
@@ -808,17 +809,17 @@ const Game = () => {
               let wordW = x2 - x1;
               let wordH = y2 - y1;
 
-              // If guess history is open, expand the bounding box to include the panel
+              // If guess history is open, convert panel pixel size to grid fractions
               if (showGuessHistory) {
-                // History panel is ~140px wide (vertical) or ~200px tall (horizontal)
-                // Express as grid fraction: panel size / grid pixel size ≈ panelPx / (gridSize * cellSize)
-                // Approximate: panel takes about the same as N cells
+                const gridPx = gridWrapperRef.current?.offsetWidth || 400;
                 if (isVert) {
-                  // Panel sits beside the word, add ~5 cells worth of width
-                  wordW += 5 / gridSize;
+                  // Panel is 140px wide + ~10px gap, sits beside the word
+                  const panelFraction = 150 / gridPx;
+                  wordW += panelFraction;
                 } else {
-                  // Panel sits above/below, add ~7 cells worth of height
-                  wordH += 7 / gridSize;
+                  // Panel is up to 200px tall + ~10px gap, sits above/below
+                  const panelFraction = 210 / gridPx;
+                  wordH += panelFraction;
                 }
               }
 
