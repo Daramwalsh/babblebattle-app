@@ -50,7 +50,7 @@ const SinglePlayerCard = React.memo(({ participant, isTurn, onClick }: {
   onClick: (id: string) => void;
 }) => (
   <div
-    className={`rounded-lg p-1 sm:p-1.5 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? 'border-2 border-primary bg-muted/50' : 'border-0 bg-card'}`}
+    className={`rounded-lg p-1 sm:p-1.5 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? 'border-2 border-primary bg-primary/20' : 'border-0 bg-card'}`}
     onClick={() => onClick(participant.user_id)}
   >
     <div className="flex items-center gap-1.5 sm:gap-2 h-full">
