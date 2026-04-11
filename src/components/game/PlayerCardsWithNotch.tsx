@@ -245,7 +245,7 @@ const PlayerCardsWithNotch = ({
                       <button
                         onClick={handlePoke}
                         disabled={poking}
-                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary hover:bg-primary/30 border border-primary/40 transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
+                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-primary-foreground hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
                       >
                         {poking ? "..." : "👉 Poke"}
                       </button>
@@ -285,7 +285,7 @@ const PlayerCardsWithNotch = ({
                       <button
                         onClick={handlePoke}
                         disabled={poking}
-                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-primary/20 text-primary hover:bg-primary/30 border border-primary/40 transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
+                        className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-primary-foreground hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
                       >
                         {poking ? "..." : "Poke 👈"}
                       </button>
