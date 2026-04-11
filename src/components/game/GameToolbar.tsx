@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { History, Info, ZoomIn, ZoomOut } from "lucide-react";
+import { History, Info, ZoomIn, ZoomOut, CircleFadingPlus } from "lucide-react";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
@@ -48,7 +48,8 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
         {!activeWord ? (
           <span className="text-xs font-medium text-white/30">Select a word</span>
         ) : !activeWord.is_solved ? (
-          <span className="text-xs font-medium text-white/50 tabular-nums whitespace-nowrap">
+          <span className="text-xs font-medium text-white/50 tabular-nums whitespace-nowrap flex items-center gap-1.5">
+            <CircleFadingPlus className="h-3.5 w-3.5" />
             Guess value: <span className="text-white/80">{hasGuessLetters ? guessValue : '—'}</span>
           </span>
         ) : (
