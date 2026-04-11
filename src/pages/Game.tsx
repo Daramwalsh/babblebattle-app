@@ -175,10 +175,12 @@ const Game = () => {
     getPrefilledGuess, setGuessEnforced,
   } = guessState;
 
-  // Close guess history when active word changes
+  // Close overlays when active word changes
   if (prevActiveWordRef.current !== activeWordId) {
     prevActiveWordRef.current = activeWordId;
     if (showGuessHistory) setShowGuessHistory(false);
+    if (showDefinition) setShowDefinition(false);
+    setDefinition(null);
     if (isZoomed) setIsZoomed(false);
   }
 
