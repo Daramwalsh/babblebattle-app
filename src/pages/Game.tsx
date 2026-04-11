@@ -25,6 +25,7 @@ import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
+import WhatsNewOverlay, { useWhatsNewOverlay } from '@/components/game/WhatsNewOverlay';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
 import { isWordInDictionary } from '@/lib/dictionaryLoader';
@@ -78,6 +79,7 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
+  const { showWhatsNew, dismissWhatsNew } = useWhatsNewOverlay();
   const [zoomTargetBounds, setZoomTargetBounds] = useState<{ wordId: string; left: number; top: number; width: number; height: number } | null>(null);
   const [showDefinition, setShowDefinition] = useState(false);
   const [definition, setDefinition] = useState<string | null>(null);
@@ -940,6 +942,9 @@ const Game = () => {
 
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
         <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
+
+        {/* What's New overlay — shown once per version on in-progress games */}
+        {showWhatsNew && !isGameOver && <WhatsNewOverlay onDismiss={dismissWhatsNew} />}
 
         {/* Toolbar between grid and keyboard */}
         {!isGameOver && (
