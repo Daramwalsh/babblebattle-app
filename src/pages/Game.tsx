@@ -943,6 +943,9 @@ const Game = () => {
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
         <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
 
+        {/* What's New overlay — shown once per version on in-progress games */}
+        {showWhatsNew && !isGameOver && <WhatsNewOverlay onDismiss={dismissWhatsNew} />}
+
         {/* Toolbar between grid and keyboard */}
         {!isGameOver && (
           <div className="py-1.5 relative z-0">
