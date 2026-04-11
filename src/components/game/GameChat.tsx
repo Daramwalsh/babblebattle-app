@@ -108,6 +108,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
           if (msg.user_id !== userId && !wasOpenRef.current) {
             setUnreadCount((c) => c + 1);
           }
+          if (wasOpenRef.current) {
+            markAsRead([msg]);
+          }
           scrollToBottom();
         }
       )
@@ -116,15 +119,15 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [gameId, userId, scrollToBottom]);
+  }, [gameId, userId, scrollToBottom, markAsRead]);
 
   useEffect(() => {
     wasOpenRef.current = isOpen;
     if (isOpen) {
-      setUnreadCount(0);
+      markAsRead(messages);
       scrollToBottom();
     }
-  }, [isOpen, scrollToBottom]);
+  }, [isOpen, scrollToBottom, messages, markAsRead]);
 
   useEffect(() => {
     if (!isOpen) {
