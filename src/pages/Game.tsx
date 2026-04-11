@@ -901,11 +901,15 @@ const Game = () => {
               scoreAnims={scoreAnims}
               wordScoreAnim={wordScoreAnim}
               showHistory={showGuessHistory}
-              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
+              onToggleHistory={handleToggleHistory}
               guessHistory={allGuessHistory}
                profiles={participantProfiles}
               isZoomed={isZoomed}
               onZoomTargetChange={setZoomTargetBounds}
+              showDefinition={showDefinition}
+              definition={definition}
+              definitionLoading={definitionLoading}
+              onToggleDefinition={handleToggleDefinition}
             />
           </div>
           {isGameOver && (
@@ -947,7 +951,9 @@ const Game = () => {
               guessHistory={allGuessHistory}
               profiles={participantProfiles}
               showHistory={showGuessHistory}
-              onToggleHistory={() => setShowGuessHistory(prev => !prev)}
+              onToggleHistory={handleToggleHistory}
+              showDefinition={showDefinition}
+              onToggleDefinition={handleToggleDefinition}
               isZoomed={isZoomed}
               onToggleZoom={() => setIsZoomed(prev => !prev)}
             />
