@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { HandMetal } from "lucide-react";
 import GameChat from "./GameChat";
 
 interface Participant {
@@ -247,7 +248,7 @@ const PlayerCardsWithNotch = ({
                         disabled={poking}
                         className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-gray-900 hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
                       >
-                        {poking ? "..." : "👉 Poke"}
+                        {poking ? "..." : <><HandMetal className="inline h-3 w-3 mr-0.5" /> Poke</>}
                       </button>
                     )}
                   </div>
@@ -287,7 +288,7 @@ const PlayerCardsWithNotch = ({
                         disabled={poking}
                         className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-gray-900 hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
                       >
-                        {poking ? "..." : "Poke 👈"}
+                        {poking ? "..." : <>Poke <HandMetal className="inline h-3 w-3 ml-0.5" /></>}
                       </button>
                     )}
                     <p className={`text-xs sm:text-sm font-bold ${currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
