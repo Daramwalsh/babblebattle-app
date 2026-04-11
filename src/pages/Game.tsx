@@ -52,7 +52,7 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
-  const gridWrapperRef = useRef<HTMLDivElement>(null);
+  const [zoomTargetBounds, setZoomTargetBounds] = useState<{ wordId: string; left: number; top: number; width: number; height: number } | null>(null);
   const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
@@ -790,50 +790,29 @@ const Game = () => {
         {/* Game Board */}
         <div className="flex justify-center w-full px-px sm:px-0 relative overflow-visible" style={{ zIndex: 1, contain: isZoomed ? 'paint' : undefined }}>
           <div
-            ref={gridWrapperRef}
             className="w-full max-w-2xl"
             style={(() => {
               if (!isZoomed || !activeWordId) return { transition: 'transform 0.35s ease-out' };
               const aw = words.find(w => w.id === activeWordId);
               if (!aw) return {};
+
               const gridSize = 15;
               const wordLen = getWordLen(aw);
               const isVert = aw.direction === 'vertical';
-
-              // Word bounding box in grid fractions (0-1)
-              const x1 = aw.start_col / gridSize;
-              const y1 = aw.start_row / gridSize;
-              const x2 = (aw.start_col + (isVert ? 1 : wordLen)) / gridSize;
-              const y2 = (aw.start_row + (isVert ? wordLen : 1)) / gridSize;
-
-              let wordW = x2 - x1;
-              let wordH = y2 - y1;
-
-              // If guess history is open, convert panel pixel size to grid fractions
-              if (showGuessHistory) {
-                const gridPx = gridWrapperRef.current?.offsetWidth || 400;
-                if (isVert) {
-                  // Panel is 140px wide + ~10px gap, sits beside the word
-                  const panelFraction = 150 / gridPx;
-                  wordW += panelFraction;
-                } else {
-                  // Panel is up to 200px tall + ~10px gap, sits above/below
-                  const panelFraction = 210 / gridPx;
-                  wordH += panelFraction;
-                }
-              }
-
-              const wordCx = (x1 + x2) / 2;
-              const wordCy = (y1 + y2) / 2;
-
-              // Scale so the word + panel fills 75% of the relevant axis
-              const scale = isVert
-                ? 0.75 / wordH
-                : 0.75 / wordW;
-
-              // Translate to center the word
-              const tx = (0.5 - wordCx) * 100;
-              const ty = (0.5 - wordCy) * 100;
+              const fallbackBounds = {
+                left: aw.start_col / gridSize,
+                top: aw.start_row / gridSize,
+                width: (isVert ? 1 : wordLen) / gridSize,
+                height: (isVert ? wordLen : 1) / gridSize,
+              };
+              const targetBounds = zoomTargetBounds?.wordId === activeWordId ? zoomTargetBounds : fallbackBounds;
+              const targetWidth = Math.max(targetBounds.width, 1 / gridSize);
+              const targetHeight = Math.max(targetBounds.height, 1 / gridSize);
+              const targetCx = targetBounds.left + targetWidth / 2;
+              const targetCy = targetBounds.top + targetHeight / 2;
+              const scale = Math.min(0.75 / targetWidth, 0.75 / targetHeight);
+              const tx = (0.5 - targetCx) * 100;
+              const ty = (0.5 - targetCy) * 100;
 
               return {
                 transform: `scale(${scale}) translate(${tx}%, ${ty}%)`,
@@ -862,6 +841,7 @@ const Game = () => {
               guessHistory={allGuessHistory}
               profiles={game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined}
               isZoomed={isZoomed}
+              onZoomTargetChange={setZoomTargetBounds}
             />
           </div>
           {isGameOver && (
