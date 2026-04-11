@@ -813,6 +813,7 @@ const Game = () => {
               guessHistory={allGuessHistory}
               profiles={participantProfiles}
               channelRef={channelRef}
+              onShowWhatsNew={reshowWhatsNew}
             />
           </div>
 
