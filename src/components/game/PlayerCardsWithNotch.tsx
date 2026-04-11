@@ -316,8 +316,8 @@ const PlayerCardsWithNotch = ({
           {turnIdx >= 0 && (
             <path
               d={buildPath(turnIdx === 0)}
-              fill="hsl(var(--muted) / 0.5)"
-              stroke="hsl(340, 82%, 52%)"
+              fill="hsl(var(--primary))"
+              stroke="hsl(var(--primary))"
               strokeWidth="3"
               vectorEffect="non-scaling-stroke"
             />
