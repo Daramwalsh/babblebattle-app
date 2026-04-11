@@ -804,12 +804,27 @@ const Game = () => {
               const x2 = (aw.start_col + (isVert ? 1 : wordLen)) / gridSize;
               const y2 = (aw.start_row + (isVert ? wordLen : 1)) / gridSize;
 
-              const wordW = x2 - x1;
-              const wordH = y2 - y1;
+              let wordW = x2 - x1;
+              let wordH = y2 - y1;
+
+              // If guess history is open, expand the bounding box to include the panel
+              if (showGuessHistory) {
+                // History panel is ~140px wide (vertical) or ~200px tall (horizontal)
+                // Express as grid fraction: panel size / grid pixel size ≈ panelPx / (gridSize * cellSize)
+                // Approximate: panel takes about the same as N cells
+                if (isVert) {
+                  // Panel sits beside the word, add ~5 cells worth of width
+                  wordW += 5 / gridSize;
+                } else {
+                  // Panel sits above/below, add ~7 cells worth of height
+                  wordH += 7 / gridSize;
+                }
+              }
+
               const wordCx = (x1 + x2) / 2;
               const wordCy = (y1 + y2) / 2;
 
-              // Scale so the word fills 75% of the relevant axis
+              // Scale so the word + panel fills 75% of the relevant axis
               const scale = isVert
                 ? 0.75 / wordH
                 : 0.75 / wordW;
