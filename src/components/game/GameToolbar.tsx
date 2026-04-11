@@ -1,5 +1,5 @@
-import { useState, useCallback, useRef, useMemo } from "react";
-import { History, Info, X, ZoomIn, ZoomOut } from "lucide-react";
+import { useMemo } from "react";
+import { History, Info, ZoomIn, ZoomOut } from "lucide-react";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
@@ -13,22 +13,13 @@ interface GameToolbarProps {
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   showHistory: boolean;
   onToggleHistory: () => void;
+  showDefinition: boolean;
+  onToggleDefinition: (word?: string) => void;
   isZoomed: boolean;
   onToggleZoom: () => void;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, isZoomed, onToggleZoom }: GameToolbarProps) => {
-  const [showDefinition, setShowDefinition] = useState(false);
-  const [definition, setDefinition] = useState<string | null>(null);
-  const [definitionLoading, setDefinitionLoading] = useState(false);
-
-  const prevActiveRef = useRef(activeWordId);
-  if (prevActiveRef.current !== activeWordId) {
-    prevActiveRef.current = activeWordId;
-    if (showDefinition) setShowDefinition(false);
-    setDefinition(null);
-  }
-
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
 
   const guessValue = useMemo(() => {
@@ -44,24 +35,6 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
     }
     return sum * getWordMultiplier(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
   }, [activeWord, guesses]);
-
-  const fetchDefinition = useCallback(async (word: string) => {
-    setDefinitionLoading(true);
-    try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
-        setDefinition(meaning || 'No definition found.');
-      } else {
-        setDefinition('No definition found.');
-      }
-    } catch {
-      setDefinition('Unable to load definition.');
-    } finally {
-      setDefinitionLoading(false);
-    }
-  }, []);
 
   const hasGuessLetters = activeWord ? (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0 : false;
   const wordGuesses = activeWord ? (guessHistory?.get(activeWord.id) || []) : [];
@@ -106,10 +79,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           )}
           {activeWord?.is_solved && activeWord.word && (
             <button
-              onClick={() => {
-                if (!showDefinition && !definition) fetchDefinition(activeWord.word!);
-                setShowDefinition(prev => !prev);
-              }}
+              onClick={() => onToggleDefinition(activeWord.word!)}
               className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showDefinition ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
@@ -118,21 +88,6 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           )}
         </div>
       </div>
-
-      {/* Definition Panel */}
-      {showDefinition && activeWord?.is_solved && activeWord.word && (
-        <div className="mt-1 bg-card border border-border rounded-lg shadow-xl p-3">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-bold text-foreground uppercase">{activeWord.word}</span>
-            <button onClick={() => setShowDefinition(false)} className="text-muted-foreground hover:text-foreground ml-2">
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-          <p className="text-[11px] text-muted-foreground leading-snug">
-            {definitionLoading ? 'Loading...' : definition || 'No definition found.'}
-          </p>
-        </div>
-      )}
     </div>
   );
 };
