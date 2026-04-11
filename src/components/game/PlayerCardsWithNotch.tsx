@@ -149,9 +149,13 @@ const PlayerCardsWithNotch = ({
         r: r.width / 2,
       };
     };
-    setAvatars({
-      left: getInfo(leftAvatarRef.current),
-      right: getInfo(rightAvatarRef.current),
+    const newLeft = getInfo(leftAvatarRef.current);
+    const newRight = getInfo(rightAvatarRef.current);
+    setAvatars(prev => {
+      const same = (a: typeof newLeft, b: typeof newLeft) =>
+        a === b || (a != null && b != null && a.cx === b.cx && a.cy === b.cy && a.r === b.r);
+      if (same(prev.left, newLeft) && same(prev.right, newRight)) return prev;
+      return { left: newLeft, right: newRight };
     });
   }, []);
 
