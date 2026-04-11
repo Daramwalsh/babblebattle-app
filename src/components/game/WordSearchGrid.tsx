@@ -378,7 +378,7 @@ export const WordSearchGrid = ({
 
       setBackdropStyle(bStyle);
     }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed, zoomTick]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed, zoomTick, previousFeedback, previousGuesses, solvedCells, cellToWordMap]);
 
 
   const getPremiumSquare = (row: number, col: number) => {
