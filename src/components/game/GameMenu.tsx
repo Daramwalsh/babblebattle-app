@@ -29,9 +29,10 @@ interface GameMenuProps {
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   channelRef?: React.RefObject<ReturnType<typeof supabase.channel> | null>;
+  onShowWhatsNew?: () => void;
 }
 
-const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles, channelRef }: GameMenuProps) => {
+const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activeWordId, guessHistory, profiles, channelRef, onShowWhatsNew }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
