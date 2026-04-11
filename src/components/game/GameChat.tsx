@@ -38,6 +38,8 @@ function sanitizeInput(text: string): string {
     .trim();
 }
 
+const LAST_READ_KEY = (gameId: string) => `chat-last-read-${gameId}`;
+
 const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -51,6 +53,20 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const proxyInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
   const shouldFocusRef = useRef(false);
+  const lastReadRef = useRef<string>(localStorage.getItem(LAST_READ_KEY(gameId)) || "");
+
+  const countUnread = useCallback((msgs: ChatMessage[]) => {
+    const lastRead = lastReadRef.current;
+    return msgs.filter(m => m.user_id !== userId && (!lastRead || m.created_at > lastRead)).length;
+  }, [userId]);
+
+  const markAsRead = useCallback((msgs: ChatMessage[]) => {
+    if (msgs.length === 0) return;
+    const latest = msgs[msgs.length - 1].created_at;
+    lastReadRef.current = latest;
+    localStorage.setItem(LAST_READ_KEY(gameId), latest);
+    setUnreadCount(0);
+  }, [gameId]);
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
@@ -65,10 +81,17 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
         .select("id, user_id, message, created_at")
         .eq("game_id", gameId)
         .order("created_at", { ascending: true });
-      if (data) setMessages(data);
+      if (data) {
+        setMessages(data);
+        if (wasOpenRef.current) {
+          markAsRead(data);
+        } else {
+          setUnreadCount(countUnread(data));
+        }
+      }
     };
     loadMessages();
-  }, [gameId]);
+  }, [gameId, countUnread, markAsRead]);
 
   useEffect(() => {
     const channel = supabase
@@ -85,6 +108,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
           if (msg.user_id !== userId && !wasOpenRef.current) {
             setUnreadCount((c) => c + 1);
           }
+          if (wasOpenRef.current) {
+            markAsRead([msg]);
+          }
           scrollToBottom();
         }
       )
@@ -93,15 +119,15 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [gameId, userId, scrollToBottom]);
+  }, [gameId, userId, scrollToBottom, markAsRead]);
 
   useEffect(() => {
     wasOpenRef.current = isOpen;
     if (isOpen) {
-      setUnreadCount(0);
+      markAsRead(messages);
       scrollToBottom();
     }
-  }, [isOpen, scrollToBottom]);
+  }, [isOpen, scrollToBottom, messages, markAsRead]);
 
   useEffect(() => {
     if (!isOpen) {
