@@ -52,6 +52,7 @@ const Game = () => {
   const [showGazumped, setShowGazumped] = useState(false);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
+  const gridWrapperRef = useRef<HTMLDivElement>(null);
   const prevActiveWordRef = useRef<string | null>(null);
 
   // ─── Debug: fetch real word answers when ?debug=1 ───
