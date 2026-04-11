@@ -98,12 +98,9 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Feature 2: Game toolbar */}
-          <div className="px-6 pb-6">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-3">Game Toolbar</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                New toolbar above the keyboard:
-              </p>
+          <div className="px-6 pb-4">
+            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
+              <h3 className="text-sm font-bold text-foreground mb-2">Game Toolbar</h3>
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
@@ -134,10 +131,10 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Dismiss button */}
-          <div className="px-6 pb-6">
+          <div className="px-6 pb-5">
             <button
               onClick={onDismiss}
-              className="w-full rounded-xl bg-primary text-primary-foreground font-semibold py-3 text-sm hover:bg-primary/90 transition-colors"
+              className="w-full rounded-xl bg-primary text-primary-foreground font-semibold py-2.5 text-sm hover:bg-primary/90 transition-colors"
             >
               Got it!
             </button>
