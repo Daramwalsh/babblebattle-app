@@ -680,11 +680,11 @@ const Game = () => {
     setActiveWordIdSafe(null);
   };
 
-  const sortedParticipants = [...game.game_participants].sort((a, b) => {
+  const sortedParticipants = useMemo(() => [...game.game_participants].sort((a, b) => {
     if (a.user_id === userId) return -1;
     if (b.user_id === userId) return 1;
     return 0;
-  });
+  }), [game.game_participants, userId]);
 
   const tilesLeft = wordCells.size - solvedCells.size;
 
