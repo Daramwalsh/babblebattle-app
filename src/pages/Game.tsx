@@ -736,7 +736,7 @@ const Game = () => {
               onResigned={handleResigned}
               activeWordId={activeWordId}
               guessHistory={allGuessHistory}
-              profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+              profiles={participantProfiles}
               channelRef={channelRef}
             />
           </div>
@@ -750,8 +750,8 @@ const Game = () => {
               gameId={gameId!}
               userId={userId}
               gameUpdatedAt={game.updated_at ?? game.created_at}
-              profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
-              onProfileClick={(id) => navigate(`/profile/${id}`)}
+              profiles={participantProfiles}
+              onProfileClick={handleProfileClick}
             />
           ) : (
             <div className="grid grid-cols-1">

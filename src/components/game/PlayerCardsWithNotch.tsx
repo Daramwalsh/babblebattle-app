@@ -346,4 +346,4 @@ const PlayerCardsWithNotch = ({
   );
 };
 
-export default PlayerCardsWithNotch;
+export default React.memo(PlayerCardsWithNotch);
