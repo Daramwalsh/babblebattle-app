@@ -1017,14 +1017,16 @@ export const WordSearchGrid = ({
                             : fbMap;
                           return g.guess.split('').map((letter, j) => {
                             const fb = enriched.get(j) || g.feedback[j];
-                            const tileBg = fb === 'correct' ? 'bg-green-600' : fb === 'purple' ? 'bg-purple-600' : fb === 'present' ? 'bg-yellow-600' : 'bg-white';
-                            const textColor = fb === 'correct' || fb === 'present' || fb === 'purple' ? 'text-white' : 'text-gray-900';
+                            const tileBg = fb === 'correct' ? 'bg-green-500' : fb === 'purple' ? 'bg-purple-500' : fb === 'present' ? 'bg-orange-500' : fb === 'absent' ? 'bg-gray-500' : 'bg-white';
+                            const textColor = fb === 'correct' || fb === 'present' || fb === 'purple' || fb === 'absent' ? 'text-white' : 'text-gray-900';
                             const borderClass = fb === 'correct'
-                              ? 'border-t-green-400/60 border-l-green-400/60 border-b-green-800/80 border-r-green-800/80'
+                              ? 'border-t-green-400/60 border-l-green-400/60 border-b-green-700/80 border-r-green-700/80'
                               : fb === 'purple'
-                              ? 'border-t-purple-400/60 border-l-purple-400/60 border-b-purple-800/80 border-r-purple-800/80'
+                              ? 'border-t-purple-400/60 border-l-purple-400/60 border-b-purple-700/80 border-r-purple-700/80'
                               : fb === 'present'
-                              ? 'border-t-yellow-400/60 border-l-yellow-400/60 border-b-yellow-800/80 border-r-yellow-800/80'
+                              ? 'border-t-orange-400/60 border-l-orange-400/60 border-b-orange-700/80 border-r-orange-700/80'
+                              : fb === 'absent'
+                              ? 'border-t-gray-400/60 border-l-gray-400/60 border-b-gray-600/80 border-r-gray-600/80'
                               : 'border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60';
                             return (
                               <div
