@@ -33,6 +33,10 @@ interface WordSearchGridProps {
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
   isZoomed?: boolean;
   onZoomTargetChange?: (bounds: { wordId: string; left: number; top: number; width: number; height: number } | null) => void;
+  showDefinition?: boolean;
+  definition?: string | null;
+  definitionLoading?: boolean;
+  onToggleDefinition?: (word?: string) => void;
 }
 
 // ─── Module-level premium square sets for O(1) lookup ───
