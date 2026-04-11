@@ -103,26 +103,26 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <h3 className="text-sm font-bold text-foreground mb-3">Game Toolbar</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                A new toolbar above the keyboard with your guess score and handy tools:
+                New toolbar above the keyboard:
               </p>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
                     <ZoomIn className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Zoom</span> — magnifies the selected word</p>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Zoom</span> — magnify selected words</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-primary text-primary-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
                     <History className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Guess History</span> — review past guesses with colour-coded feedback</p>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">History</span> — view past guesses</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
                     <Info className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Word Info</span> — see definitions for solved words</p>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Info</span> — word definitions</p>
                 </div>
               </div>
             </div>
