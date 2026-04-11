@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { X, ZoomIn, History, Info, Sparkles } from "lucide-react";
+import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v1";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(STORAGE_KEY) === "1");
-  const dismiss = () => {
+  const [manualShow, setManualShow] = useState(false);
+  const dismiss = useCallback(() => {
     localStorage.setItem(STORAGE_KEY, "1");
     setDismissed(true);
-  };
-  return { showWhatsNew: !dismissed, dismissWhatsNew: dismiss };
+    setManualShow(false);
+  }, []);
+  const reshow = useCallback(() => setManualShow(true), []);
+  return { showWhatsNew: manualShow || !dismissed, dismissWhatsNew: dismiss, reshowWhatsNew: reshow };
 }
 
 interface WhatsNewOverlayProps {
@@ -46,25 +50,25 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
 
         {/* Scrollable content */}
         <div className="overflow-y-auto" style={{ maxHeight: "85dvh" }}>
-          {/* Header */}
-          <div className="px-6 pt-6 pb-4 text-center">
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 mb-3">
+          {/* Header with logo */}
+          <div className="px-6 pt-5 pb-4 text-center">
+            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 mx-auto mb-3" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 mb-1">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
               <span className="text-xs font-semibold text-primary tracking-wide uppercase">What's New</span>
             </div>
-            <h2 className="text-xl font-bold text-foreground">New Features</h2>
-            <p className="text-sm text-muted-foreground mt-1">Here's what we've added to improve your game</p>
+            <p className="text-sm text-muted-foreground mt-1.5">Here's what we've added to improve your game</p>
           </div>
 
           {/* Feature 1: Premium tile tabs */}
           <div className="px-6 pb-5">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <h3 className="text-sm font-bold text-foreground mb-2">Premium Tile Indicators</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+              <p className="text-xs text-muted-foreground leading-relaxed mb-1">
                 Coloured tabs now appear on the grid as you type, showing which multipliers apply to each cell.
               </p>
               {/* Realistic example: horizontal word "BLAST" with tabs above */}
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-center pt-5">
                 <div className="flex gap-[3px]">
                   {([
                     { letter: "B", tab: null },
