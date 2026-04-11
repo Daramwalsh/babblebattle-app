@@ -791,6 +791,7 @@ export const WordSearchGrid = ({
           const activeWord = words.find(w => w.id === activeWordId);
           if (!activeWord) return null;
           const isVert = activeWord.direction === 'vertical';
+          const atLeftEdge = activeWord.start_col === 0;
           return (
             <div
               className="absolute flex items-center justify-center bg-primary rounded-full text-primary-foreground font-bold text-[10px] sm:text-xs shadow-lg"
@@ -800,7 +801,9 @@ export const WordSearchGrid = ({
                 top: isVert
                   ? (overlayStyle.top as number) - 11
                   : (overlayStyle.top as number) + (overlayStyle.height as number) - 13,
-                left: (overlayStyle.left as number) - 9,
+                left: atLeftEdge
+                  ? (overlayStyle.left as number) + (overlayStyle.width as number) - 13
+                  : (overlayStyle.left as number) - 9,
                 zIndex: 30,
                 pointerEvents: 'none',
               }}
