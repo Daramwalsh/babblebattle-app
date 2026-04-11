@@ -238,16 +238,8 @@ export const WordSearchGrid = ({
     let right = left + (overlayStyle.width as number);
     let bottom = top + (overlayStyle.height as number);
 
-    if (backdropStyle) {
-      const backdropLeft = backdropStyle.left as number;
-      const backdropTop = backdropStyle.top as number;
-      const backdropRight = backdropLeft + (backdropStyle.width as number);
-      const backdropBottom = backdropTop + (backdropStyle.height as number);
-      left = Math.min(left, backdropLeft);
-      top = Math.min(top, backdropTop);
-      right = Math.max(right, backdropRight);
-      bottom = Math.max(bottom, backdropBottom);
-    }
+    // NOTE: intentionally exclude backdropStyle from zoom target
+    // so that premium tabs appearing/disappearing don't shift the centering
 
     const activeWord = words.find(w => w.id === activeWordId);
     if (activeWord) {
