@@ -231,6 +231,15 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                 <HelpCircle className="h-5 w-5" />
                 How to Play
               </button>
+              {onShowWhatsNew && (
+                <button
+                  onClick={() => { setOpen(false); onShowWhatsNew(); }}
+                  className="w-full max-w-xs flex items-center gap-4 px-6 py-3 rounded-xl text-muted-foreground text-base font-medium transition-colors hover:text-foreground hover:bg-card"
+                >
+                  <Sparkles className="h-5 w-5" />
+                  What's New
+                </button>
+              )}
               <button
                 onClick={async () => {
                   const shareData = {
