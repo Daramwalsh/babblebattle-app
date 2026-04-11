@@ -832,7 +832,8 @@ const Game = () => {
               const targetHeight = Math.max(targetBounds.height, 1 / gridSize);
               const targetCx = targetBounds.left + targetWidth / 2;
               const targetCy = targetBounds.top + targetHeight / 2;
-              const scale = Math.min(0.75 / targetWidth, 0.75 / targetHeight);
+              const padding = 2 / gridSize; // ~2 cells of padding on each side
+              const scale = Math.min((1 - padding * 2) / targetWidth, (1 - padding * 2) / targetHeight);
               const tx = (0.5 - targetCx) * 100;
               const ty = (0.5 - targetCy) * 100;
 
