@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { X, ZoomIn, History, Info, Sparkles } from "lucide-react";
+import { X, ZoomIn, History, Info, Sparkles, Hash } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v1";
@@ -105,12 +105,12 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               <p className="text-xs text-muted-foreground leading-relaxed mb-3">
                 New toolbar above the keyboard:
               </p>
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center h-[30px] px-2 rounded bg-muted border border-border flex-shrink-0">
-                    <span className="text-[10px] font-medium text-muted-foreground">Score: <span className="text-foreground">12</span></span>
+                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
+                    <Hash className="h-3.5 w-3.5" />
                   </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Guess Score</span> — see word value as you type</p>
+                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Score</span> — word value as you type</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
