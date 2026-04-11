@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
-import { History, X } from "lucide-react";
+import { History, Info, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import type { BoardCell } from "@/lib/wordSearchGenerator";
