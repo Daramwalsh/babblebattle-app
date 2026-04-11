@@ -680,11 +680,17 @@ const Game = () => {
     setActiveWordIdSafe(null);
   };
 
-  const sortedParticipants = [...game.game_participants].sort((a, b) => {
+  const sortedParticipants = useMemo(() => [...game.game_participants].sort((a, b) => {
     if (a.user_id === userId) return -1;
     if (b.user_id === userId) return 1;
     return 0;
-  });
+  }), [game.game_participants, userId]);
+
+  const participantProfiles = useMemo(() => Object.fromEntries(
+    game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])
+  ), [game.game_participants]);
+
+  const handleProfileClick = useCallback((id: string) => navigate(`/profile/${id}`), [navigate]);
 
   const tilesLeft = wordCells.size - solvedCells.size;
 
@@ -730,7 +736,7 @@ const Game = () => {
               onResigned={handleResigned}
               activeWordId={activeWordId}
               guessHistory={allGuessHistory}
-              profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
+              profiles={participantProfiles}
               channelRef={channelRef}
             />
           </div>
@@ -744,8 +750,8 @@ const Game = () => {
               gameId={gameId!}
               userId={userId}
               gameUpdatedAt={game.updated_at ?? game.created_at}
-              profiles={Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }]))}
-              onProfileClick={(id) => navigate(`/profile/${id}`)}
+              profiles={participantProfiles}
+              onProfileClick={handleProfileClick}
             />
           ) : (
             <div className="grid grid-cols-1">

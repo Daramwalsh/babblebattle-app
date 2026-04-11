@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import GameChat from "./GameChat";
@@ -346,4 +346,4 @@ const PlayerCardsWithNotch = ({
   );
 };
 
-export default PlayerCardsWithNotch;
+export default React.memo(PlayerCardsWithNotch);
