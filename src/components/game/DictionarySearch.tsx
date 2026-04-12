@@ -163,21 +163,25 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
                     </span>
                   </div>
 
-                  {/* Word tiles */}
-                  <div className="flex flex-wrap gap-1.5 justify-center py-2">
+                  {/* Word tiles - scale to fit instead of wrapping */}
+                  <div className="flex flex-nowrap gap-1 justify-center py-2 overflow-hidden">
                     {result.word.split("").map((letter, i) => {
                       const pts = getScrabbleLetterValue(letter);
+                      const tileSize = Math.min(40, Math.max(24, 320 / result.word.length));
+                      const fontSize = Math.min(18, Math.max(14, 160 / result.word.length));
+                      const ptsSize = Math.min(10, Math.max(8, 80 / result.word.length));
                       return (
                         <div
                           key={i}
-                          className={`relative flex items-center justify-center rounded-md font-bold text-lg select-none ${
+                          className={`relative flex items-center justify-center rounded-md font-bold select-none shrink-0 ${
                             result.found
                               ? 'bg-white text-black'
                               : 'bg-gray-600 text-gray-300'
                           }`}
                           style={{
-                            width: 40,
-                            height: 40,
+                            width: tileSize,
+                            height: tileSize,
+                            fontSize: fontSize,
                             boxShadow: result.found
                               ? 'inset 0 -2px 0 0 rgba(0,0,0,0.15), inset 0 2px 0 0 rgba(255,255,255,0.3), 0 2px 4px rgba(0,0,0,0.3)'
                               : '0 2px 4px rgba(0,0,0,0.3)',
@@ -185,10 +189,11 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
                         >
                           {letter}
                           <span
-                            className="absolute text-[10px] font-bold"
+                            className="absolute font-bold"
                             style={{
                               top: 2,
                               right: 3,
+                              fontSize: ptsSize,
                               color: result.found ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.3)',
                             }}
                           >
