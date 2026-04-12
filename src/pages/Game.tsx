@@ -485,12 +485,9 @@ const Game = () => {
         const enrichedCorrectFb = enrichBannerFeedbackWithPurple(feedback, currentActiveId, result.crossover_updates || [], wordsRef.current);
         if (totalBonusPoints > 0) {
           setLastGuess({ word: guessWord, points: totalPoints + totalBonusPoints, feedback: enrichedCorrectFb });
-          toast({ title: `Bonus! Also solved ${result.chain_solved.map(cs => cs.word.toUpperCase()).join(', ')}`, description: `+${totalBonusPoints} bonus points!` });
         } else {
           setLastGuess({ word: guessWord, points: totalPoints, feedback: enrichedCorrectFb });
         }
-
-        toast({ title: `You got ${guessWord} for ${totalPoints}pts` });
 
         setLastPlayedWordId(currentActiveId);
         setWordScoreAnim({ wordId: currentActiveId, points: totalPoints, delay: 0.6 });
@@ -662,9 +659,7 @@ const Game = () => {
           });
         }
         chainBonusPoints = result.chain_solved.reduce((sum: number, cs: any) => sum + cs.points, 0);
-        if (chainBonusPoints > 0) {
-          toast({ title: `Bonus! Also solved ${result.chain_solved.map(cs => cs.word.toUpperCase()).join(', ')}`, description: `+${chainBonusPoints} bonus points!` });
-        }
+        // chain bonus points handled via score animation
       }
 
       const greenPts = result.green_letter_points || 0;
@@ -680,7 +675,7 @@ const Game = () => {
           };
         });
       }
-      if (greenPts > 0) toast({ title: `+${greenPts}pts for correct letters` });
+      // green letter points handled via score animation
 
       setAllGuessHistory(prev => {
         const next = new Map(prev);
