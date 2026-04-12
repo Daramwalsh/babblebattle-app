@@ -962,6 +962,7 @@ const Game = () => {
               onToggleDefinition={handleToggleDefinition}
               isZoomed={isZoomed}
               onToggleZoom={() => setIsZoomed(prev => !prev)}
+              dictionary={dictionary}
             />
           </div>
         )}
