@@ -362,15 +362,14 @@ export const WordSearchGrid = ({
       const key = `${c.row}-${c.col}`;
       const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
       if (!isPremium) return false;
-      // Check if cell has any non-previous letter (typed, solved, or correct previous feedback)
+      // Check if cell has any letter (typed, solved, or previous guess)
       if (activeTypedCells.has(key) || solvedCells.has(key)) return true;
-      // Also check correct previous feedback on the active word itself
+      // Check previous guess letters on the active word
       const cellEntries = cellToWordMap.get(key) || [];
       const activeEntry = cellEntries.find(e => e.word.id === activeWord?.id);
       if (activeEntry) {
-        const prevFb = previousFeedback.get(activeEntry.word.id);
         const prevGuess = previousGuesses.get(activeEntry.word.id) || '';
-        if (prevFb?.get(activeEntry.cellIndex) === 'correct' && prevGuess[activeEntry.cellIndex] && prevGuess[activeEntry.cellIndex] !== ' ') {
+        if (prevGuess[activeEntry.cellIndex] && prevGuess[activeEntry.cellIndex] !== ' ') {
           return true;
         }
       }
