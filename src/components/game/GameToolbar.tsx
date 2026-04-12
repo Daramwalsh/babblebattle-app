@@ -4,6 +4,7 @@ import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
 import { getWordLen } from "@/types/game";
+import DictionarySearch from "./DictionarySearch";
 
 interface GameToolbarProps {
   activeWordId: string | null;
@@ -17,9 +18,10 @@ interface GameToolbarProps {
   onToggleDefinition: (word?: string) => void;
   isZoomed: boolean;
   onToggleZoom: () => void;
+  dictionary: Set<string>;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom }: GameToolbarProps) => {
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
 
   const guessValue = useMemo(() => {
