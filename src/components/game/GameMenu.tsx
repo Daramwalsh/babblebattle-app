@@ -56,7 +56,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
       if (currentUser) {
         channelRef?.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUser.id } });
       }
-      toast({ title: "Turn passed", description: "It's now your opponent's turn." });
+      // turn passed — no toast needed
       setOpen(false);
     } catch (err) {
       console.error("Error passing turn:", err);
@@ -80,7 +80,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
 
       // Broadcast instant signal to opponent
       channelRef?.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: user.id } });
-      toast({ title: "Game resigned" });
+      // game resigned — no toast needed
       setOpen(false);
       onResigned?.();
     } catch (err: any) {

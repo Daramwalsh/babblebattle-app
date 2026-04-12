@@ -191,9 +191,7 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
         if (!prev) return prev;
         const turnChanged = prev.current_turn_user_id !== gd.current_turn_user_id;
         const nowMyTurn = gd.current_turn_user_id === userIdRef.current;
-        if (turnChanged && nowMyTurn && gd.status === 'active') {
-          toast({ title: 'Your turn!', description: "It's your turn to guess." });
-        }
+        // turn change handled visually via player cards
         return {
           ...prev,
           current_turn_user_id: gd.current_turn_user_id,
