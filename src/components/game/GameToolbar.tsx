@@ -62,6 +62,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
 
         {/* Buttons */}
         <div className="flex items-center gap-2">
+          <DictionarySearch dictionary={dictionary} />
           {activeWord && (
             <button
               onClick={onToggleZoom}
