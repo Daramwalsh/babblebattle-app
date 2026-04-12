@@ -62,16 +62,6 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
 
         {/* Buttons */}
         <div className="flex items-center gap-2">
-          <DictionarySearch dictionary={dictionary} />
-          {activeWord && (
-            <button
-              onClick={onToggleZoom}
-              className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${isZoomed ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
-              style={{ width: 30, height: 30 }}
-            >
-              {isZoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
-            </button>
-          )}
           {wordGuesses.length > 0 && (
             <button
               onClick={onToggleHistory}
@@ -79,6 +69,15 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
               style={{ width: 30, height: 30 }}
             >
               <History className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {activeWord && (
+            <button
+              onClick={onToggleZoom}
+              className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${isZoomed ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
+              style={{ width: 30, height: 30 }}
+            >
+              {isZoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
             </button>
           )}
           {activeWord?.is_solved && activeWord.word && (
@@ -90,6 +89,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
               <Info className="h-3.5 w-3.5" />
             </button>
           )}
+          <DictionarySearch dictionary={dictionary} />
         </div>
       </div>
     </div>
