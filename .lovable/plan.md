@@ -1,11 +1,18 @@
 
 
-## Profile Picture Flickering Fix
+## Fix: GazumpedOverlay hidden behind other elements
 
-**Problem**: The `profiles` prop passed to `WordSearchGrid` and `GameToolbar` is computed inline on every render (lines 854 and 896 in Game.tsx), creating a new object reference each time the user types. This causes those components (and their avatar images) to re-render and flicker. A memoized version (`participantProfiles`) already exists at line 659 but isn't being used in these locations.
+### Root Cause
+The `GazumpedOverlay` is rendered inside the game board container (line 857 of Game.tsx), which has an explicit `style={{ zIndex: 1 }}`. This creates a **stacking context** that traps the overlay's `z-50` — it can never appear above siblings outside that container, regardless of how high its z-index is.
 
-**Plan**: Replace the three inline `Object.fromEntries(game.game_participants.map(...))` expressions on lines 854, 896, and any others with the existing memoized `participantProfiles` variable. This ensures stable object references across re-renders triggered by typing.
+### Fix
+Move the `GazumpedOverlay` component **outside** the game board container div, placing it as a sibling at the top level of the game layout (alongside `EmojiRain`, `MultiplierFlash`, etc.). Also change it from `absolute inset-0` to `fixed inset-0` so it covers the full screen, matching how `GameChat` and `DictionarySearch` work.
 
-**Changes** (single file):
-- **src/pages/Game.tsx** lines ~854, ~896: Replace `game ? Object.fromEntries(game.game_participants.map(p => [p.user_id, { displayName: p.profiles.display_name, avatarUrl: p.profiles.avatar_url }])) : undefined` with `participantProfiles`
+### Changes
+
+**src/pages/Game.tsx**
+- Move the `<GazumpedOverlay ... />` block (lines 927-941) out of the game board `<div>` (which closes at line 942) and place it after line 944 (next to EmojiRain/MultiplierFlash)
+
+**src/components/game/GazumpedOverlay.tsx**
+- Change the overlay container from `absolute inset-0 z-50` to `fixed inset-0 z-50` so it renders above everything as a full-screen overlay
 
