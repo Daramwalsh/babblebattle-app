@@ -627,7 +627,7 @@ export const WordSearchGrid = ({
             const isWordCell = wordCells.has(cellKey);
             const isActive = activeWordCells.has(cellKey);
             const { letter, feedback, isPrevious } = getCellContent(rowIdx, colIdx);
-            const showActivePremiumTab = isActive && !!letter && !isPrevious;
+            const showActivePremiumTab = isActive && !!letter;
             const premiumSquare = getPremiumSquare(rowIdx, colIdx);
             const lastPlayedIndex = lastPlayedCellMap.get(cellKey);
 
@@ -919,8 +919,8 @@ export const WordSearchGrid = ({
             const key = `${c.row}-${c.col}`;
             const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
             if (!isPremiumSquare) return false;
-            const { letter: cellLetter, isPrevious: cellIsPrevious } = getCellContent(c.row, c.col);
-            return !!cellLetter && !cellIsPrevious;
+            const { letter: cellLetter } = getCellContent(c.row, c.col);
+            return !!cellLetter;
           });
 
           const gridW = gridRef.current!.offsetWidth;
@@ -1073,8 +1073,8 @@ export const WordSearchGrid = ({
             const key = `${c.row}-${c.col}`;
             const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
             if (!isPremiumSquare) return false;
-            const { letter: cellLetter, isPrevious: cellIsPrevious } = getCellContent(c.row, c.col);
-            return !!cellLetter && !cellIsPrevious;
+            const { letter: cellLetter } = getCellContent(c.row, c.col);
+            return !!cellLetter;
           });
 
           const gridW = gridRef.current!.offsetWidth;
