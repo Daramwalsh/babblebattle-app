@@ -385,15 +385,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
             const reaction = payload.new as { id: string; sender_id: string; emoji: string; game_id: string };
             console.log('[RT] postgres_changes emoji_reactions INSERT', { id: reaction.id, senderId: reaction.sender_id, emoji: reaction.emoji, gameId: reaction.game_id });
             if (reaction.game_id === gameId && reaction.sender_id !== guessState.userIdRef.current) {
-              if (!seenEmojiIds.current.has(reaction.id)) {
-                seenEmojiIds.current.add(reaction.id);
-                console.log('[RT] Triggering emoji rain from DB INSERT:', reaction.emoji);
-                onEmojiRainRef.current(reaction.emoji);
-                // Mark as seen
-                supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
-              } else {
-                console.log('[RT] Deduped DB INSERT emoji_reaction:', reaction.id);
-              }
+              // Don't trigger emoji rain here — broadcast handler covers live delivery.
+              // Just mark as seen so checkUnseenReactions won't replay it.
+              seenEmojiIds.current.add(reaction.id);
+              console.log('[RT] DB INSERT emoji_reaction — marking seen (no animation):', reaction.id);
+              supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
             }
           })
         .on('broadcast', { event: 'pass_turn' }, (payload) => {
