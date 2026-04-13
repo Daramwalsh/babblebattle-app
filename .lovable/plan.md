@@ -1,18 +1,24 @@
 
 
-## Fix: GazumpedOverlay hidden behind other elements
+## Fix: Emoji Rain Double-Trigger and Stale Replay
 
-### Root Cause
-The `GazumpedOverlay` is rendered inside the game board container (line 857 of Game.tsx), which has an explicit `style={{ zIndex: 1 }}`. This creates a **stacking context** that traps the overlay's `z-50` — it can never appear above siblings outside that container, regardless of how high its z-index is.
+### Problems
+
+1. **Double emoji rain**: Sending a reaction does a DB insert + broadcast. The receiver listens on both channels with incompatible dedup keys (broadcast uses `senderId:emoji:timestamp`, DB INSERT uses `reaction.id`), so both fire.
+
+2. **Stale replay**: `checkUnseenReactions` fetches unseen reactions on every game load, tab switch, and reconnect. Old reactions replay as rain even if they're minutes/hours old.
 
 ### Fix
-Move the `GazumpedOverlay` component **outside** the game board container div, placing it as a sibling at the top level of the game layout (alongside `EmojiRain`, `MultiplierFlash`, etc.). Also change it from `absolute inset-0` to `fixed inset-0` so it covers the full screen, matching how `GameChat` and `DictionarySearch` work.
 
-### Changes
+**src/hooks/useGameRealtime.ts**
+- In the DB INSERT handler for `emoji_reactions` (lines 383-398): skip triggering `onEmojiRain` since the broadcast handler already covers live delivery. Only mark the reaction as `seen`. The DB INSERT handler becomes a "mark seen" path, not a "play animation" path.
+- This way broadcast handles live delivery, and `checkUnseenReactions` handles offline/missed delivery — no overlap.
 
 **src/pages/Game.tsx**
-- Move the `<GazumpedOverlay ... />` block (lines 927-941) out of the game board `<div>` (which closes at line 942) and place it after line 944 (next to EmojiRain/MultiplierFlash)
+- In `checkUnseenReactions` (lines 190-205): add a staleness check — only play emoji rain for reactions created within the last 2 minutes. Mark older ones as `seen` silently without triggering animation.
+- This prevents old reactions from replaying on every game load.
 
-**src/components/game/GazumpedOverlay.tsx**
-- Change the overlay container from `absolute inset-0 z-50` to `fixed inset-0 z-50` so it renders above everything as a full-screen overlay
+### Files to modify
+- `src/hooks/useGameRealtime.ts` — remove emoji rain trigger from DB INSERT handler (keep mark-seen only)
+- `src/pages/Game.tsx` — add recency filter in `checkUnseenReactions`
 
