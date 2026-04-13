@@ -187,29 +187,26 @@ const Game = () => {
   }
 
   // ─── Unseen emoji reactions checker ───
+  // Only plays on first load; subsequent calls (tab switch, reconnect) are no-ops
+  const hasPlayedUnseenRef = useRef(false);
   const checkUnseenReactions = useCallback(async () => {
     if (!gameId || !userId) return;
+    if (hasPlayedUnseenRef.current) return; // already played once this session
     const { data } = await supabase
       .from('emoji_reactions')
-      .select('id, emoji, created_at')
+      .select('id, emoji')
       .eq('game_id', gameId)
       .eq('seen', false)
       .neq('sender_id', userId);
     if (data && data.length > 0) {
-      const twoMinAgo = Date.now() - 2 * 60 * 1000;
-      const recent = data.filter(d => new Date(d.created_at).getTime() > twoMinAgo);
-      const stale = data.filter(d => new Date(d.created_at).getTime() <= twoMinAgo);
+      hasPlayedUnseenRef.current = true;
+      // Animate the first unseen reaction
+      setEmojiRainEmoji(data[0].emoji);
       // Mark all as seen
       await supabase
         .from('emoji_reactions')
         .update({ seen: true })
         .in('id', data.map(d => d.id));
-      // Only animate recent reactions
-      if (recent.length > 0) {
-        setEmojiRainEmoji(recent[0].emoji);
-      } else if (stale.length > 0) {
-        console.log('[Game] Skipped stale emoji reactions:', stale.length);
-      }
     }
   }, [gameId, userId]);
   const checkUnseenReactionsRef = useRef(checkUnseenReactions);
