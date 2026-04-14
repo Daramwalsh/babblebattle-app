@@ -1101,9 +1101,15 @@ export const WordSearchGrid = ({
               if (rightPos > gridW) preferLeft = true;
             }
 
+            let panelLeft = preferLeft
+              ? selLeft - gap - panelW
+              : selRight + gap;
+            // Clamp to grid boundaries (same fix as history panel)
+            panelLeft = Math.max(0, Math.min(panelLeft, gridW - panelW));
+
             panelStyle = preferLeft
-              ? { top: overlayStyle.top as number, left: selLeft - gap - panelW, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
-              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
+              ? { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
+              : { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
           } else {
             const tabsAtBottom = edgeLayout?.horizReversed;
             const tabH = wordHasPremium ? tabSizePx : 0;
