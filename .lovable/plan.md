@@ -1,24 +1,28 @@
 
 
-## Fix: Emoji Rain Double-Trigger and Stale Replay
+## Fix: Keyboard Shows Stale "Present" After Crossover Word Is Solved
 
-### Problems
+### Problem
+When a crossing word is solved, the letter at the intersection is confirmed correct for the active (unsolved) word. However, the keyboard still shows that letter as orange/present instead of green/correct (or downgrading other present markers to grey).
 
-1. **Double emoji rain**: Sending a reaction does a DB insert + broadcast. The receiver listens on both channels with incompatible dedup keys (broadcast uses `senderId:emoji:timestamp`, DB INSERT uses `reaction.id`), so both fire.
+### Root Cause
+In `deriveGuessState` (gameLogic.ts), solved words are skipped entirely on line 75 (`if (wordObj.is_solved) continue`). This means:
+1. Letters confirmed by solved crossing words are never added to `confirmedMap` for the unsolved word
+2. The "stale present cleanup" pass (lines 223-293) doesn't know about these confirmed positions, so it can't downgrade stale 'present' entries to 'absent'
 
-2. **Stale replay**: `checkUnseenReactions` fetches unseen reactions on every game load, tab switch, and reconnect. Old reactions replay as rain even if they're minutes/hours old.
+Meanwhile `buildKeyboardStateForWord` (feedbackEngine.ts) does mark prefilled letters as 'correct', but only for letters that appear in the active word's prefilled guess string — it doesn't help downgrade 'present' for the same letter at OTHER positions.
 
 ### Fix
 
-**src/hooks/useGameRealtime.ts**
-- In the DB INSERT handler for `emoji_reactions` (lines 383-398): skip triggering `onEmojiRain` since the broadcast handler already covers live delivery. Only mark the reaction as `seen`. The DB INSERT handler becomes a "mark seen" path, not a "play animation" path.
-- This way broadcast handles live delivery, and `checkUnseenReactions` handles offline/missed delivery — no overlap.
+**src/lib/gameLogic.ts** — Add a pass after crossover propagation (before stale present cleanup) that incorporates confirmed letters from solved crossing words:
 
-**src/pages/Game.tsx**
-- In `checkUnseenReactions` (lines 190-205): add a staleness check — only play emoji rain for reactions created within the last 2 minutes. Mark older ones as `seen` silently without triggering animation.
-- This prevents old reactions from replaying on every game load.
+1. After the crossover propagation block (~line 183) and before the stale present cleanup (~line 223), add a new pass:
+   - For each unsolved word, check its cells for intersections with solved words
+   - At each intersection, add the solved word's letter to `confirmedMap` for the unsolved word
+   - Also merge the 'correct' status into `keyboardMap` for that unsolved word
+
+This ensures the stale present cleanup has full knowledge of confirmed positions — including those from solved crossovers — and can properly downgrade stale 'present' entries.
 
 ### Files to modify
-- `src/hooks/useGameRealtime.ts` — remove emoji rain trigger from DB INSERT handler (keep mark-seen only)
-- `src/pages/Game.tsx` — add recency filter in `checkUnseenReactions`
+- `src/lib/gameLogic.ts` — add solved-crossover confirmation pass (~10 lines) between crossover propagation and stale present cleanup
 
