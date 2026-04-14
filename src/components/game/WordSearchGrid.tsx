@@ -945,9 +945,11 @@ export const WordSearchGrid = ({
               if (rightPos > gridW) preferLeft = true; // flip to left
             }
 
-            panelStyle = preferLeft
-              ? { top: overlayStyle.top as number, left: selLeft - gap - panelW, minWidth: panelW, zIndex: 35 }
-              : { top: overlayStyle.top as number, left: selRight + gap, minWidth: panelW, zIndex: 35 };
+            {
+              let panelLeft = preferLeft ? selLeft - gap - panelW : selRight + gap;
+              panelLeft = Math.max(0, Math.min(panelLeft, gridW - panelW));
+              panelStyle = { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, zIndex: 35 };
+            }
           } else {
             // Horizontal: above the premium tab area
             const tabsAtBottom = edgeLayout?.horizReversed;
@@ -968,18 +970,20 @@ export const WordSearchGrid = ({
 
             if (placeAbove) {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selTop - offset,
-                left: overlayStyle.left as number,
+                left: panelLeft,
                 minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
                 transform: 'translateY(-100%)',
               };
             } else {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selBottom + offset,
-                left: overlayStyle.left as number,
+                left: panelLeft,
                 minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
               };
