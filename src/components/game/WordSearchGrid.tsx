@@ -1127,20 +1127,24 @@ export const WordSearchGrid = ({
 
             if (placeAbove) {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const actualW = Math.max(overlayStyle.width as number, panelW);
+              const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
                 top: selTop - offset,
-                left: overlayStyle.left as number,
-                minWidth: Math.max(overlayStyle.width as number, panelW),
+                left: clampedLeft,
+                minWidth: actualW,
                 maxWidth: Math.max(overlayStyle.width as number, panelW + 40),
                 zIndex: 35,
                 transform: 'translateY(-100%)',
               };
             } else {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const actualW = Math.max(overlayStyle.width as number, panelW);
+              const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
                 top: selBottom + offset,
-                left: overlayStyle.left as number,
-                minWidth: Math.max(overlayStyle.width as number, panelW),
+                left: clampedLeft,
+                minWidth: actualW,
                 maxWidth: Math.max(overlayStyle.width as number, panelW + 40),
                 zIndex: 35,
               };
