@@ -22,21 +22,26 @@ interface GameToolbarProps {
   dictionary: Set<string>;
   board: BoardCell[][];
   solvedCells: Set<string>;
+  confirmedCorrect: Map<string, Map<number, string>>;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells }: GameToolbarProps) => {
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells, confirmedCorrect }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
 
   // Derive word text from board cells when word is masked but all cells are solved
   const activeWordText = useMemo(() => {
     if (!activeWord) return null;
     if (activeWord.word) return activeWord.word;
-    // Check if all cells of this word are in solvedCells — derive text from board
+    // Check if all cells are known — either in solvedCells or confirmedCorrect
     const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-    const allSolved = cells.every(c => solvedCells.has(`${c.row}-${c.col}`));
-    if (!allSolved) return null;
-    return cells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
-  }, [activeWord, board, solvedCells]);
+    const confirmed = confirmedCorrect.get(activeWord.id);
+    const allKnown = cells.every((c, idx) =>
+      solvedCells.has(`${c.row}-${c.col}`) || confirmed?.has(idx)
+    );
+    if (!allKnown) return null;
+    // Build text: prefer confirmed letter, fall back to board cell
+    return cells.map((c, idx) => confirmed?.get(idx) || board[c.row]?.[c.col]?.letter || '').join('');
+  }, [activeWord, board, solvedCells, confirmedCorrect]);
 
   const guessValue = useMemo(() => {
     if (!activeWord || activeWord.is_solved) return 0;

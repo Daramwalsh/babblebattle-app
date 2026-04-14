@@ -964,6 +964,7 @@ const Game = () => {
               dictionary={dictionary}
               board={board}
               solvedCells={solvedCells}
+              confirmedCorrect={confirmedCorrect}
             />
           </div>
         )}

@@ -1073,8 +1073,12 @@ export const WordSearchGrid = ({
           let wordText = activeWord.word;
           if (!wordText) {
             const wCells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-            const allSolved = wCells.every(c => solvedCells.has(`${c.row}-${c.col}`));
-            if (!allSolved) return null;
+            const confirmed = previousFeedback.get(activeWord.id);
+            // Check solvedCells OR if every position has 'correct' feedback
+            const allKnown = wCells.every((c, idx) =>
+              solvedCells.has(`${c.row}-${c.col}`) || confirmed?.get(idx) === 'correct'
+            );
+            if (!allKnown) return null;
             wordText = wCells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
           }
           if (!wordText) return null;
