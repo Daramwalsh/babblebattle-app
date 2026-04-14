@@ -220,6 +220,32 @@ export function deriveGuessState(
     }
   }
 
+  // ─── Solved-crossover confirmation pass ───
+  // Letters at intersections with solved words are confirmed correct for the unsolved word.
+  // This ensures the stale present cleanup has full knowledge of confirmed positions.
+  for (const solvedWord of words.filter(w => w.is_solved)) {
+    const solvedCells = getCellsForWord(solvedWord.start_row, solvedWord.start_col, solvedWord.word?.length ?? solvedWord.word_length ?? 0, solvedWord.direction);
+    const solvedLetters = (solvedWord.word ?? '').toUpperCase();
+    solvedCells.forEach((cell, idx) => {
+      const cellKey = `${cell.row}-${cell.col}`;
+      // Check if any unsolved word shares this cell
+      const entries = cellToWordIndex.get(cellKey);
+      if (!entries) return;
+      for (const entry of entries) {
+        const letter = solvedLetters[idx];
+        if (!letter) continue;
+        // Add to confirmedMap
+        const wc = confirmedMap.get(entry.wordId) || new Map<number, string>();
+        wc.set(entry.cellIndex, letter);
+        confirmedMap.set(entry.wordId, wc);
+        // Merge 'correct' into keyboard state
+        const usedKeys = keyboardMap.get(entry.wordId) || new Map<string, 'correct' | 'present' | 'absent'>();
+        usedKeys.set(letter, mergeKeyboardFeedback(usedKeys.get(letter), 'correct') as 'correct' | 'present' | 'absent');
+        keyboardMap.set(entry.wordId, usedKeys);
+      }
+    });
+  }
+
   // ─── Stale 'present' cleanup pass ───
   // After crossover propagation, confirmed positions may account for letters
   // that were previously marked 'present' at other positions. Downgrade those
