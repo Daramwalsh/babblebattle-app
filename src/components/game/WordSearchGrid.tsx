@@ -1068,7 +1068,16 @@ export const WordSearchGrid = ({
         {/* Floating definition panel — same positioning as guess history */}
         {showDefinition && overlayStyle && gridRef.current && (() => {
           const activeWord = words.find(w => w.id === activeWordId);
-          if (!activeWord?.is_solved || !activeWord.word) return null;
+          if (!activeWord) return null;
+          // Derive word text from board when masked (e.g. fully crossed-over words)
+          let wordText = activeWord.word;
+          if (!wordText) {
+            const wCells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+            const allSolved = wCells.every(c => solvedCells.has(`${c.row}-${c.col}`));
+            if (!allSolved) return null;
+            wordText = wCells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
+          }
+          if (!wordText) return null;
           const isVert = activeWord.direction === 'vertical';
 
           const wordCellsForPremium = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
