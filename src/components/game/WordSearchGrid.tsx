@@ -1167,7 +1167,7 @@ export const WordSearchGrid = ({
               style={panelStyle}
             >
               <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                <h3 className="text-xs font-bold text-foreground uppercase">{activeWord.word}</h3>
+                <h3 className="text-xs font-bold text-foreground uppercase">{wordText}</h3>
                 <button onClick={() => onToggleDefinition?.()} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="h-3 w-3" />
                 </button>
