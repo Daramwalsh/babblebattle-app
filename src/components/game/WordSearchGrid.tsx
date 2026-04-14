@@ -970,18 +970,20 @@ export const WordSearchGrid = ({
 
             if (placeAbove) {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selTop - offset,
-                left: overlayStyle.left as number,
+                left: panelLeft,
                 minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
                 transform: 'translateY(-100%)',
               };
             } else {
               const offset = wordHasPremium ? tabH + 4 : 2;
+              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selBottom + offset,
-                left: overlayStyle.left as number,
+                left: panelLeft,
                 minWidth: Math.max(overlayStyle.width as number, panelW),
                 zIndex: 35,
               };
