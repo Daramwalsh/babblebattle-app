@@ -4,6 +4,7 @@ import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
 import { getWordLen } from "@/types/game";
+import type { BoardCell } from "@/lib/wordSearchGenerator";
 import DictionarySearch from "./DictionarySearch";
 
 interface GameToolbarProps {
@@ -19,10 +20,23 @@ interface GameToolbarProps {
   isZoomed: boolean;
   onToggleZoom: () => void;
   dictionary: Set<string>;
+  board: BoardCell[][];
+  solvedCells: Set<string>;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary }: GameToolbarProps) => {
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
+
+  // Derive word text from board cells when word is masked but all cells are solved
+  const activeWordText = useMemo(() => {
+    if (!activeWord) return null;
+    if (activeWord.word) return activeWord.word;
+    // Check if all cells of this word are in solvedCells — derive text from board
+    const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+    const allSolved = cells.every(c => solvedCells.has(`${c.row}-${c.col}`));
+    if (!allSolved) return null;
+    return cells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
+  }, [activeWord, board, solvedCells]);
 
   const guessValue = useMemo(() => {
     if (!activeWord || activeWord.is_solved) return 0;
@@ -41,6 +55,8 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
   const hasGuessLetters = activeWord ? (guesses.get(activeWord.id) || '').replace(/ /g, '').length > 0 : false;
   const wordGuesses = activeWord ? (guessHistory?.get(activeWord.id) || []) : [];
 
+  const isSolvedOrFullyCrossed = !!(activeWord && (activeWord.is_solved || activeWordText));
+
   return (
     <div className="w-full">
       <div className="flex items-center justify-between h-10 px-4"
@@ -49,14 +65,14 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
         {/* Guess score */}
         {!activeWord ? (
           <span className="text-xs font-medium text-white/30">Select a word</span>
-        ) : !activeWord.is_solved ? (
+        ) : !isSolvedOrFullyCrossed ? (
           <span className="text-xs font-medium text-white/50 tabular-nums whitespace-nowrap flex items-center gap-1.5">
             <CircleFadingPlus className="h-3.5 w-3.5" />
             Guess value: <span className="text-white/80">{hasGuessLetters ? guessValue : '—'}</span>
           </span>
         ) : (
           <span className="text-xs font-medium text-white/50">
-            {activeWord.word?.toUpperCase()} • {activeWord.points}pts
+            {activeWordText?.toUpperCase()} • {activeWord.points}pts
           </span>
         )}
 
@@ -80,9 +96,9 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
               {isZoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
             </button>
           )}
-          {activeWord?.is_solved && activeWord.word && (
+          {activeWordText && (
             <button
-              onClick={() => onToggleDefinition(activeWord.word!)}
+              onClick={() => onToggleDefinition(activeWordText)}
               className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showDefinition ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >

@@ -1068,7 +1068,16 @@ export const WordSearchGrid = ({
         {/* Floating definition panel — same positioning as guess history */}
         {showDefinition && overlayStyle && gridRef.current && (() => {
           const activeWord = words.find(w => w.id === activeWordId);
-          if (!activeWord?.is_solved || !activeWord.word) return null;
+          if (!activeWord) return null;
+          // Derive word text from board when masked (e.g. fully crossed-over words)
+          let wordText = activeWord.word;
+          if (!wordText) {
+            const wCells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+            const allSolved = wCells.every(c => solvedCells.has(`${c.row}-${c.col}`));
+            if (!allSolved) return null;
+            wordText = wCells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
+          }
+          if (!wordText) return null;
           const isVert = activeWord.direction === 'vertical';
 
           const wordCellsForPremium = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
@@ -1158,7 +1167,7 @@ export const WordSearchGrid = ({
               style={panelStyle}
             >
               <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                <h3 className="text-xs font-bold text-foreground uppercase">{activeWord.word}</h3>
+                <h3 className="text-xs font-bold text-foreground uppercase">{wordText}</h3>
                 <button onClick={() => onToggleDefinition?.()} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="h-3 w-3" />
                 </button>
