@@ -28,16 +28,18 @@ interface GameToolbarProps {
 const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells, confirmedCorrect }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
 
-  // Derive word text from board cells when word is masked but all cells are solved
+  // Derive word text only when the word is actually solved or all its cells are known via crossovers.
+  // Do NOT reveal `activeWord.word` directly — in solo (and freshly-inserted multiplayer) games the
+  // unmasked answer is present on the client, but the toolbar must only show it after the player has
+  // earned it (is_solved or every position confirmed).
   const activeWordText = useMemo(() => {
     if (!activeWord) return null;
-    if (activeWord.word) return activeWord.word;
-    // Check if all cells are known — either in solvedCells or confirmedCorrect
     const cells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
     const confirmed = confirmedCorrect.get(activeWord.id);
     const allKnown = cells.every((c, idx) =>
       solvedCells.has(`${c.row}-${c.col}`) || confirmed?.has(idx)
     );
+    if (activeWord.is_solved && activeWord.word) return activeWord.word;
     if (!allKnown) return null;
     // Build text: prefer confirmed letter, fall back to board cell
     return cells.map((c, idx) => confirmed?.get(idx) || board[c.row]?.[c.col]?.letter || '').join('');
