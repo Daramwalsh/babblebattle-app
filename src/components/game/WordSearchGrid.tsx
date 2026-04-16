@@ -1069,16 +1069,17 @@ export const WordSearchGrid = ({
         {showDefinition && overlayStyle && gridRef.current && (() => {
           const activeWord = words.find(w => w.id === activeWordId);
           if (!activeWord) return null;
-          // Derive word text from board when masked (e.g. fully crossed-over words)
-          let wordText = activeWord.word;
-          if (!wordText) {
-            const wCells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-            const confirmed = previousFeedback.get(activeWord.id);
-            // Check solvedCells OR if every position has 'correct' feedback
-            const allKnown = wCells.every((c, idx) =>
-              solvedCells.has(`${c.row}-${c.col}`) || confirmed?.get(idx) === 'correct'
-            );
-            if (!allKnown) return null;
+          // Derive word text only when actually solved or all positions confirmed via crossovers.
+          // Don't trust activeWord.word alone — solo / freshly-inserted games expose the unmasked answer.
+          const wCells = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
+          const confirmed = previousFeedback.get(activeWord.id);
+          const allKnown = wCells.every((c, idx) =>
+            solvedCells.has(`${c.row}-${c.col}`) || confirmed?.get(idx) === 'correct'
+          );
+          let wordText: string | null = null;
+          if (activeWord.is_solved && activeWord.word) {
+            wordText = activeWord.word;
+          } else if (allKnown) {
             wordText = wCells.map(c => board[c.row]?.[c.col]?.letter || '').join('');
           }
           if (!wordText) return null;
