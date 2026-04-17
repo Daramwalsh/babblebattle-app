@@ -190,36 +190,6 @@ export const WordSearchGrid = ({
     };
   }, [activeWordId, words]);
 
-  // Edge detection for adaptive layouts
-  const edgeLayout = useMemo(() => {
-    if (!activeWordBounds) return null;
-    const isVert = activeWordBounds.minCol === activeWordBounds.maxCol
-      && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const gridCols = board[0]?.length || 15;
-    const gridRows = board.length || 15;
-    const isAtLeftEdge = activeWordBounds.minCol === 0;
-    const isAtRightEdge = activeWordBounds.maxCol === gridCols - 1;
-    const isAtTopEdge = activeWordBounds.minRow === 0;
-    const isAtBottomEdge = activeWordBounds.maxRow === gridRows - 1;
-    return {
-      isVert,
-      isAtLeftEdge,
-      isAtRightEdge,
-      isAtTopEdge,
-      isAtBottomEdge,
-      // Vertical: utility moves below when at left edge
-      vertUtilBelow: isVert && isAtLeftEdge,
-      // Vertical: tabs move to left when at right edge
-      vertTabsLeft: isVert && isAtRightEdge,
-      // Horizontal: tabs go below only when word is at the topmost row
-      horizReversed: !isVert && isAtTopEdge,
-    };
-  }, [activeWordBounds, board]);
-
-  // Backdrop style (larger than overlay, behind it)
-  const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
-  // Tab size capped at 50% of tile size
-  const [tabSizePx, setTabSizePx] = useState(14);
   // Re-measure after zoom CSS transition completes (350ms)
   const [zoomTick, setZoomTick] = useState(0);
   useEffect(() => {
