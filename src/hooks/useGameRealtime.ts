@@ -61,6 +61,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   // Keep callbacks ref current
   syncCallbacks.current = { setGame, setWords: (w: GameWord[]) => setWords(w), updateSolvedCells, setActiveWordIdSafe };
 
+  /** Exposed by the realtime effect so the visibility effect can force a fresh socket on resume (iOS PWA zombie-socket fix). */
+  const forceResubscribeRef = useRef<(() => void) | null>(null);
+  /** Timestamp of the last visibility-driven resync, used to debounce visibilitychange + pageshow firing together. */
+  const lastResyncAtRef = useRef<number>(0);
+
   // ─── Realtime subscription with auto-reconnect ───
   useEffect(() => {
     if (!gameId) return;
