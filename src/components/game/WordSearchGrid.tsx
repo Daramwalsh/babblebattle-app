@@ -632,12 +632,12 @@ export const WordSearchGrid = ({
                         animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                       } : undefined}
                     >
-                      {/* Premium ring: outer layer matches tile radius (rounded), inner inset layer uses a larger radius (rounded-[6px]) so the inner corners curve visibly */}
+                      {/* Premium ring: border layer matches tile radius exactly, inner mask keeps a more curved inner edge */}
                       {premiumActive && (
                         <>
                           <div
                             aria-hidden
-                            className={cn("absolute inset-0 pointer-events-none rounded", premiumBorderClass.replace('border-', 'bg-'))}
+                            className={cn("absolute inset-0 pointer-events-none rounded border-[5px] box-border", premiumBorderClass)}
                           />
                           <div
                             aria-hidden
