@@ -1,28 +1,32 @@
 
+## Add visible alert when the realtime WebSocket dies
 
-## Fix: Keyboard Shows Stale "Present" After Crossover Word Is Solved
+### Goal
+Surface a user-visible warning when the Supabase Realtime connection drops so affected players know their board may be stale, instead of silently sitting on a dead socket.
 
-### Problem
-When a crossing word is solved, the letter at the intersection is confirmed correct for the active (unsolved) word. However, the keyboard still shows that letter as orange/present instead of green/correct (or downgrading other present markers to grey).
+### Approach
+In `src/hooks/useGameRealtime.ts`, the channel subscription callback already receives status events (`SUBSCRIBED`, `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED`). Today those only trigger a silent reconnect. We'll add a user-facing toast and a small persistent banner for as long as the connection is unhealthy.
 
-### Root Cause
-In `deriveGuessState` (gameLogic.ts), solved words are skipped entirely on line 75 (`if (wordObj.is_solved) continue`). This means:
-1. Letters confirmed by solved crossing words are never added to `confirmedMap` for the unsolved word
-2. The "stale present cleanup" pass (lines 223-293) doesn't know about these confirmed positions, so it can't downgrade stale 'present' entries to 'absent'
+### Changes
 
-Meanwhile `buildKeyboardStateForWord` (feedbackEngine.ts) does mark prefilled letters as 'correct', but only for letters that appear in the active word's prefilled guess string — it doesn't help downgrade 'present' for the same letter at OTHER positions.
+**1. `src/hooks/useGameRealtime.ts`**
+- Track a new `connectionHealthy` boolean ref + expose via a setter passed in (or return value).
+- On `CHANNEL_ERROR` / `TIMED_OUT` / `CLOSED`: set unhealthy, show a sonner toast: *"Connection lost — trying to reconnect…"* (use `toast.error` with `id: 'realtime-down'` so it doesn't stack on repeated failures).
+- On `SUBSCRIBED` after a previous failure: set healthy, show `toast.success("Reconnected")` with the same id so it replaces the error toast.
+- Also fire the error toast if reconnect attempts exceed a threshold (e.g. 3 consecutive failures) with text like *"Still offline — pull down to refresh or re-open the game."*
 
-### Fix
+**2. `src/pages/Game.tsx`** (optional, lightweight banner)
+- Read connection state from the hook and render a thin red pill above the toolbar: *"Offline — board may be out of date"* while unhealthy. Auto-hides on reconnect.
 
-**src/lib/gameLogic.ts** — Add a pass after crossover propagation (before stale present cleanup) that incorporates confirmed letters from solved crossing words:
-
-1. After the crossover propagation block (~line 183) and before the stale present cleanup (~line 223), add a new pass:
-   - For each unsolved word, check its cells for intersections with solved words
-   - At each intersection, add the solved word's letter to `confirmedMap` for the unsolved word
-   - Also merge the 'correct' status into `keyboardMap` for that unsolved word
-
-This ensures the stale present cleanup has full knowledge of confirmed positions — including those from solved crossovers — and can properly downgrade stale 'present' entries.
+### Why this is safe
+- Uses the existing sonner toast system (per memory: toasts are for critical errors — a dead connection qualifies).
+- Single toast id prevents spam on flapping connections.
+- No new network calls; purely reacts to events the channel already emits.
+- No change to reconnect logic itself — just makes the existing silent behavior visible.
 
 ### Files to modify
-- `src/lib/gameLogic.ts` — add solved-crossover confirmation pass (~10 lines) between crossover propagation and stale present cleanup
+- `src/hooks/useGameRealtime.ts` — emit toasts on status transitions, track health
+- `src/pages/Game.tsx` — (optional) thin offline banner bound to hook state
 
+### Open question
+Do you want **just the toast**, or **toast + persistent banner** above the toolbar while offline? Toast-only is the minimal fix; banner is more noticeable for users who miss a transient toast.
