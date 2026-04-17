@@ -61,6 +61,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   // Keep callbacks ref current
   syncCallbacks.current = { setGame, setWords: (w: GameWord[]) => setWords(w), updateSolvedCells, setActiveWordIdSafe };
 
+  /** Exposed by the realtime effect so the visibility effect can force a fresh socket on resume (iOS PWA zombie-socket fix). */
+  const forceResubscribeRef = useRef<(() => void) | null>(null);
+  /** Timestamp of the last visibility-driven resync, used to debounce visibilitychange + pageshow firing together. */
+  const lastResyncAtRef = useRef<number>(0);
+
   // ─── Realtime subscription with auto-reconnect ───
   useEffect(() => {
     if (!gameId) return;
@@ -435,6 +440,13 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     };
 
     createChannel();
+    forceResubscribeRef.current = () => {
+      if (!isActive) return;
+      console.log('[RT] Force re-subscribing channel (resume)');
+      backoff = 5000;
+      consecutiveFailures = 0;
+      createChannel();
+    };
 
     return () => {
       isActive = false;
@@ -446,19 +458,32 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
         supabase.removeChannel(currentChannel);
       }
       channelRef.current = null;
+      forceResubscribeRef.current = null;
     };
   }, [gameId, guessState, setGame, setWords, updateSolvedCells, setActiveWordIdSafe, loader]);
 
-  // ─── Foreground refetch ───
+  // ─── Foreground refetch + force re-subscribe (fixes iOS PWA zombie sockets) ───
   useEffect(() => {
     if (!gameId) return;
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        console.log('[sync] App returned to foreground — syncing');
-        guessState.syncBoardFromServer('visibility', syncCallbacks.current);
-      }
+    const RESYNC_DEBOUNCE_MS = 2000;
+    const handleResume = (source: string) => {
+      const now = Date.now();
+      if (now - lastResyncAtRef.current < RESYNC_DEBOUNCE_MS) return;
+      lastResyncAtRef.current = now;
+      console.log(`[sync] Resume (${source}) — force re-subscribing channel and syncing`);
+      // Force a fresh WebSocket — iOS PWAs frequently hold half-open zombie sockets
+      // where no CLOSED event ever fires, so the normal reconnect path can't kick in.
+      forceResubscribeRef.current?.();
+      // syncBoardFromServer also runs on the SUBSCRIBED callback, but call it here too
+      // in case the new channel takes a moment to subscribe — covers the data gap immediately.
+      guessState.syncBoardFromServer('visibility', syncCallbacks.current);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') handleResume('visibilitychange');
+    };
+    const onPageShow = () => handleResume('pageshow');
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
     const onSwMessage = (event: MessageEvent) => {
       if (event.data?.type === 'PUSH_RECEIVED') {
         console.log('[sync] Push notification received in foreground — syncing');
@@ -468,6 +493,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
       navigator.serviceWorker?.removeEventListener('message', onSwMessage);
     };
   }, [gameId, guessState]);
