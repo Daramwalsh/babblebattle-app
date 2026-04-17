@@ -614,15 +614,17 @@ export const WordSearchGrid = ({
                   )} />
                 )}
 
-                {/* 3D White tile on top */}
+                {/* 3D White tile on top — premium tiles get a thicker inward border when a letter is shown */}
                 {showTile && (
                   <div
                     className={cn(
-                      "absolute inset-0 flex items-center justify-center",
-                      "rounded border-2",
+                      "absolute inset-0 flex items-center justify-center box-border",
+                      "rounded",
                       tileBgColor,
                       "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                      isOnPremium && letter
+                        ? cn("border-[4px]", premiumBorderClass)
+                        : "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       tileTextColor,
                       isPrevious && "opacity-60"
                     )}
@@ -635,51 +637,17 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium indicator: tab or pill depending on active state */}
-                    {premiumTileLabel && (() => {
-                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(103 232 249)';
-                      // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                       if (isActive && !!activeWordId && showActivePremiumTab && letter) {
-                         const aw = words.find(w => w.id === activeWordId);
-                         const isVert = aw?.direction === 'vertical';
-                         // Edge-aware tab positioning
-                         const vertTabGoesLeft = edgeLayout?.vertTabsLeft;
-                         const horizTabGoesBottom = edgeLayout?.horizReversed;
-                         let tabStyle: React.CSSProperties;
-                          if (isVert) {
-                            if (vertTabGoesLeft) {
-                              tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            } else {
-                              tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            }
-                          } else {
-                            if (horizTabGoesBottom) {
-                              tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            } else {
-                              tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            }
-                          }
-                         return (
-                           <div style={tabStyle}>
-                             <span className="text-[7px] font-black leading-none whitespace-nowrap" style={{ color: premiumTileLabel.includes('L') ? 'rgb(30 58 138)' : 'white' }}>{premiumTileLabel}</span>
-                           </div>
-                         );
-                       }
-                      // Only show centered label when tile has no letter (untyped)
-                      if (letter) return null;
+                    {/* Empty premium tile faint label (only when no letter) */}
+                    {premiumTileLabel && !letter && (() => {
                       const labelColor = premiumTileLabel.includes('W')
-                        ? 'rgb(251 113 133)' // rose-400
+                        ? 'rgb(251 113 133)'
                         : premiumTileLabel === '3L'
-                          ? 'rgb(34 211 238)' // cyan-400
-                          : 'rgb(103 232 249)'; // cyan-300
+                          ? 'rgb(34 211 238)'
+                          : 'rgb(103 232 249)';
                       return (
                         <span
                           className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
-                          style={{
-                            color: labelColor,
-                            opacity: 0.8,
-                            zIndex: 2,
-                          }}
+                          style={{ color: labelColor, opacity: 0.8, zIndex: 2 }}
                         >
                           {premiumTileLabel}
                         </span>
