@@ -626,14 +626,18 @@ export const WordSearchGrid = ({
                         ? cn("border-[4px]", premiumBorderClass)
                         : "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       tileTextColor,
-                      isPrevious && "opacity-60"
+                      // Fade only non-premium tiles via wrapper opacity; premium tiles fade letter only to keep border at full color
+                      isPrevious && !(isOnPremium && letter) && "opacity-60"
                     )}
                     style={lastPlayedIndex !== undefined ? {
                       animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                     } : undefined}
                   >
                     <span
-                      className="text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none"
+                      className={cn(
+                        "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none",
+                        isPrevious && isOnPremium && letter && "opacity-60"
+                      )}
                     >
                       {letter}
                     </span>
