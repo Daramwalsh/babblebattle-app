@@ -642,8 +642,8 @@ export const WordSearchGrid = ({
                         const labelColor = premiumTileLabel.includes('W')
                           ? 'rgb(251 113 133)'
                           : premiumTileLabel === '3L'
-                            ? 'rgb(34 211 238)'
-                            : 'rgb(103 232 249)';
+                            ? 'rgb(14 116 144)'
+                            : 'rgb(8 145 178)';
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
