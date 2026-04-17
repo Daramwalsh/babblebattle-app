@@ -485,10 +485,24 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
     const onSwMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'PUSH_RECEIVED') {
-        console.log('[sync] Push notification received in foreground — syncing');
-        guessState.syncBoardFromServer('push_received', syncCallbacks.current);
+      if (event.data?.type !== 'PUSH_RECEIVED') return;
+      // Filter: ignore pushes targeted at other games (chat/turn pushes for other games shouldn't trigger our resync).
+      // If url is missing, fall through and resync anyway (safe default).
+      const url: string | undefined = event.data?.url;
+      if (url && url.includes('/game/') && !url.includes(`/game/${gameId}`)) {
+        return;
       }
+      console.log('[sync] Push notification received in foreground — force re-subscribing channel and syncing');
+      // Reuse the same debounce as the visibility resync to avoid double-fire when push + visibility coincide.
+      const now = Date.now();
+      if (now - lastResyncAtRef.current < RESYNC_DEBOUNCE_MS) {
+        guessState.syncBoardFromServer('push_received_debounced', syncCallbacks.current);
+        return;
+      }
+      lastResyncAtRef.current = now;
+      // Force a fresh WebSocket — covers the "tab open, socket dead, push arrived" case (iOS PWA zombie socket while foregrounded).
+      forceResubscribeRef.current?.();
+      guessState.syncBoardFromServer('push_received', syncCallbacks.current);
     };
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
     return () => {
