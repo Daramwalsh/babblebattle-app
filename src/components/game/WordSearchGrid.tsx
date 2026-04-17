@@ -281,16 +281,11 @@ export const WordSearchGrid = ({
   useLayoutEffect(() => {
     if (!activeWordBounds || !gridRef.current) {
       setOverlayStyle(null);
-      setBackdropStyle(null);
       return;
     }
 
     const grid = gridRef.current;
     const gridRect = grid.getBoundingClientRect();
-
-    // Detect CSS transform scale on the grid (or any ancestor)
-    // getBoundingClientRect returns screen-space (transformed) values,
-    // but absolute positioning inside a transformed container uses local (untransformed) space.
     const scale = grid.offsetWidth > 0 ? gridRect.width / grid.offsetWidth : 1;
 
     const topLeftCell = grid.querySelector(`[data-cell="${activeWordBounds.minRow}-${activeWordBounds.minCol}"]`);
@@ -298,7 +293,6 @@ export const WordSearchGrid = ({
 
     if (!topLeftCell || !bottomRightCell) {
       setOverlayStyle(null);
-      setBackdropStyle(null);
       return;
     }
 
@@ -317,126 +311,7 @@ export const WordSearchGrid = ({
       zIndex: 25,
       boxSizing: 'border-box',
     });
-
-    // Backdrop only shows behind premium tabs strip, not a full box
-    const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
-      && activeWordBounds.minRow !== activeWordBounds.maxRow;
-
-    // Check if active word has any premium tiles WITH letters typed (tabs only show when cell has a letter)
-    const activeWord = words.find(w => w.id === activeWordId);
-    const activeCells = activeWord
-      ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
-      : [];
-    const hasPremiumTabsVisible = activeCells.some((c) => {
-      const key = `${c.row}-${c.col}`;
-      const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-      if (!isPremium) return false;
-      // Check if cell has any letter (typed, solved, or previous guess)
-      if (activeTypedCells.has(key) || solvedCells.has(key)) return true;
-      // Check previous guess letters on the active word
-      const cellEntries = cellToWordMap.get(key) || [];
-      const activeEntry = cellEntries.find(e => e.word.id === activeWord?.id);
-      if (activeEntry) {
-        const prevGuess = previousGuesses.get(activeEntry.word.id) || '';
-        if (prevGuess[activeEntry.cellIndex] && prevGuess[activeEntry.cellIndex] !== ' ') {
-          return true;
-        }
-      }
-      return false;
-    });
-
-    if (!hasPremiumTabsVisible) {
-      setBackdropStyle(null);
-    } else {
-      const gridCols = board[0]?.length || 15;
-      const gridRows = board.length || 15;
-      const atRight = activeWordBounds.maxCol === gridCols - 1;
-      const atBottom = activeWordBounds.maxRow === gridRows - 1;
-
-      const selTop = (tlRect.top - gridRect.top) / scale - 4;
-      const selLeft = (tlRect.left - gridRect.left) / scale - 4;
-      const selWidth = (brRect.right - tlRect.left) / scale + 8;
-      const selHeight = (brRect.bottom - tlRect.top) / scale + 8;
-
-      // Cap tab size at 50% of tile dimension (use unscaled tile size)
-      const tileW = tlRect.width / scale;
-      const tileH = tlRect.height / scale;
-      const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.6 : 0.5));
-      setTabSizePx(computedTabSize);
-
-      let bStyle: React.CSSProperties;
-      const gap = 2;
-
-      if (isVertWord) {
-        const tabW = computedTabSize;
-        if (atRight) {
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft - tabW - gap,
-            width: selWidth + tabW + gap,
-            height: selHeight,
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        } else {
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft,
-            width: selWidth + tabW + gap,
-            height: selHeight,
-            background: 'linear-gradient(270deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        }
-      } else {
-        const tabH = computedTabSize;
-        const atTop = activeWordBounds.minRow === 0;
-        if (atTop) {
-          // Tabs go below when word is at the topmost row
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft,
-            width: selWidth,
-            height: selHeight + tabH + gap,
-            background: 'linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        } else {
-          // Tabs go above by default
-          bStyle = {
-            position: 'absolute',
-            top: selTop - tabH - gap,
-            left: selLeft,
-            width: selWidth,
-            height: selHeight + tabH + gap,
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        }
-      }
-
-      setBackdropStyle(bStyle);
-    }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed, zoomTick, previousFeedback, previousGuesses, solvedCells, cellToWordMap]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, isZoomed, zoomTick]);
 
 
   const getPremiumSquare = (row: number, col: number) => {
