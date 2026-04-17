@@ -617,16 +617,6 @@ export const WordSearchGrid = ({
                 {/* 3D White tile on top — premium tiles get a thicker inward border when a letter is shown */}
                 {showTile && (() => {
                   const premiumActive = isOnPremium && !!letter;
-                  // Map premium border class to a CSS color for the inset shadow trick
-                  const premiumColor = premiumActive
-                    ? (premiumSquare === 'triple-word' || premiumSquare === 'center'
-                        ? 'rgb(251 113 133)'
-                        : premiumSquare === 'double-word'
-                          ? 'rgb(253 164 175)'
-                          : premiumSquare === 'triple-letter'
-                            ? 'rgb(34 211 238)'
-                            : 'rgb(103 232 249)')
-                    : null;
                   return (
                     <div
                       className={cn(
@@ -638,17 +628,23 @@ export const WordSearchGrid = ({
                         tileTextColor,
                         isPrevious && !premiumActive && "opacity-60"
                       )}
-                      style={{
-                        ...(lastPlayedIndex !== undefined ? {
-                          animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
-                        } : {}),
-                        // Use inset box-shadow so the tile keeps its outer radius while the inner colored ring has its own visible curve
-                        ...(premiumActive ? { boxShadow: `inset 0 0 0 5px ${premiumColor}, 0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)` } : {}),
-                      }}
+                      style={lastPlayedIndex !== undefined ? {
+                        animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
+                      } : undefined}
                     >
+                      {/* Premium inner ring: separate element with its own larger radius so the inner corners curve visibly while the outer tile keeps its standard radius */}
+                      {premiumActive && (
+                        <div
+                          aria-hidden
+                          className={cn(
+                            "absolute inset-0 pointer-events-none border-[5px] rounded-[10px] box-border",
+                            premiumBorderClass
+                          )}
+                        />
+                      )}
                       <span
                         className={cn(
-                          "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none",
+                          "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none relative",
                           isPrevious && premiumActive && "opacity-60"
                         )}
                       >
