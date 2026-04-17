@@ -1,36 +1,45 @@
 
-## Add visibility resync to fix iOS PWA zombie sockets
+## Diagnose & fix: push arrives but PWA game view stays stale
 
-### Goal
-When the user returns to the game tab/PWA, immediately re-fetch fresh state and re-subscribe the realtime channel. This catches the iOS 26 PWA case where the WebSocket is silently dead (no `CLOSED` event ever fires).
+### What I know
+- User's PWA is foregrounded on the game screen, waiting.
+- Push notification arrives successfully (so APNs + edge function + service worker are healthy).
+- Game board does not update — they must navigate to Dashboard and back to see the opponent's move.
+- Visibility resync (just added) won't help here because the PWA never lost visibility.
 
-### Where the change goes
-`src/hooks/useGameRealtime.ts` is the single place that owns the realtime channel for the game view. I'll add a visibility/pageshow listener inside the same effect that creates the channel, so cleanup is automatic on unmount.
+### Existing fallback that should have caught this
+Per `mem://tech/frontend/realtime-sync-fallback`: when the SW receives a push, it does `client.postMessage({ type: 'PUSH_RECEIVED', ... })` and the open client is supposed to trigger a board sync. The SW code in `src/sw.ts` confirms this message is posted.
 
-### What it does on resume
-On `visibilitychange` → `visible` OR `pageshow`:
-1. **Tear down and re-subscribe** the existing channel (`supabase.removeChannel` + recreate via the existing subscribe helper). This forces a fresh socket — critical because iOS may be holding a half-open one.
-2. **Re-fetch game state once** using the same queries the realtime handlers already use:
-   - `games` row (for `current_turn_user_id`, `status`, `updated_at`)
-   - `game_participants` (for scores)
-   - `game_words_safe` (for solved state)
-   - latest `game_guesses` (to hydrate any missed guesses)
-3. Update the same setters the hook already exposes (`setGame`, `setWords`, `updateSolvedCells`, etc.) so the board converges without a full page reload.
+So either:
+1. **No client-side listener for `PUSH_RECEIVED` exists in the Game view** (or it exists but doesn't trigger a resync), OR
+2. **The listener exists but only runs on Dashboard**, OR
+3. **The listener exists in Game but the sync logic is gated on conditions that aren't met** (e.g. only fires for chat tag, not turn).
 
-### Guards
-- Debounce: ignore resync if one ran within the last 2 seconds (prevents double-fire when both `visibilitychange` and `pageshow` fire on iOS resume).
-- Only run when `gameId` and `userId` are present.
-- Listeners attached/removed inside the existing `useEffect` cleanup — no leaks.
+### Investigation step (in plan mode I can't edit, but I'll inspect first)
+I need to read:
+- `src/hooks/useGameRealtime.ts` — does it listen for SW `message` events?
+- `src/pages/Game.tsx` — any `navigator.serviceWorker.addEventListener('message', ...)`?
+- `src/components/PushNotificationSync.tsx` and `src/hooks/usePushNotifications.ts` — same.
+- Search for `PUSH_RECEIVED` across the codebase.
 
-### Why this is safe & cheap
-- One extra DB read per app resume (typically a handful per session). Negligible cost (per memory: zero-fetch loop is for steady-state; resume is an exception).
-- No change to game logic — uses the same data shapes the realtime handlers already produce.
-- Doesn't interfere with the toast watchdog added previously; complements it by handling the silent-zombie case.
+### Proposed fix (pending what I find)
+Add a `navigator.serviceWorker.addEventListener('message', ...)` inside `useGameRealtime.ts` (same effect as the visibility listener). When a `PUSH_RECEIVED` message arrives:
+1. **Filter**: only act when the URL targets the current game (`/game/<gameId>` matches) — ignore pushes for other games or chat-only events if desired.
+2. **Debounce**: reuse the existing 2s `lastResyncAtRef` guard so it doesn't double-fire alongside visibility events.
+3. **Action**: same as the visibility resync — call `forceResubscribeRef.current?.()` to rebuild the channel and `guessState.syncBoardFromServer('push', ...)` to immediately hydrate the board.
+
+This bridges the exact gap: push works, socket is dead, user is foregrounded — pull state via the push as the trigger.
+
+### Why this complements (not duplicates) what's there
+- Visibility resync = "user reopened tab" case.
+- **Push-message resync (new)** = "tab open, socket dead, push arrived" case (this user).
+- Toast watchdog = "socket cleanly closed" case.
+Together they cover all three failure modes without a heartbeat watchdog.
 
 ### Files to modify
-- `src/hooks/useGameRealtime.ts` — add `visibilitychange` + `pageshow` listeners that re-subscribe the channel and trigger a one-shot state resync.
+- `src/hooks/useGameRealtime.ts` — add SW `message` listener inside the existing realtime effect, calling the same resync path.
 
 ### Out of scope
-- No heartbeat watchdog (separate follow-up if needed).
-- No polling fallback.
+- No heartbeat polling.
+- No SW changes (it already posts `PUSH_RECEIVED`).
 - No UI changes.
