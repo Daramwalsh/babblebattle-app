@@ -615,50 +615,64 @@ export const WordSearchGrid = ({
                 )}
 
                 {/* 3D White tile on top — premium tiles get a thicker inward border when a letter is shown */}
-                {showTile && (
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex items-center justify-center box-border",
-                      "rounded",
-                      tileBgColor,
-                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      isOnPremium && letter
-                        ? cn("border-[5px] rounded-[10px]", premiumBorderClass)
-                        : "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
-                      tileTextColor,
-                      // Fade only non-premium tiles via wrapper opacity; premium tiles fade letter only to keep border at full color
-                      isPrevious && !(isOnPremium && letter) && "opacity-60"
-                    )}
-                    style={lastPlayedIndex !== undefined ? {
-                      animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
-                    } : undefined}
-                  >
-                    <span
-                      className={cn(
-                        "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none",
-                        isPrevious && isOnPremium && letter && "opacity-60"
-                      )}
-                    >
-                      {letter}
-                    </span>
-                    {/* Empty premium tile faint label (only when no letter) */}
-                    {premiumTileLabel && !letter && (() => {
-                      const labelColor = premiumTileLabel.includes('W')
+                {showTile && (() => {
+                  const premiumActive = isOnPremium && !!letter;
+                  // Map premium border class to a CSS color for the inset shadow trick
+                  const premiumColor = premiumActive
+                    ? (premiumSquare === 'triple-word' || premiumSquare === 'center'
                         ? 'rgb(251 113 133)'
-                        : premiumTileLabel === '3L'
-                          ? 'rgb(34 211 238)'
-                          : 'rgb(103 232 249)';
-                      return (
-                        <span
-                          className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
-                          style={{ color: labelColor, opacity: 0.8, zIndex: 2 }}
-                        >
-                          {premiumTileLabel}
-                        </span>
-                      );
-                    })()}
-                  </div>
-                )}
+                        : premiumSquare === 'double-word'
+                          ? 'rgb(253 164 175)'
+                          : premiumSquare === 'triple-letter'
+                            ? 'rgb(34 211 238)'
+                            : 'rgb(103 232 249)')
+                    : null;
+                  return (
+                    <div
+                      className={cn(
+                        "absolute inset-0 flex items-center justify-center box-border",
+                        "rounded",
+                        tileBgColor,
+                        "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                        !premiumActive && "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                        tileTextColor,
+                        isPrevious && !premiumActive && "opacity-60"
+                      )}
+                      style={{
+                        ...(lastPlayedIndex !== undefined ? {
+                          animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
+                        } : {}),
+                        // Use inset box-shadow so the tile keeps its outer radius while the inner colored ring has its own visible curve
+                        ...(premiumActive ? { boxShadow: `inset 0 0 0 5px ${premiumColor}, 0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)` } : {}),
+                      }}
+                    >
+                      <span
+                        className={cn(
+                          "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none",
+                          isPrevious && premiumActive && "opacity-60"
+                        )}
+                      >
+                        {letter}
+                      </span>
+                      {/* Empty premium tile faint label (only when no letter) */}
+                      {premiumTileLabel && !letter && (() => {
+                        const labelColor = premiumTileLabel.includes('W')
+                          ? 'rgb(251 113 133)'
+                          : premiumTileLabel === '3L'
+                            ? 'rgb(34 211 238)'
+                            : 'rgb(103 232 249)';
+                        return (
+                          <span
+                            className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
+                            style={{ color: labelColor, opacity: 0.8, zIndex: 2 }}
+                          >
+                            {premiumTileLabel}
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
 
                 {/* Score animation overlay */}
                 {scoreAnim && (
