@@ -632,19 +632,6 @@ export const WordSearchGrid = ({
                         animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                       } : undefined}
                     >
-                      {/* Premium ring: border layer matches tile radius exactly, inner mask keeps a more curved inner edge */}
-                      {premiumActive && (
-                        <>
-                          <div
-                            aria-hidden
-                            className={cn("absolute inset-0 pointer-events-none rounded border-[5px] box-border", premiumBorderClass)}
-                          />
-                          <div
-                            aria-hidden
-                            className={cn("absolute inset-[5px] pointer-events-none rounded-[6px]", tileBgColor)}
-                          />
-                        </>
-                      )}
                       <span
                         className={cn(
                           "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none relative",
