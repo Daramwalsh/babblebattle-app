@@ -614,41 +614,25 @@ export const WordSearchGrid = ({
                   )} />
                 )}
 
-                {/* 3D White tile on top — premium tiles get a thicker inward border when a letter is shown */}
-                {showTile && (() => {
-                  const premiumActive = isOnPremium && !!letter;
-                  return (
+                {/* 3D White tile on top */}
+                {showTile && (
                     <div
                       className={cn(
                         "absolute inset-0 flex items-center justify-center box-border",
                         "rounded",
                         tileBgColor,
                         "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                        !premiumActive && "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                        "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                         tileTextColor,
-                        isPrevious && !premiumActive && "opacity-60"
+                        isPrevious && "opacity-60"
                       )}
                       style={lastPlayedIndex !== undefined ? {
                         animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                       } : undefined}
                     >
-                      {/* Premium ring: border layer matches tile radius exactly, inner mask keeps a more curved inner edge */}
-                      {premiumActive && (
-                        <>
-                          <div
-                            aria-hidden
-                            className={cn("absolute inset-0 pointer-events-none rounded border-[5px] box-border", premiumBorderClass)}
-                          />
-                          <div
-                            aria-hidden
-                            className={cn("absolute inset-[5px] pointer-events-none rounded-[6px]", tileBgColor)}
-                          />
-                        </>
-                      )}
                       <span
                         className={cn(
                           "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none relative",
-                          isPrevious && premiumActive && "opacity-60"
                         )}
                       >
                         {letter}
@@ -670,8 +654,7 @@ export const WordSearchGrid = ({
                         );
                       })()}
                     </div>
-                  );
-                })()}
+                )}
 
                 {/* Score animation overlay */}
                 {scoreAnim && (
