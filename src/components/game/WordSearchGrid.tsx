@@ -190,36 +190,6 @@ export const WordSearchGrid = ({
     };
   }, [activeWordId, words]);
 
-  // Edge detection for adaptive layouts
-  const edgeLayout = useMemo(() => {
-    if (!activeWordBounds) return null;
-    const isVert = activeWordBounds.minCol === activeWordBounds.maxCol
-      && activeWordBounds.minRow !== activeWordBounds.maxRow;
-    const gridCols = board[0]?.length || 15;
-    const gridRows = board.length || 15;
-    const isAtLeftEdge = activeWordBounds.minCol === 0;
-    const isAtRightEdge = activeWordBounds.maxCol === gridCols - 1;
-    const isAtTopEdge = activeWordBounds.minRow === 0;
-    const isAtBottomEdge = activeWordBounds.maxRow === gridRows - 1;
-    return {
-      isVert,
-      isAtLeftEdge,
-      isAtRightEdge,
-      isAtTopEdge,
-      isAtBottomEdge,
-      // Vertical: utility moves below when at left edge
-      vertUtilBelow: isVert && isAtLeftEdge,
-      // Vertical: tabs move to left when at right edge
-      vertTabsLeft: isVert && isAtRightEdge,
-      // Horizontal: tabs go below only when word is at the topmost row
-      horizReversed: !isVert && isAtTopEdge,
-    };
-  }, [activeWordBounds, board]);
-
-  // Backdrop style (larger than overlay, behind it)
-  const [backdropStyle, setBackdropStyle] = useState<React.CSSProperties | null>(null);
-  // Tab size capped at 50% of tile size
-  const [tabSizePx, setTabSizePx] = useState(14);
   // Re-measure after zoom CSS transition completes (350ms)
   const [zoomTick, setZoomTick] = useState(0);
   useEffect(() => {
@@ -299,7 +269,6 @@ export const WordSearchGrid = ({
     showDefinition,
     definition,
     guessHistory,
-    tabSizePx,
     zoomTick,
     words,
     overlayStyle?.left,
@@ -312,16 +281,11 @@ export const WordSearchGrid = ({
   useLayoutEffect(() => {
     if (!activeWordBounds || !gridRef.current) {
       setOverlayStyle(null);
-      setBackdropStyle(null);
       return;
     }
 
     const grid = gridRef.current;
     const gridRect = grid.getBoundingClientRect();
-
-    // Detect CSS transform scale on the grid (or any ancestor)
-    // getBoundingClientRect returns screen-space (transformed) values,
-    // but absolute positioning inside a transformed container uses local (untransformed) space.
     const scale = grid.offsetWidth > 0 ? gridRect.width / grid.offsetWidth : 1;
 
     const topLeftCell = grid.querySelector(`[data-cell="${activeWordBounds.minRow}-${activeWordBounds.minCol}"]`);
@@ -329,7 +293,6 @@ export const WordSearchGrid = ({
 
     if (!topLeftCell || !bottomRightCell) {
       setOverlayStyle(null);
-      setBackdropStyle(null);
       return;
     }
 
@@ -348,126 +311,7 @@ export const WordSearchGrid = ({
       zIndex: 25,
       boxSizing: 'border-box',
     });
-
-    // Backdrop only shows behind premium tabs strip, not a full box
-    const isVertWord = activeWordBounds.minCol === activeWordBounds.maxCol
-      && activeWordBounds.minRow !== activeWordBounds.maxRow;
-
-    // Check if active word has any premium tiles WITH letters typed (tabs only show when cell has a letter)
-    const activeWord = words.find(w => w.id === activeWordId);
-    const activeCells = activeWord
-      ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
-      : [];
-    const hasPremiumTabsVisible = activeCells.some((c) => {
-      const key = `${c.row}-${c.col}`;
-      const isPremium = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-      if (!isPremium) return false;
-      // Check if cell has any letter (typed, solved, or previous guess)
-      if (activeTypedCells.has(key) || solvedCells.has(key)) return true;
-      // Check previous guess letters on the active word
-      const cellEntries = cellToWordMap.get(key) || [];
-      const activeEntry = cellEntries.find(e => e.word.id === activeWord?.id);
-      if (activeEntry) {
-        const prevGuess = previousGuesses.get(activeEntry.word.id) || '';
-        if (prevGuess[activeEntry.cellIndex] && prevGuess[activeEntry.cellIndex] !== ' ') {
-          return true;
-        }
-      }
-      return false;
-    });
-
-    if (!hasPremiumTabsVisible) {
-      setBackdropStyle(null);
-    } else {
-      const gridCols = board[0]?.length || 15;
-      const gridRows = board.length || 15;
-      const atRight = activeWordBounds.maxCol === gridCols - 1;
-      const atBottom = activeWordBounds.maxRow === gridRows - 1;
-
-      const selTop = (tlRect.top - gridRect.top) / scale - 4;
-      const selLeft = (tlRect.left - gridRect.left) / scale - 4;
-      const selWidth = (brRect.right - tlRect.left) / scale + 8;
-      const selHeight = (brRect.bottom - tlRect.top) / scale + 8;
-
-      // Cap tab size at 50% of tile dimension (use unscaled tile size)
-      const tileW = tlRect.width / scale;
-      const tileH = tlRect.height / scale;
-      const computedTabSize = Math.floor(Math.min(tileW, tileH) * (isVertWord ? 0.6 : 0.5));
-      setTabSizePx(computedTabSize);
-
-      let bStyle: React.CSSProperties;
-      const gap = 2;
-
-      if (isVertWord) {
-        const tabW = computedTabSize;
-        if (atRight) {
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft - tabW - gap,
-            width: selWidth + tabW + gap,
-            height: selHeight,
-            background: 'linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        } else {
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft,
-            width: selWidth + tabW + gap,
-            height: selHeight,
-            background: 'linear-gradient(270deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        }
-      } else {
-        const tabH = computedTabSize;
-        const atTop = activeWordBounds.minRow === 0;
-        if (atTop) {
-          // Tabs go below when word is at the topmost row
-          bStyle = {
-            position: 'absolute',
-            top: selTop,
-            left: selLeft,
-            width: selWidth,
-            height: selHeight + tabH + gap,
-            background: 'linear-gradient(0deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        } else {
-          // Tabs go above by default
-          bStyle = {
-            position: 'absolute',
-            top: selTop - tabH - gap,
-            left: selLeft,
-            width: selWidth,
-            height: selHeight + tabH + gap,
-            background: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.35) 100%)',
-            borderRadius: '0.4rem',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.22)',
-            pointerEvents: 'none',
-            zIndex: 19,
-            animation: 'tab-slide-in 0.25s ease-out both',
-          };
-        }
-      }
-
-      setBackdropStyle(bStyle);
-    }
-  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, activeTypedCells, guesses, words, activeWordId, isZoomed, zoomTick, previousFeedback, previousGuesses, solvedCells, cellToWordMap]);
+  }, [activeWordBounds?.minRow, activeWordBounds?.maxRow, activeWordBounds?.minCol, activeWordBounds?.maxCol, isZoomed, zoomTick]);
 
 
   const getPremiumSquare = (row: number, col: number) => {
@@ -770,15 +614,17 @@ export const WordSearchGrid = ({
                   )} />
                 )}
 
-                {/* 3D White tile on top */}
+                {/* 3D White tile on top — premium tiles get a thicker inward border when a letter is shown */}
                 {showTile && (
                   <div
                     className={cn(
-                      "absolute inset-0 flex items-center justify-center",
-                      "rounded border-2",
+                      "absolute inset-0 flex items-center justify-center box-border",
+                      "rounded",
                       tileBgColor,
                       "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      premiumBorderClass || "border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
+                      isOnPremium && letter
+                        ? cn("border-[4px]", premiumBorderClass)
+                        : "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       tileTextColor,
                       isPrevious && "opacity-60"
                     )}
@@ -791,51 +637,17 @@ export const WordSearchGrid = ({
                     >
                       {letter}
                     </span>
-                    {/* Premium indicator: tab or pill depending on active state */}
-                    {premiumTileLabel && (() => {
-                      const pillBg = premiumTileLabel.includes('W') ? 'rgb(251 113 133)' : premiumTileLabel === '3L' ? 'rgb(34 211 238)' : 'rgb(103 232 249)';
-                      // Active tiles with a letter: show floating tab above (horizontal) or left (vertical)
-                       if (isActive && !!activeWordId && showActivePremiumTab && letter) {
-                         const aw = words.find(w => w.id === activeWordId);
-                         const isVert = aw?.direction === 'vertical';
-                         // Edge-aware tab positioning
-                         const vertTabGoesLeft = edgeLayout?.vertTabsLeft;
-                         const horizTabGoesBottom = edgeLayout?.horizReversed;
-                         let tabStyle: React.CSSProperties;
-                          if (isVert) {
-                            if (vertTabGoesLeft) {
-                              tabStyle = { position: 'absolute', right: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '4px 0 0 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            } else {
-                              tabStyle = { position: 'absolute', left: 'calc(100% + 5px)', top: 0, width: tabSizePx, height: '100%', backgroundColor: pillBg, borderRadius: '0 4px 4px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            }
-                          } else {
-                            if (horizTabGoesBottom) {
-                              tabStyle = { position: 'absolute', top: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '0 0 4px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            } else {
-                              tabStyle = { position: 'absolute', bottom: 'calc(100% + 5px)', left: 0, width: '100%', height: tabSizePx, backgroundColor: pillBg, borderRadius: '4px 4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: -1 };
-                            }
-                          }
-                         return (
-                           <div style={tabStyle}>
-                             <span className="text-[7px] font-black leading-none whitespace-nowrap" style={{ color: premiumTileLabel.includes('L') ? 'rgb(30 58 138)' : 'white' }}>{premiumTileLabel}</span>
-                           </div>
-                         );
-                       }
-                      // Only show centered label when tile has no letter (untyped)
-                      if (letter) return null;
+                    {/* Empty premium tile faint label (only when no letter) */}
+                    {premiumTileLabel && !letter && (() => {
                       const labelColor = premiumTileLabel.includes('W')
-                        ? 'rgb(251 113 133)' // rose-400
+                        ? 'rgb(251 113 133)'
                         : premiumTileLabel === '3L'
-                          ? 'rgb(34 211 238)' // cyan-400
-                          : 'rgb(103 232 249)'; // cyan-300
+                          ? 'rgb(34 211 238)'
+                          : 'rgb(103 232 249)';
                       return (
                         <span
                           className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
-                          style={{
-                            color: labelColor,
-                            opacity: 0.8,
-                            zIndex: 2,
-                          }}
+                          style={{ color: labelColor, opacity: 0.8, zIndex: 2 }}
                         >
                           {premiumTileLabel}
                         </span>
@@ -865,10 +677,6 @@ export const WordSearchGrid = ({
           })
         )}
 
-        {/* Black backdrop behind the selection */}
-        {backdropStyle && (
-          <div style={backdropStyle} />
-        )}
 
         {/* Pixel-perfect border overlay using measured cell positions */}
         {overlayStyle && (
@@ -930,10 +738,10 @@ export const WordSearchGrid = ({
           let panelStyle: React.CSSProperties;
           if (isVert) {
             // Position beside the selection, same side as premium tabs
-            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const tabsGoLeft = false;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = wordHasPremium ? tabSizePx + 10 : 6; // closer if no premium tabs
+            const gap = 6; // closer if no premium tabs
             let preferLeft = !!tabsGoLeft;
 
             // Check bounds and flip if needed
@@ -952,24 +760,24 @@ export const WordSearchGrid = ({
             }
           } else {
             // Horizontal: above the premium tab area
-            const tabsAtBottom = edgeLayout?.horizReversed;
-            const tabH = wordHasPremium ? tabSizePx : 0; // no tab height offset if no premium
+            const tabsAtBottom = false;
+            const tabH = 0; // no tab height offset if no premium
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
             let placeAbove = true; // default: above
 
             // Check if panel would go off the top
-            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
 
             // If placing below, check it doesn't go off bottom
             if (!placeAbove) {
-              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              const bottomPos = selBottom + (2) + panelMaxH;
               if (bottomPos > gridH) placeAbove = true; // flip back, top is lesser evil
             }
 
             if (placeAbove) {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selTop - offset,
@@ -979,7 +787,7 @@ export const WordSearchGrid = ({
                 transform: 'translateY(-100%)',
               };
             } else {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selBottom + offset,
@@ -1101,10 +909,10 @@ export const WordSearchGrid = ({
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
-            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const tabsGoLeft = false;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = wordHasPremium ? tabSizePx + 10 : 6;
+            const gap = 6;
             let preferLeft = !!tabsGoLeft;
 
             if (preferLeft) {
@@ -1125,22 +933,22 @@ export const WordSearchGrid = ({
               ? { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
               : { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
           } else {
-            const tabsAtBottom = edgeLayout?.horizReversed;
-            const tabH = wordHasPremium ? tabSizePx : 0;
+            const tabsAtBottom = false;
+            const tabH = 0;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
             let placeAbove = true;
 
-            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
 
             if (!placeAbove) {
-              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              const bottomPos = selBottom + (2) + panelMaxH;
               if (bottomPos > gridH) placeAbove = true;
             }
 
             if (placeAbove) {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const actualW = Math.max(overlayStyle.width as number, panelW);
               const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
@@ -1152,7 +960,7 @@ export const WordSearchGrid = ({
                 transform: 'translateY(-100%)',
               };
             } else {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const actualW = Math.max(overlayStyle.width as number, panelW);
               const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
