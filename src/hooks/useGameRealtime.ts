@@ -69,6 +69,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
     let backoff = 5000;
+    let wasHealthy = true;
+    let consecutiveFailures = 0;
+    const REALTIME_TOAST_ID = 'realtime-down';
 
     const createChannel = () => {
       if (!isActive) return;
