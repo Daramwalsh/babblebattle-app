@@ -738,10 +738,10 @@ export const WordSearchGrid = ({
           let panelStyle: React.CSSProperties;
           if (isVert) {
             // Position beside the selection, same side as premium tabs
-            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const tabsGoLeft = false;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = wordHasPremium ? tabSizePx + 10 : 6; // closer if no premium tabs
+            const gap = 6; // closer if no premium tabs
             let preferLeft = !!tabsGoLeft;
 
             // Check bounds and flip if needed
@@ -760,24 +760,24 @@ export const WordSearchGrid = ({
             }
           } else {
             // Horizontal: above the premium tab area
-            const tabsAtBottom = edgeLayout?.horizReversed;
-            const tabH = wordHasPremium ? tabSizePx : 0; // no tab height offset if no premium
+            const tabsAtBottom = false;
+            const tabH = 0; // no tab height offset if no premium
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
             let placeAbove = true; // default: above
 
             // Check if panel would go off the top
-            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
 
             // If placing below, check it doesn't go off bottom
             if (!placeAbove) {
-              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              const bottomPos = selBottom + (2) + panelMaxH;
               if (bottomPos > gridH) placeAbove = true; // flip back, top is lesser evil
             }
 
             if (placeAbove) {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selTop - offset,
@@ -787,7 +787,7 @@ export const WordSearchGrid = ({
                 transform: 'translateY(-100%)',
               };
             } else {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selBottom + offset,
@@ -909,10 +909,10 @@ export const WordSearchGrid = ({
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
-            const tabsGoLeft = edgeLayout?.vertTabsLeft;
+            const tabsGoLeft = false;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = wordHasPremium ? tabSizePx + 10 : 6;
+            const gap = 6;
             let preferLeft = !!tabsGoLeft;
 
             if (preferLeft) {
@@ -933,22 +933,22 @@ export const WordSearchGrid = ({
               ? { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
               : { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
           } else {
-            const tabsAtBottom = edgeLayout?.horizReversed;
-            const tabH = wordHasPremium ? tabSizePx : 0;
+            const tabsAtBottom = false;
+            const tabH = 0;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
             let placeAbove = true;
 
-            const topPos = selTop - (wordHasPremium ? tabH + 4 : 2) - panelMaxH;
+            const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
 
             if (!placeAbove) {
-              const bottomPos = selBottom + (wordHasPremium ? tabH + 4 : 2) + panelMaxH;
+              const bottomPos = selBottom + (2) + panelMaxH;
               if (bottomPos > gridH) placeAbove = true;
             }
 
             if (placeAbove) {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const actualW = Math.max(overlayStyle.width as number, panelW);
               const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
@@ -960,7 +960,7 @@ export const WordSearchGrid = ({
                 transform: 'translateY(-100%)',
               };
             } else {
-              const offset = wordHasPremium ? tabH + 4 : 2;
+              const offset = 2;
               const actualW = Math.max(overlayStyle.width as number, panelW);
               const clampedLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - actualW));
               panelStyle = {
