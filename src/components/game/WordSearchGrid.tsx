@@ -677,10 +677,6 @@ export const WordSearchGrid = ({
           })
         )}
 
-        {/* Black backdrop behind the selection */}
-        {backdropStyle && (
-          <div style={backdropStyle} />
-        )}
 
         {/* Pixel-perfect border overlay using measured cell positions */}
         {overlayStyle && (
