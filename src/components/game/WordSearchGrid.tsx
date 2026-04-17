@@ -653,6 +653,14 @@ export const WordSearchGrid = ({
                           </span>
                         );
                       })()}
+                      {/* Small premium label in bottom-right of guessed premium tiles */}
+                      {premiumTileLabel && letter && (
+                        <span
+                          className="absolute bottom-0 right-0.5 text-[7px] font-bold leading-none pointer-events-none text-black"
+                        >
+                          {premiumTileLabel}
+                        </span>
+                      )}
                     </div>
                 )}
 
