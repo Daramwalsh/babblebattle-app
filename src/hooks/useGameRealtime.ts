@@ -407,34 +407,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
           if (status === 'SUBSCRIBED') {
             console.log('[RT] Game channel subscribed');
             backoff = 5000;
-            if (offlineToastTimeout) {
-              clearTimeout(offlineToastTimeout);
-              offlineToastTimeout = null;
-            }
-            toast.dismiss(REALTIME_TOAST_ID);
-            wasHealthy = true;
-            consecutiveFailures = 0;
             guessState.syncBoardFromServer('subscribed', syncCallbacks.current);
             onReconnectedRef.current?.();
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             if (intentionalRemoval) { intentionalRemoval = false; return; }
             console.warn(`[RT] Game channel ${status}, reconnecting in ${backoff / 1000}s`, err || '');
-            consecutiveFailures += 1;
-            if (wasHealthy) {
-              wasHealthy = false;
-            }
-            if (!offlineToastTimeout) {
-              offlineToastTimeout = setTimeout(() => {
-                offlineToastTimeout = null;
-                if (!isActive || document.visibilityState !== 'visible' || wasHealthy) return;
-                toast.error(
-                  consecutiveFailures >= 3
-                    ? 'Still offline — pull down to refresh or re-open the game.'
-                    : 'Connection lost — trying to reconnect…',
-                  { id: REALTIME_TOAST_ID, duration: Infinity }
-                );
-              }, OFFLINE_TOAST_DELAY_MS);
-            }
             if (isActive) {
               reconnectTimeout = setTimeout(createChannel, backoff);
               backoff = Math.min(backoff * 2, 30000);
