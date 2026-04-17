@@ -623,7 +623,7 @@ export const WordSearchGrid = ({
                       tileBgColor,
                       "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
                       isOnPremium && letter
-                        ? cn("border-[4px]", premiumBorderClass)
+                        ? cn("border-[5px] rounded-[6px]", premiumBorderClass)
                         : "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
                       tileTextColor,
                       // Fade only non-premium tiles via wrapper opacity; premium tiles fade letter only to keep border at full color
