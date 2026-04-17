@@ -10,7 +10,6 @@
  * @module hooks/useGameRealtime
  */
 import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getCellsForWord } from '@/lib/wordSearchGenerator';
 import type { GameData, GameWord } from '@/types/game';
@@ -71,14 +70,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
-    let offlineToastTimeout: ReturnType<typeof setTimeout> | null = null;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
     let backoff = 5000;
-    let wasHealthy = true;
-    let consecutiveFailures = 0;
-    const REALTIME_TOAST_ID = 'realtime-down';
-    const OFFLINE_TOAST_DELAY_MS = 15000;
 
     const createChannel = () => {
       if (!isActive) return;
@@ -413,34 +407,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
           if (status === 'SUBSCRIBED') {
             console.log('[RT] Game channel subscribed');
             backoff = 5000;
-            if (offlineToastTimeout) {
-              clearTimeout(offlineToastTimeout);
-              offlineToastTimeout = null;
-            }
-            toast.dismiss(REALTIME_TOAST_ID);
-            wasHealthy = true;
-            consecutiveFailures = 0;
             guessState.syncBoardFromServer('subscribed', syncCallbacks.current);
             onReconnectedRef.current?.();
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             if (intentionalRemoval) { intentionalRemoval = false; return; }
             console.warn(`[RT] Game channel ${status}, reconnecting in ${backoff / 1000}s`, err || '');
-            consecutiveFailures += 1;
-            if (wasHealthy) {
-              wasHealthy = false;
-            }
-            if (!offlineToastTimeout) {
-              offlineToastTimeout = setTimeout(() => {
-                offlineToastTimeout = null;
-                if (!isActive || document.visibilityState !== 'visible' || wasHealthy) return;
-                toast.error(
-                  consecutiveFailures >= 3
-                    ? 'Still offline — pull down to refresh or re-open the game.'
-                    : 'Connection lost — trying to reconnect…',
-                  { id: REALTIME_TOAST_ID, duration: Infinity }
-                );
-              }, OFFLINE_TOAST_DELAY_MS);
-            }
             if (isActive) {
               reconnectTimeout = setTimeout(createChannel, backoff);
               backoff = Math.min(backoff * 2, 30000);
@@ -457,15 +428,12 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
       if (!isActive) return;
       console.log('[RT] Force re-subscribing channel (resume)');
       backoff = 5000;
-      consecutiveFailures = 0;
       createChannel();
     };
 
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
-      if (offlineToastTimeout) clearTimeout(offlineToastTimeout);
-      toast.dismiss(REALTIME_TOAST_ID);
       // Clear any pending gazumped delay timer to prevent orphaned state updates
       if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
       if (currentChannel) {
