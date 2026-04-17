@@ -70,14 +70,9 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     if (!gameId) return;
     let isActive = true;
     let reconnectTimeout: ReturnType<typeof setTimeout>;
-    let offlineToastTimeout: ReturnType<typeof setTimeout> | null = null;
     let currentChannel: ReturnType<typeof supabase.channel> | null = null;
     let intentionalRemoval = false;
     let backoff = 5000;
-    let wasHealthy = true;
-    let consecutiveFailures = 0;
-    const REALTIME_TOAST_ID = 'realtime-down';
-    const OFFLINE_TOAST_DELAY_MS = 15000;
 
     const createChannel = () => {
       if (!isActive) return;
