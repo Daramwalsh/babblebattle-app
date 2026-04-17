@@ -1,32 +1,36 @@
 
-## Add visible alert when the realtime WebSocket dies
+## Add visibility resync to fix iOS PWA zombie sockets
 
 ### Goal
-Surface a user-visible warning when the Supabase Realtime connection drops so affected players know their board may be stale, instead of silently sitting on a dead socket.
+When the user returns to the game tab/PWA, immediately re-fetch fresh state and re-subscribe the realtime channel. This catches the iOS 26 PWA case where the WebSocket is silently dead (no `CLOSED` event ever fires).
 
-### Approach
-In `src/hooks/useGameRealtime.ts`, the channel subscription callback already receives status events (`SUBSCRIBED`, `CHANNEL_ERROR`, `TIMED_OUT`, `CLOSED`). Today those only trigger a silent reconnect. We'll add a user-facing toast and a small persistent banner for as long as the connection is unhealthy.
+### Where the change goes
+`src/hooks/useGameRealtime.ts` is the single place that owns the realtime channel for the game view. I'll add a visibility/pageshow listener inside the same effect that creates the channel, so cleanup is automatic on unmount.
 
-### Changes
+### What it does on resume
+On `visibilitychange` → `visible` OR `pageshow`:
+1. **Tear down and re-subscribe** the existing channel (`supabase.removeChannel` + recreate via the existing subscribe helper). This forces a fresh socket — critical because iOS may be holding a half-open one.
+2. **Re-fetch game state once** using the same queries the realtime handlers already use:
+   - `games` row (for `current_turn_user_id`, `status`, `updated_at`)
+   - `game_participants` (for scores)
+   - `game_words_safe` (for solved state)
+   - latest `game_guesses` (to hydrate any missed guesses)
+3. Update the same setters the hook already exposes (`setGame`, `setWords`, `updateSolvedCells`, etc.) so the board converges without a full page reload.
 
-**1. `src/hooks/useGameRealtime.ts`**
-- Track a new `connectionHealthy` boolean ref + expose via a setter passed in (or return value).
-- On `CHANNEL_ERROR` / `TIMED_OUT` / `CLOSED`: set unhealthy, show a sonner toast: *"Connection lost — trying to reconnect…"* (use `toast.error` with `id: 'realtime-down'` so it doesn't stack on repeated failures).
-- On `SUBSCRIBED` after a previous failure: set healthy, show `toast.success("Reconnected")` with the same id so it replaces the error toast.
-- Also fire the error toast if reconnect attempts exceed a threshold (e.g. 3 consecutive failures) with text like *"Still offline — pull down to refresh or re-open the game."*
+### Guards
+- Debounce: ignore resync if one ran within the last 2 seconds (prevents double-fire when both `visibilitychange` and `pageshow` fire on iOS resume).
+- Only run when `gameId` and `userId` are present.
+- Listeners attached/removed inside the existing `useEffect` cleanup — no leaks.
 
-**2. `src/pages/Game.tsx`** (optional, lightweight banner)
-- Read connection state from the hook and render a thin red pill above the toolbar: *"Offline — board may be out of date"* while unhealthy. Auto-hides on reconnect.
-
-### Why this is safe
-- Uses the existing sonner toast system (per memory: toasts are for critical errors — a dead connection qualifies).
-- Single toast id prevents spam on flapping connections.
-- No new network calls; purely reacts to events the channel already emits.
-- No change to reconnect logic itself — just makes the existing silent behavior visible.
+### Why this is safe & cheap
+- One extra DB read per app resume (typically a handful per session). Negligible cost (per memory: zero-fetch loop is for steady-state; resume is an exception).
+- No change to game logic — uses the same data shapes the realtime handlers already produce.
+- Doesn't interfere with the toast watchdog added previously; complements it by handling the silent-zombie case.
 
 ### Files to modify
-- `src/hooks/useGameRealtime.ts` — emit toasts on status transitions, track health
-- `src/pages/Game.tsx` — (optional) thin offline banner bound to hook state
+- `src/hooks/useGameRealtime.ts` — add `visibilitychange` + `pageshow` listeners that re-subscribe the channel and trigger a one-shot state resync.
 
-### Open question
-Do you want **just the toast**, or **toast + persistent banner** above the toolbar while offline? Toast-only is the minimal fix; banner is more noticeable for users who miss a transient toast.
+### Out of scope
+- No heartbeat watchdog (separate follow-up if needed).
+- No polling fallback.
+- No UI changes.
