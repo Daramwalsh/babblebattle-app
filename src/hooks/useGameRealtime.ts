@@ -428,15 +428,12 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
       if (!isActive) return;
       console.log('[RT] Force re-subscribing channel (resume)');
       backoff = 5000;
-      consecutiveFailures = 0;
       createChannel();
     };
 
     return () => {
       isActive = false;
       clearTimeout(reconnectTimeout);
-      if (offlineToastTimeout) clearTimeout(offlineToastTimeout);
-      toast.dismiss(REALTIME_TOAST_ID);
       // Clear any pending gazumped delay timer to prevent orphaned state updates
       if (gazumpTimerRef.current) clearTimeout(gazumpTimerRef.current);
       if (currentChannel) {
