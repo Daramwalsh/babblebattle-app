@@ -269,7 +269,6 @@ export const WordSearchGrid = ({
     showDefinition,
     definition,
     guessHistory,
-    tabSizePx,
     zoomTick,
     words,
     overlayStyle?.left,
