@@ -625,7 +625,7 @@ export const WordSearchGrid = ({
                             zIndex: 1,
                             opacity: 0.1,
                             backgroundColor: starColor,
-                            clipPath: 'polygon(50% 0%, 64% 18%, 100% 0%, 82% 36%, 100% 50%, 82% 64%, 100% 100%, 64% 82%, 50% 100%, 36% 82%, 0% 100%, 18% 64%, 0% 50%, 18% 36%, 0% 0%, 36% 18%)',
+                            clipPath: 'polygon(50% 0%, 64.54% 14.90%, 85.36% 14.64%, 85.10% 35.46%, 100% 50%, 85.10% 64.54%, 85.36% 85.36%, 64.54% 85.10%, 50% 100%, 35.46% 85.10%, 14.64% 85.36%, 14.90% 64.54%, 0% 50%, 14.90% 35.46%, 14.64% 14.64%, 35.46% 14.90%)',
                           }}
                           aria-hidden
                         />
@@ -683,23 +683,23 @@ export const WordSearchGrid = ({
                           ? (isSolid ? 0.5 : 0.85)
                           : (isSolid ? 0.5 : 0.85);
                         if (isStar) {
-                          const clipPath = 'polygon(50% 0%, 64% 18%, 100% 0%, 82% 36%, 100% 50%, 82% 64%, 100% 100%, 64% 82%, 50% 100%, 36% 82%, 0% 100%, 18% 64%, 0% 50%, 18% 36%, 0% 0%, 36% 18%)';
+                          const clipPath = 'polygon(50% 0%, 64.54% 14.90%, 85.36% 14.64%, 85.10% 35.46%, 100% 50%, 85.10% 64.54%, 85.36% 85.36%, 64.54% 85.10%, 50% 100%, 35.46% 85.10%, 14.64% 85.36%, 14.90% 64.54%, 0% 50%, 14.90% 35.46%, 14.64% 14.64%, 35.46% 14.90%)';
                           return (
                             <div
                               className="absolute pointer-events-none"
-                              style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
+                              style={{ inset: '2px', zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
                               aria-hidden
                             >
                               {isSolid ? (
                                 <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                               ) : (
                                 <svg
-                                  viewBox="0 0 100 100"
+                                  viewBox="-1 -1 102 102"
                                   preserveAspectRatio="none"
                                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', display: 'block' }}
                                 >
                                   <polygon
-                                    points="50,0 64,18 100,0 82,36 100,50 82,64 100,100 64,82 50,100 36,82 0,100 18,64 0,50 18,36 0,0 36,18"
+                                    points="50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90"
                                     fill="none"
                                     stroke={strokeColor}
                                     strokeWidth={2}
