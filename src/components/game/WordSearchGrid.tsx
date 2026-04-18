@@ -710,9 +710,12 @@ export const WordSearchGrid = ({
                         } else if (feedback === 'absent') {
                           solidColor = '#63636C'; strokeColor = '#63636C'; validatedOpacity = 1;
                         }
-                        const baseOpacity = isStar
-                          ? (isSolid ? 0.3 : 0.5)
-                          : (isSolid ? 0.5 : 0.85);
+                        // When the tile has no letter (empty white premium tile), render the shape lighter than the label text (label opacity 0.5)
+                        const baseOpacity = !letter
+                          ? (isStar ? (isSolid ? 0.18 : 0.28) : (isSolid ? 0.25 : 0.35))
+                          : isStar
+                            ? (isSolid ? 0.3 : 0.5)
+                            : (isSolid ? 0.5 : 0.85);
                         if (isStar) {
                           const clipPath = 'polygon(50% 0%, 64.54% 14.90%, 85.36% 14.64%, 85.10% 35.46%, 100% 50%, 85.10% 64.54%, 85.36% 85.36%, 64.54% 85.10%, 50% 100%, 35.46% 85.10%, 14.64% 85.36%, 14.90% 64.54%, 0% 50%, 14.90% 35.46%, 14.64% 14.64%, 35.46% 14.90%)';
                           return (
