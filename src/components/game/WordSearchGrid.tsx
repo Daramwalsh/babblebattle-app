@@ -693,10 +693,20 @@ export const WordSearchGrid = ({
                               {isSolid ? (
                                 <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                               ) : (
-                                <>
-                                  <div style={{ position: 'absolute', inset: 0, backgroundColor: strokeColor, clipPath }} />
-                                  <div style={{ position: 'absolute', inset: '2px', backgroundColor: 'white', clipPath }} />
-                                </>
+                                <svg
+                                  viewBox="0 0 100 100"
+                                  preserveAspectRatio="none"
+                                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', display: 'block' }}
+                                >
+                                  <polygon
+                                    points="50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90"
+                                    fill="none"
+                                    stroke={strokeColor}
+                                    strokeWidth={2}
+                                    vectorEffect="non-scaling-stroke"
+                                    strokeLinejoin="miter"
+                                  />
+                                </svg>
                               )}
                             </div>
                           );
