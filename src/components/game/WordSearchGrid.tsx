@@ -600,7 +600,7 @@ export const WordSearchGrid = ({
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
                       {isDouble && (
                         <div
-                          className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                          className="absolute pointer-events-none flex items-center justify-center rounded"
                           style={{ inset: 0, zIndex: 1 }}
                           aria-hidden
                         >
@@ -608,7 +608,7 @@ export const WordSearchGrid = ({
                             style={{
                               width: '100%',
                               height: '100%',
-                              transform: 'rotate(45deg) scale(0.74)',
+                              transform: 'rotate(45deg) scale(0.68)',
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
