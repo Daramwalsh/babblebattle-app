@@ -28,6 +28,14 @@ const ROSE_LIGHT = "#F2A8B6";
 const BLUE = "#4B7BD6";
 const BLUE_LIGHT = "#7AA0E5";
 
+// Border colors per premium type (matches in-game tile borders)
+const BORDER_COLORS: Record<string, string> = {
+  "2L": "#EC7A92",
+  "2W": "#E04B6F",
+  "3L": "#4A85E8",
+  "3W": "#1E5FD9",
+};
+
 const PremiumRow = ({
   shape,
   filled,
@@ -42,37 +50,53 @@ const PremiumRow = ({
   description: string;
 }) => {
   const isStar = shape === "star";
-  // Match in-game empty premium tile: tinted bg + dark overlay + faded shape + small bold label
-  const tintBg = isStar ? "rgba(96,165,250,0.18)" : "rgba(253,206,203,0.22)";
+  const isStroke = !filled;
+  const isSolid = filled;
+  // Empty-tile (no letter) opacities, matching WordSearchGrid baseOpacity
+  const shapeOpacity = isStar
+    ? (isSolid ? 0.18 : 0.28)
+    : (isSolid ? 0.25 : 0.35);
   const SIZE = 44;
+  const borderColor = BORDER_COLORS[label];
   return (
     <div className="flex items-center gap-3">
+      {/* 3D white tile matching in-game empty premium tile */}
       <div
-        className="relative flex items-center justify-center flex-shrink-0 rounded overflow-hidden"
-        style={{ width: SIZE, height: SIZE, backgroundColor: tintBg }}
+        className="relative flex items-center justify-center flex-shrink-0 rounded box-border"
+        style={{
+          width: SIZE,
+          height: SIZE,
+          background: "#FFFFFF",
+          border: `2px solid ${borderColor}`,
+          boxShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)",
+        }}
       >
-        {/* Dark tone-down overlay (matches board) */}
-        <div className="absolute inset-0 pointer-events-none" style={{ backgroundColor: "rgba(0,0,0,0.4)", zIndex: 3 }} />
-        {/* Faded shape behind the label (opacity 0.1, matches board) */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 1, opacity: 0.1 }}>
+        {/* Shape behind the label */}
+        <div
+          className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          style={{ zIndex: 1, opacity: shapeOpacity }}
+        >
           {shape === "diamond" ? (
             <div
               style={{
-                width: filled ? "65%" : "72%",
-                height: filled ? "65%" : "72%",
-                transform: "rotate(45deg)",
-                backgroundColor: filled ? color : "transparent",
-                border: filled ? "none" : `2.5px solid ${color}`,
+                width: "73%",
+                height: "73%",
+                transform: isStroke ? "translateY(0.01em) rotate(45deg)" : "rotate(45deg)",
+                backgroundColor: isSolid ? color : "transparent",
+                border: isStroke ? `2.5px solid ${color}` : "none",
                 borderRadius: "3px",
               }}
             />
           ) : (
-            <div style={{ position: "relative", width: "77%", height: "77%", transform: "translateY(0.02em) rotate(22.5deg)" }}>
-              {filled ? (
+            <div style={{ position: "relative", width: "85%", height: "85%", transform: "translateY(0.02em) rotate(22.5deg)" }}>
+              {isSolid ? (
                 <div
                   style={{
                     position: "absolute",
-                    inset: 0,
+                    top: "-1px",
+                    left: "-1px",
+                    right: "-1px",
+                    bottom: "-1px",
                     backgroundColor: color,
                     clipPath: `polygon(${STAR_POINTS.split(" ").map(p => p.split(",").map(n => n + "%").join(" ")).join(", ")})`,
                   }}
@@ -85,10 +109,10 @@ const PremiumRow = ({
             </div>
           )}
         </div>
-        {/* Small bold colored label, slightly faded — matches board */}
+        {/* Faint colored label centered, matches in-game empty premium tile */}
         <span
-          className="relative font-black text-center leading-none"
-          style={{ color, zIndex: 4, opacity: 0.5, fontSize: 10 }}
+          className="absolute inset-0 flex items-center justify-center font-black leading-none pointer-events-none"
+          style={{ color, opacity: 0.5, zIndex: 2, fontSize: 10 }}
         >
           {label}
         </span>
