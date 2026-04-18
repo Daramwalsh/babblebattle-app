@@ -608,7 +608,7 @@ export const WordSearchGrid = ({
                     className={cn(
                       "absolute inset-0 flex items-center justify-center box-border",
                       "rounded",
-                      "bg-white opacity-60",
+                      "bg-white",
                       "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
                       "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60"
                     )}
