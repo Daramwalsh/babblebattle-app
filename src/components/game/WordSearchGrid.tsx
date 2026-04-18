@@ -693,6 +693,15 @@ export const WordSearchGrid = ({
                     </div>
                 )}
 
+                {/* Semi-transparent white overlay to "fade" previous guess tiles without altering the tile itself */}
+                {showTile && isPrevious && (
+                  <div
+                    className="absolute inset-0 rounded pointer-events-none"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.4)', zIndex: 4 }}
+                    aria-hidden
+                  />
+                )}
+
                 {/* Score animation overlay */}
                 {scoreAnim && (
                   <TileScoreAnimation
