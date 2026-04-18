@@ -623,12 +623,12 @@ export const WordSearchGrid = ({
                           style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
-                          <svg viewBox="0 0 100 100" style={{ width: '82%', height: '82%', overflow: 'visible' }}>
+                          <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                             <polygon
-                              points="50,2 57.7,31.5 84,16 68.5,42.3 98,50 68.5,57.7 84,84 57.7,68.5 50,98 42.3,68.5 16,84 31.5,57.7 2,50 31.5,42.3 16,16 42.3,31.5"
+                              points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
                               fill={premiumSquare === 'triple-letter' ? 'none' : starColor}
                               stroke={premiumSquare === 'triple-letter' ? starColor : 'none'}
-                              strokeWidth={premiumSquare === 'triple-letter' ? 5 : 0}
+                              strokeWidth={premiumSquare === 'triple-letter' ? 2.5 : 0}
                               strokeLinejoin="round"
                               strokeLinecap="round"
                             />
@@ -694,12 +694,12 @@ export const WordSearchGrid = ({
                               style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
                               aria-hidden
                             >
-                              <svg viewBox="0 0 100 100" style={{ width: '82%', height: '82%', overflow: 'visible' }}>
+                              <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                                 <polygon
-                                  points="50,2 57.7,31.5 84,16 68.5,42.3 98,50 68.5,57.7 84,84 57.7,68.5 50,98 42.3,68.5 16,84 31.5,57.7 2,50 31.5,42.3 16,16 42.3,31.5"
+                                  points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
                                   fill={isSolid ? solidColor : 'none'}
                                   stroke={isStroke ? strokeColor : 'none'}
-                                  strokeWidth={isStroke ? 5 : 0}
+                                  strokeWidth={isStroke ? 2.5 : 0}
                                   strokeLinejoin="round"
                                   strokeLinecap="round"
                                 />
