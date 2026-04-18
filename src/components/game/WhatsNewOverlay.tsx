@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { X, ZoomIn, History, Info, Sparkles, CircleFadingPlus } from "lucide-react";
+import { X, Sparkles } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
-const WHATS_NEW_VERSION = "v1";
+const WHATS_NEW_VERSION = "v2";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
@@ -21,6 +21,60 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
+const STAR_POINTS = "50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90";
+
+const ROSE = "#E8869A";
+const ROSE_LIGHT = "#F2A8B6";
+const BLUE = "#4B7BD6";
+const BLUE_LIGHT = "#7AA0E5";
+
+const PremiumTile = ({
+  shape,
+  filled,
+  color,
+  label,
+}: {
+  shape: "diamond" | "star";
+  filled: boolean;
+  color: string;
+  label: string;
+}) => (
+  <div className="flex flex-col items-center gap-1.5">
+    <div className="relative flex items-center justify-center rounded bg-gray-900" style={{ width: 44, height: 44 }}>
+      {shape === "diamond" ? (
+        <div
+          style={{
+            width: "65%",
+            height: "65%",
+            transform: "rotate(45deg)",
+            backgroundColor: filled ? color : "transparent",
+            border: filled ? "none" : `2.5px solid ${color}`,
+            borderRadius: "3px",
+          }}
+        />
+      ) : (
+        <div style={{ position: "relative", width: "85%", height: "85%", transform: "rotate(22.5deg)" }}>
+          {filled ? (
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                backgroundColor: color,
+                clipPath: `polygon(${STAR_POINTS.split(" ").map(p => p.split(",").map(n => n + "%").join(" ")).join(", ")})`,
+              }}
+            />
+          ) : (
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", overflow: "visible" }}>
+              <polygon points={STAR_POINTS} fill="none" stroke={color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
+        </div>
+      )}
+    </div>
+    <span className="text-[10px] font-bold tracking-wide" style={{ color }}>{label}</span>
+  </div>
+);
+
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "hsla(228, 25%, 6%, 0.85)" }}>
@@ -28,7 +82,6 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
         className="relative w-full max-w-sm rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
         style={{ maxHeight: "85dvh" }}
       >
-        {/* Close button */}
         <button
           onClick={onDismiss}
           className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
@@ -36,9 +89,8 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           <X className="h-4 w-4" />
         </button>
 
-        {/* Scrollable content */}
         <div className="overflow-y-auto" style={{ maxHeight: "85dvh" }}>
-          {/* Header with logo */}
+          {/* Header */}
           <div className="px-6 pt-4 pb-3 text-center">
             <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 mx-auto mb-2" />
             <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 shadow-md">
@@ -47,90 +99,36 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             </div>
           </div>
 
-          {/* Feature 1: Premium tile tabs */}
+          {/* Premium tile shapes */}
           <div className="px-6 pb-4">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
-              <h3 className="text-sm font-bold text-foreground mb-1.5">Premium Tile Indicators</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-1">
-                Tabs show multipliers as you type
+            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
+              <h3 className="text-sm font-bold text-foreground mb-1">New Premium Tile Look</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed mb-4">
+                Bonus squares now use shapes you can spot at a glance.
               </p>
-              {/* Realistic example: horizontal word "BLAST" with tabs above */}
-              <div className="flex items-center justify-center pt-4">
-                <div className="flex gap-[3px]">
-                  {([
-                    { letter: "B", tab: null },
-                    { letter: "L", tab: { label: "2L", bg: "rgb(103 232 249)", textColor: "rgb(30 58 138)" } },
-                    { letter: "A", tab: null },
-                    { letter: "S", tab: { label: "2W", bg: "rgb(251 113 133)", textColor: "white" } },
-                    { letter: "T", tab: null },
-                  ] as const).map(({ letter, tab }, i) => (
-                    <div key={i} className="relative" style={{ width: 36, height: 36 }}>
-                      {/* Tab above tile */}
-                      {tab && (
-                        <div
-                          className="absolute left-0 w-full flex items-center justify-center"
-                          style={{
-                            bottom: "calc(100% + 3px)",
-                            height: 14,
-                            backgroundColor: tab.bg,
-                            borderRadius: "4px 4px 0 0",
-                          }}
-                        >
-                          <span className="text-[7px] font-black leading-none whitespace-nowrap" style={{ color: tab.textColor }}>{tab.label}</span>
-                        </div>
-                      )}
-                      {/* 3D tile */}
-                      <div
-                        className="absolute inset-0 flex items-center justify-center rounded border-2 bg-white border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60"
-                        style={{ boxShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)" }}
-                      >
-                        <span className="text-[17px] font-bold text-gray-900 drop-shadow-sm leading-none">{letter}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <p className="text-[10px] text-muted-foreground text-center mt-3">
-                <span style={{ color: "rgb(103 232 249)" }}>●</span> Letter multipliers &nbsp;
-                <span style={{ color: "rgb(251 113 133)" }}>●</span> Word multipliers
-              </p>
-            </div>
-          </div>
 
-          {/* Feature 2: Game toolbar */}
-          <div className="px-6 pb-4">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-3">
-              <h3 className="text-sm font-bold text-foreground mb-2">Game Toolbar</h3>
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
-                    <CircleFadingPlus className="h-3.5 w-3.5" />
-                  </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Score</span> — word value as you type</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
-                    <ZoomIn className="h-3.5 w-3.5" />
-                  </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Zoom</span> — magnify selected words</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
-                    <History className="h-3.5 w-3.5" />
-                  </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">History</span> — view past guesses</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center rounded-full border-[3px] border-primary bg-secondary text-muted-foreground flex-shrink-0" style={{ width: 30, height: 30 }}>
-                    <Info className="h-3.5 w-3.5" />
-                  </div>
-                  <p className="text-xs text-muted-foreground"><span className="text-foreground font-medium">Info</span> — word definitions</p>
-                </div>
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                <PremiumTile shape="diamond" filled={true} color={ROSE} label="2W" />
+                <PremiumTile shape="diamond" filled={false} color={ROSE_LIGHT} label="2L" />
+                <PremiumTile shape="star" filled={true} color={BLUE} label="3W" />
+                <PremiumTile shape="star" filled={false} color={BLUE_LIGHT} label="3L" />
+              </div>
+
+              <div className="space-y-1.5 text-xs text-muted-foreground leading-relaxed">
+                <p>
+                  <span className="font-semibold" style={{ color: ROSE }}>◆ Diamonds</span> = word multipliers.
+                </p>
+                <p>
+                  <span className="font-semibold" style={{ color: BLUE_LIGHT }}>★ Stars</span> = letter multipliers.
+                </p>
+                <p>
+                  <span className="text-foreground font-medium">Solid</span> shapes triple, <span className="text-foreground font-medium">outlined</span> shapes double.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* Dismiss button */}
+          {/* Dismiss */}
           <div className="px-6 pb-5">
             <button
               onClick={onDismiss}
