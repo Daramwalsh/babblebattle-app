@@ -619,33 +619,19 @@ export const WordSearchGrid = ({
                       )}
                       {isTriple && (
                         <div
-                          className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                          className="absolute pointer-events-none flex items-center justify-center"
                           style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
-                          {/* 8-pointed star = two overlapping squares (0° and 45°) */}
-                          <div
-                            className="absolute"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              transform: 'scale(0.62)',
-                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
-                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
-                              borderRadius: '2px',
-                            }}
-                          />
-                          <div
-                            className="absolute"
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              transform: 'rotate(45deg) scale(0.62)',
-                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
-                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
-                              borderRadius: '2px',
-                            }}
-                          />
+                          <svg viewBox="0 0 100 100" style={{ width: '82%', height: '82%', overflow: 'visible' }}>
+                            <polygon
+                              points="50,2 61,33 92,8 78,39 98,50 78,61 92,92 61,67 50,98 39,67 8,92 22,61 2,50 22,39 8,8 39,33"
+                              fill={premiumSquare === 'triple-letter' ? 'none' : starColor}
+                              stroke={premiumSquare === 'triple-letter' ? starColor : 'none'}
+                              strokeWidth={premiumSquare === 'triple-letter' ? 4 : 0}
+                              strokeLinejoin="round"
+                            />
+                          </svg>
                         </div>
                       )}
                       <span
