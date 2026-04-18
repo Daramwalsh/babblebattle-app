@@ -623,7 +623,7 @@ export const WordSearchGrid = ({
                           style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
-                          <div style={{ position: 'relative', width: '85%', height: '85%', transform: 'translateY(0.02em)' }}>
+                          <div style={{ position: 'relative', width: '77%', height: '77%', transform: 'translateY(0.02em)' }}>
                             <div
                               style={{
                                 position: 'absolute',
