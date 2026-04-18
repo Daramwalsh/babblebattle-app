@@ -1,46 +1,33 @@
 
-Goal: stop treating the star like a full-bleed tile background and instead size it like the diamond: a centered premium-shape box inside the tile’s inner area, with equal spacing from all four border edges.
 
-What’s wrong now:
-- The diamond is constrained by its own wrapper (`70.71%` square rotated 45deg), so its visible bounds sit evenly inside the tile.
-- The star is rendered edge-to-edge (`inset: 0` / full SVG or full clip-path), so its outer points touch or visually enter the bevel/border area.
-- That makes the star look mis-sized even when the polygon itself is mathematically centered.
+## Goal
+Make the empty (unguessed) premium tile shapes visually identical in **shape rendering style** to the guessed-tile shapes — same size, position, stroke vs. fill behavior, and translateY nudge — only differing in color tint and overall opacity.
 
-Implementation plan:
-1. Update `src/components/game/WordSearchGrid.tsx` so the star uses the same sizing strategy as the diamond:
-   - Create one shared centered wrapper size for premium shapes inside guessed tiles.
-   - Keep the existing 8-point star geometry unchanged.
-   - Render both 3W and 3L stars inside that wrapper instead of full-tile.
+## What's wrong now
+In `WordSearchGrid.tsx` (lines 586–649), the empty-tile premium rendering diverges from the guessed-tile rendering (lines 672–743):
 
-2. Make the star box explicitly match the tile’s usable inner area:
-   - Use a centered square wrapper with fixed percentage sizing relative to the tile content box.
-   - Apply the same wrapper to both solid and outline stars so they occupy identical bounds.
-   - If needed, slightly tune the percentage so the star feels visually equivalent to the diamond while still staying equidistant from each edge.
+| Tile type | Guessed (correct) | Unguessed (current, wrong) |
+|---|---|---|
+| 2L | Stroked diamond (2.5px border, transparent fill), 73% box | Transparent fill **with no border at all**, 73% box, opacity 0.1 |
+| 2W | Solid rose diamond, 73% box | Same (solid fill) — OK structurally |
+| 3L | SVG **outline** star (stroke=2, no fill), 85% wrapper, +0.02em nudge | **Solid filled** clipPath star, low opacity — wrong style |
+| 3W | Solid clipPath star w/ -1px expansion, 85% wrapper, +0.02em nudge | Solid clipPath star — OK structurally |
 
-3. Preserve the transparent center for 3L:
-   - Keep 3L as an outline-only star with transparent middle.
-   - Ensure the stroke stays inside the wrapper so it does not bleed into the tile border.
+So 2L and 3L empty tiles don't actually show as outline shapes — they show as faint blobs / faint solid stars.
 
-4. Keep all other tile behavior unchanged:
-   - No shape redesign.
-   - No border changes.
-   - No label positioning changes beyond maintaining proper z-index over the resized star.
+## Fix
+Refactor the empty-tile premium block (lines 586–649) so it renders the **exact same shape primitive** as the guessed-tile block:
 
-Technical details:
-- Remove the star’s current full-bleed placement (`inset: 0` as the sizing strategy).
-- Introduce a shared premium-shape sizing constant/helper for guessed tiles.
-- For 3W: render the original octagram clip-path inside the centered wrapper.
-- For 3L: render the original octagram as an outline inside the same wrapper, with transparent fill.
-- This makes spacing deterministic from the wrapper box, instead of depending on the star polygon’s irregular concave edges.
+1. **2L empty**: render a stroked diamond (2.5px solid border, transparent fill, borderRadius 3px, 73% box, rotated 45°) — same as the guessed 2L.
+2. **2W empty**: render a solid filled diamond (73% box, rotated 45°) — already matches.
+3. **3L empty**: render the SVG outline 8-point star (polygon, fill=none, stroke=2, vectorEffect non-scaling) inside the same 85% wrapper with `translateY(0.02em)` — same as guessed 3L.
+4. **3W empty**: render the solid clipPath 8-point star with the `-1px` bleed expansion inside the 85% wrapper with `translateY(0.02em)` — same as guessed 3W.
 
-Expected result:
-- The star keeps its current shape.
-- It no longer reaches into the tile border.
-- It sits centered with equal top/right/bottom/left spacing.
-- 3L and 3W match each other in overall bounds, just as 2L and 2W already do.
+Use the same color values already in scope (`#FDCECB` rose for 2x, `#60A5FA` for 3W, `#93C5FD` for 3L). Keep the empty-state tint/opacity (`opacity: 0.1` on the wrapper, or matched per-shape) so the shape stays subtle while structurally identical to the guessed version.
 
-Validation after implementation:
-- Compare 3L star vs 2L diamond on the same board scale.
-- Confirm equal inset from each tile edge on mobile.
-- Confirm 3L center remains transparent and 3W remains solid.
-- Confirm no overlap with border bevel or bottom-right multiplier label.
+## Technical detail
+Replace the inline diamond `<div>` (lines 601–619) with the same diamond markup used at lines 724–742 (minus the validated color overrides). Replace the triple star `<div>` (lines 620–640) with the same conditional `isSolid` / outline-SVG branching used at lines 695–722. Keep the surrounding wrapper (`absolute inset-0 rounded flex items-center justify-center` with the `fillBg` background tint and the centered premium label span) unchanged.
+
+## Result
+Empty premium tiles will show the same diamond outlines and star outlines as guessed tiles — just at the lighter, faded "empty" tint — so 2L matches 2L, 3L matches 3L exactly in size, position, and stroke detail.
+
