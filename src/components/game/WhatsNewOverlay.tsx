@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { X, Sparkles } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import { PremiumTilePreview, type PremiumTileType } from "./PremiumTilePreview";
 
 const WHATS_NEW_VERSION = "v2";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
@@ -21,109 +22,22 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
-const STAR_POINTS = "50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90";
-
-const ROSE = "#E8869A";
-const ROSE_LIGHT = "#F2A8B6";
-const BLUE = "#4B7BD6";
-const BLUE_LIGHT = "#7AA0E5";
-
-// Border colors per premium type (matches in-game tile borders)
-const BORDER_COLORS: Record<string, string> = {
-  "2L": "#EC7A92",
-  "2W": "#E04B6F",
-  "3L": "#4A85E8",
-  "3W": "#1E5FD9",
+const LABEL_COLORS: Record<PremiumTileType, string> = {
+  "2L": "#F2A8B6",
+  "2W": "#E8869A",
+  "3L": "#7AA0E5",
+  "3W": "#4B7BD6",
 };
 
-const PremiumRow = ({
-  shape,
-  filled,
-  color,
-  label,
-  description,
-}: {
-  shape: "diamond" | "star";
-  filled: boolean;
-  color: string;
-  label: string;
-  description: string;
-}) => {
-  const isStar = shape === "star";
-  const isStroke = !filled;
-  const isSolid = filled;
-  // Empty-tile (no letter) opacities, matching WordSearchGrid baseOpacity
-  const shapeOpacity = isStar
-    ? (isSolid ? 0.18 : 0.28)
-    : (isSolid ? 0.25 : 0.35);
-  const SIZE = 44;
-  const borderColor = BORDER_COLORS[label];
-  return (
-    <div className="flex items-center gap-3">
-      {/* 3D white tile matching in-game empty premium tile */}
-      <div
-        className="relative flex items-center justify-center flex-shrink-0 rounded box-border"
-        style={{
-          width: SIZE,
-          height: SIZE,
-          background: "#FFFFFF",
-          border: `2px solid ${borderColor}`,
-          boxShadow: "0 2px 4px rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.15)",
-        }}
-      >
-        {/* Shape behind the label */}
-        <div
-          className="absolute inset-0 flex items-center justify-center pointer-events-none"
-          style={{ zIndex: 1, opacity: shapeOpacity }}
-        >
-          {shape === "diamond" ? (
-            <div
-              style={{
-                width: "73%",
-                height: "73%",
-                transform: isStroke ? "translateY(0.01em) rotate(45deg)" : "rotate(45deg)",
-                backgroundColor: isSolid ? color : "transparent",
-                border: isStroke ? `2.5px solid ${color}` : "none",
-                borderRadius: "3px",
-              }}
-            />
-          ) : (
-            <div style={{ position: "relative", width: "85%", height: "85%", transform: "translateY(0.02em) rotate(22.5deg)" }}>
-              {isSolid ? (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "-1px",
-                    left: "-1px",
-                    right: "-1px",
-                    bottom: "-1px",
-                    backgroundColor: color,
-                    clipPath: `polygon(${STAR_POINTS.split(" ").map(p => p.split(",").map(n => n + "%").join(" ")).join(", ")})`,
-                  }}
-                />
-              ) : (
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-                  <polygon points={STAR_POINTS} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" />
-                </svg>
-              )}
-            </div>
-          )}
-        </div>
-        {/* Faint colored label centered, matches in-game empty premium tile */}
-        <span
-          className="absolute inset-0 flex items-center justify-center font-black leading-none pointer-events-none"
-          style={{ color, opacity: 0.5, zIndex: 2, fontSize: 10 }}
-        >
-          {label}
-        </span>
-      </div>
-      <div className="flex items-baseline gap-2 min-w-0">
-        <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
-        <span className="text-xs text-muted-foreground">{description}</span>
-      </div>
+const PremiumRow = ({ type, description }: { type: PremiumTileType; description: string }) => (
+  <div className="flex items-center gap-3">
+    <PremiumTilePreview type={type} size={44} />
+    <div className="flex items-baseline gap-2 min-w-0">
+      <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color: LABEL_COLORS[type] }}>{type}</span>
+      <span className="text-xs text-muted-foreground">{description}</span>
     </div>
-  );
-};
+  </div>
+);
 
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
@@ -158,10 +72,10 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               </p>
 
               <div className="space-y-2.5">
-                <PremiumRow shape="diamond" filled={false} color={ROSE_LIGHT} label="2L" description="Double Letter Points" />
-                <PremiumRow shape="diamond" filled={true} color={ROSE} label="2W" description="Double Word Points" />
-                <PremiumRow shape="star" filled={false} color={BLUE_LIGHT} label="3L" description="Triple Letter Points" />
-                <PremiumRow shape="star" filled={true} color={BLUE} label="3W" description="Triple Word Points" />
+                <PremiumRow type="2L" description="Double Letter Points" />
+                <PremiumRow type="2W" description="Double Word Points" />
+                <PremiumRow type="3L" description="Triple Letter Points" />
+                <PremiumRow type="3W" description="Triple Word Points" />
               </div>
             </div>
           </div>
