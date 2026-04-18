@@ -598,7 +598,7 @@ export const WordSearchGrid = ({
                   const labelTextColor = isDouble ? '#FDCECB' : '#67E8F9';
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
-                      {(isDouble || isTriple) && (
+                      {isLetter && (
                         <div
                           className="absolute pointer-events-none flex items-center justify-center overflow-visible"
                           style={{ inset: '-2px', zIndex: 1 }}
@@ -609,10 +609,10 @@ export const WordSearchGrid = ({
                               width: '100%',
                               height: '100%',
                               transform: 'rotate(45deg) scale(0.74)',
-                              backgroundColor: isWord ? diamondColor : 'transparent',
-                              border: isLetter ? `2.5px solid ${diamondColor}` : 'none',
+                              backgroundColor: 'transparent',
+                              border: `2.5px solid ${diamondColor}`,
                               borderRadius: '3px',
-                              opacity: isWord ? 1 : 0.85,
+                              opacity: 0.5,
                             }}
                           />
                         </div>
