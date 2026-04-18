@@ -612,14 +612,14 @@ export const WordSearchGrid = ({
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
-                              opacity: 0.5,
+                              opacity: 0.25,
                             }}
                           />
                         </div>
                       )}
                       <span
                         className="text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight relative"
-                        style={{ color: labelTextColor, zIndex: 2 }}
+                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble ? 0.25 : 1 }}
                       >
                         {premiumLabel}
                       </span>
