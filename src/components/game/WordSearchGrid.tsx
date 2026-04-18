@@ -676,7 +676,7 @@ export const WordSearchGrid = ({
                           ? 'rgb(251 113 133)'
                           : premiumTileLabel === '3L'
                             ? 'rgb(14 116 144)'
-                            : 'rgb(125 211 252)'; // 2L sky-300 (baby blue)
+                            : '#FDCECB'; // 2L
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
