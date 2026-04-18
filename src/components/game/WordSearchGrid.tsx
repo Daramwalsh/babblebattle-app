@@ -502,9 +502,9 @@ export const WordSearchGrid = ({
                 premiumLabelColor = "text-cyan-300/70";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-[#FDCECB]/30 to-[#FDCECB]/18";
+                boardBgColor = "bg-gradient-to-br from-cyan-300/30 to-cyan-400/18";
                 premiumLabel = "2L";
-                premiumLabelColor = "";
+                premiumLabelColor = "text-cyan-200/60";
                 break;
             }
 
@@ -587,14 +587,10 @@ export const WordSearchGrid = ({
                   const fillBg = premiumSquare === 'triple-word' ? 'rgba(251,113,133,0.25)'
                     : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,164,175,0.22)'
                     : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
-                    : premiumSquare === 'double-letter' ? 'rgba(253,206,203,0.22)'
                     : 'rgba(103,232,249,0.22)';
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
-                      <span
-                        className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabel === '2L' ? '' : premiumLabelColor)}
-                        style={premiumLabel === '2L' ? { color: '#FDCECB' } : undefined}
-                      >
+                      <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
                         {premiumLabel}
                       </span>
                     </div>
@@ -680,7 +676,7 @@ export const WordSearchGrid = ({
                           ? 'rgb(251 113 133)'
                           : premiumTileLabel === '3L'
                             ? 'rgb(14 116 144)'
-                            : 'rgb(125 211 252)'; // 2L sky-300 (baby blue)
+                            : '#FDCECB'; // 2L
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
