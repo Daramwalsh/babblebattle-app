@@ -717,9 +717,9 @@ export const WordSearchGrid = ({
                           >
                             <div
                               style={{
-                                width: '100%',
-                                height: '100%',
-                                transform: 'rotate(45deg) scale(0.74)',
+                                width: '70.71%',
+                                height: '70.71%',
+                                transform: 'rotate(45deg)',
                                 backgroundColor: isSolid ? solidColor : 'transparent',
                                 border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
