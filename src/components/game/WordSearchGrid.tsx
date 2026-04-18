@@ -639,8 +639,8 @@ export const WordSearchGrid = ({
                         </div>
                       )}
                       <span
-                        className="text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight relative"
-                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.35 : 1 }}
+                        className="text-[8px] font-black text-center leading-none relative"
+                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.5 : 1 }}
                       >
                         {premiumLabel}
                       </span>
