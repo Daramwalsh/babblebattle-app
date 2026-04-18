@@ -626,8 +626,8 @@ export const WordSearchGrid = ({
                         // Solid colors a hair darker than each validated tile (no opacity blend)
                         let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
-                          solidColor = '#22C55E';
-                          strokeColor = '#22C55E';
+                          solidColor = '#00903C';
+                          strokeColor = '#00903C';
                           validatedOpacity = 1;
                         } else if (feedback === 'purple') {
                           // tile purple-700 #7e22ce → diamond ~#721fbb
