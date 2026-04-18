@@ -625,7 +625,7 @@ export const WordSearchGrid = ({
                       {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (() => {
                         // Default premium colors
                         let solidColor = '#FDCECB'; // 2W default
-                        let strokeColor = 'rgb(125 211 252)';  // 2L sky-300 (baby blue)
+                        let strokeColor = '#FDCECB';  // 2L default
                         // Solid colors a hair darker than each validated tile (no opacity blend)
                         let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
