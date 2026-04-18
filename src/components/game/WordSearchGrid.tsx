@@ -634,7 +634,7 @@ export const WordSearchGrid = ({
                       {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (
                         <div
                           className="absolute pointer-events-none flex items-center justify-center overflow-visible"
-                          style={{ inset: 0, zIndex: 1 }}
+                          style={{ inset: '-2px', zIndex: 1 }}
                           aria-hidden
                         >
                           <div
