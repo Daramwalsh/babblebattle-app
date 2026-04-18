@@ -625,10 +625,11 @@ export const WordSearchGrid = ({
                         >
                           <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                             <polygon
-                              points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
+                              points="50,0 60.71,24.13 85.36,14.64 75.87,39.29 100,50 75.87,60.71 85.36,85.36 60.71,75.87 50,100 39.29,75.87 14.64,85.36 24.13,60.71 0,50 24.13,39.29 14.64,14.64 39.29,24.13"
                               fill={premiumSquare === 'triple-letter' ? 'none' : starColor}
                               stroke={premiumSquare === 'triple-letter' ? starColor : 'none'}
                               strokeWidth={premiumSquare === 'triple-letter' ? 2.5 : 0}
+                              vectorEffect="non-scaling-stroke"
                               strokeLinejoin="round"
                               strokeLinecap="round"
                             />
@@ -696,10 +697,11 @@ export const WordSearchGrid = ({
                             >
                               <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                                 <polygon
-                                  points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
+                                  points="50,0 60.71,24.13 85.36,14.64 75.87,39.29 100,50 75.87,60.71 85.36,85.36 60.71,75.87 50,100 39.29,75.87 14.64,85.36 24.13,60.71 0,50 24.13,39.29 14.64,14.64 39.29,24.13"
                                   fill={isSolid ? solidColor : 'none'}
                                   stroke={isStroke ? strokeColor : 'none'}
                                   strokeWidth={isStroke ? 2.5 : 0}
+                                  vectorEffect="non-scaling-stroke"
                                   strokeLinejoin="round"
                                   strokeLinecap="round"
                                 />
