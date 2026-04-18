@@ -633,15 +633,15 @@ export const WordSearchGrid = ({
                       {/* Diamond shape for 2L (stroke) and 2W (solid), behind the letter */}
                       {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (
                         <div
-                          className="absolute inset-0 pointer-events-none flex items-center justify-center"
-                          style={{ zIndex: 1 }}
+                          className="absolute pointer-events-none flex items-center justify-center overflow-visible"
+                          style={{ inset: 0, zIndex: 1 }}
                           aria-hidden
                         >
                           <div
                             style={{
-                              width: '70.7%',
-                              height: '70.7%',
-                              transform: 'rotate(45deg)',
+                              width: '100%',
+                              height: '100%',
+                              transform: 'rotate(45deg) scale(0.707)',
                               backgroundColor: premiumTileLabel === '2W' ? 'rgb(253 164 175)' : 'transparent',
                               border: premiumTileLabel === '2L' ? '1.5px solid rgb(8 145 178)' : 'none',
                               opacity: 0.85,
