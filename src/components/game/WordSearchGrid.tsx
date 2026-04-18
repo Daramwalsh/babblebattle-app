@@ -608,8 +608,8 @@ export const WordSearchGrid = ({
                         >
                           <div
                             style={{
-                              width: '65%',
-                              height: '65%',
+                              width: premiumSquare === 'double-letter' ? '72%' : '65%',
+                              height: premiumSquare === 'double-letter' ? '72%' : '65%',
                               transform: 'rotate(45deg)',
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
