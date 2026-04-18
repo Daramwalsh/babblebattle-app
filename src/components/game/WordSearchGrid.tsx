@@ -584,13 +584,43 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label — empty tile shows filled premium background */}
                 {!showTile && premiumLabel && (() => {
-                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(251,113,133,0.25)'
-                    : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,164,175,0.22)'
+                  // Background tints: 2L/2W rose, 3L/3W cyan/blue
+                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(34,211,238,0.25)'
+                    : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,206,203,0.22)'
                     : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
-                    : 'rgba(103,232,249,0.22)';
+                    : 'rgba(253,206,203,0.22)'; // double-letter rose
+                  // Diamond styling: 2W solid rose, 2L stroke rose, 3W solid blue, 3L stroke blue
+                  const isDouble = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'double-letter';
+                  const isTriple = premiumSquare === 'triple-word' || premiumSquare === 'triple-letter';
+                  const isWord = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'triple-word';
+                  const isLetter = premiumSquare === 'double-letter' || premiumSquare === 'triple-letter';
+                  const diamondColor = isDouble ? '#FDCECB' : '#67E8F9'; // rose for 2x, blue for 3x
+                  const labelTextColor = isDouble ? '#FDCECB' : '#67E8F9';
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
-                      <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
+                      {(isDouble || isTriple) && (
+                        <div
+                          className="absolute pointer-events-none flex items-center justify-center overflow-visible"
+                          style={{ inset: '-2px', zIndex: 1 }}
+                          aria-hidden
+                        >
+                          <div
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              transform: 'rotate(45deg) scale(0.74)',
+                              backgroundColor: isWord ? diamondColor : 'transparent',
+                              border: isLetter ? `2.5px solid ${diamondColor}` : 'none',
+                              borderRadius: '3px',
+                              opacity: isWord ? 1 : 0.85,
+                            }}
+                          />
+                        </div>
+                      )}
+                      <span
+                        className="text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight relative"
+                        style={{ color: labelTextColor, zIndex: 2 }}
+                      >
                         {premiumLabel}
                       </span>
                     </div>
