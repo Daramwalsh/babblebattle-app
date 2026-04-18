@@ -680,7 +680,9 @@ export const WordSearchGrid = ({
                         "rounded",
                         tileBgColor,
                         "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                        "border-2 border-t-gray-200/50 border-l-gray-200/50 border-b-gray-400/60 border-r-gray-400/60",
+                        premiumBorderClass
+                          ? cn("border-2", premiumBorderClass)
+                          : "border-2 border-t-gray-200/50 border-l-gray-200/50 border-b-gray-400/60 border-r-gray-400/60",
                         tileTextColor
                       )}
                       style={lastPlayedIndex !== undefined ? {
