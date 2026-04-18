@@ -674,8 +674,8 @@ export const WordSearchGrid = ({
                         }
                         return (
                           <div
-                            className="absolute pointer-events-none flex items-center justify-center overflow-visible"
-                            style={{ inset: '-2px', zIndex: 1 }}
+                            className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                            style={{ inset: 0, zIndex: 1 }}
                             aria-hidden
                           >
                             <div
