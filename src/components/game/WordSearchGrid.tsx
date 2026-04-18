@@ -686,7 +686,7 @@ export const WordSearchGrid = ({
                                 backgroundColor: premiumTileLabel === '2W' ? solidColor : 'transparent',
                                 border: premiumTileLabel === '2L' ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
-                                opacity: validatedOpacity ?? (premiumTileLabel === '2W' ? 1 : 0.85),
+                                opacity: validatedOpacity ?? (premiumTileLabel === '2W' ? 0.5 : 0.85),
                               }}
                             />
                           </div>
