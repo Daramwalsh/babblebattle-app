@@ -618,7 +618,7 @@ export const WordSearchGrid = ({
                 {showTile && (
                     <div
                       className={cn(
-                        "absolute inset-0 flex items-center justify-center box-border",
+                        "absolute inset-0 flex items-center justify-center box-border overflow-hidden",
                         "rounded",
                         tileBgColor,
                         "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
