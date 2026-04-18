@@ -107,9 +107,9 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           {/* Premium tile shapes */}
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-1">New Premium Tile Look</h3>
+              <h3 className="text-sm font-bold text-foreground mb-1">New Bonus Tile Look</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-4">
-                Bonus squares now use shapes you can spot at a glance.
+                Bonus squares update to simpler shape system
               </p>
 
               <div className="space-y-2.5">
