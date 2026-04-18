@@ -752,11 +752,11 @@ export const WordSearchGrid = ({
                       {/* Empty premium tile faint label (only when no letter) */}
                       {premiumTileLabel && !letter && (() => {
                         const labelColor = premiumTileLabel === '3W'
-                          ? '#7AB8FB'
+                          ? '#6DAEFA'
                           : premiumTileLabel === '3L'
                             ? '#93C5FD'
                             : premiumTileLabel === '2W'
-                              ? '#FBA4B0'
+                              ? '#F88C9E'
                               : '#FDCECB'; // 2L
                         return (
                           <span
