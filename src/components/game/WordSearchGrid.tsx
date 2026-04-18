@@ -599,7 +599,7 @@ export const WordSearchGrid = ({
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
                       {/* Dark semi-transparent overlay to tone down conspicuousness */}
-                      <div className="absolute inset-0 rounded pointer-events-none" style={{ backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 3 }} aria-hidden />
+                      <div className="absolute inset-0 rounded pointer-events-none" style={{ backgroundColor: 'rgba(0,0,0,0.4)', zIndex: 3 }} aria-hidden />
                       {isDouble && (
                         <div
                           className="absolute pointer-events-none flex items-center justify-center rounded"
