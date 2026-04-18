@@ -696,11 +696,12 @@ export const WordSearchGrid = ({
                             >
                               <svg viewBox="0 0 100 100" style={{ width: '82%', height: '82%', overflow: 'visible' }}>
                                 <polygon
-                                  points="50,2 61,33 92,8 78,39 98,50 78,61 92,92 61,67 50,98 39,67 8,92 22,61 2,50 22,39 8,8 39,33"
+                                  points="50,2 57.7,31.5 84,16 68.5,42.3 98,50 68.5,57.7 84,84 57.7,68.5 50,98 42.3,68.5 16,84 31.5,57.7 2,50 31.5,42.3 16,16 42.3,31.5"
                                   fill={isSolid ? solidColor : 'none'}
                                   stroke={isStroke ? strokeColor : 'none'}
-                                  strokeWidth={isStroke ? 4 : 0}
+                                  strokeWidth={isStroke ? 5 : 0}
                                   strokeLinejoin="round"
+                                  strokeLinecap="round"
                                 />
                               </svg>
                             </div>
