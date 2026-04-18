@@ -735,7 +735,7 @@ export const WordSearchGrid = ({
                       })()}
                       <span
                         className={cn(
-                          "absolute inset-0 flex items-center justify-center text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm",
+                          "absolute inset-0 flex items-center justify-center text-[15px] sm:text-xl md:text-2xl font-bold drop-shadow-sm",
                         )}
                         style={{ zIndex: 3, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'translateY(0.03em)' }}
                       >
