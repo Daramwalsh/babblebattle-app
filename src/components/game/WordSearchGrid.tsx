@@ -625,7 +625,7 @@ export const WordSearchGrid = ({
                           style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
-                          <div style={{ position: 'relative', width: '77%', height: '77%', transform: 'translateY(0.02em) rotate(45deg)' }}>
+                          <div style={{ position: 'relative', width: '77%', height: '77%', transform: 'translateY(0.02em) rotate(22.5deg)' }}>
                             {premiumSquare === 'triple-word' ? (
                               <div
                                 style={{
@@ -724,7 +724,7 @@ export const WordSearchGrid = ({
                               style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
                               aria-hidden
                             >
-                              <div style={{ position: 'relative', width: '85%', height: '85%', transform: 'translateY(0.02em) rotate(45deg)' }}>
+                              <div style={{ position: 'relative', width: '85%', height: '85%', transform: 'translateY(0.02em) rotate(22.5deg)' }}>
                                 {isSolid ? (
                                   <div style={{ position: 'absolute', top: '-1px', left: '-1px', right: '-1px', bottom: '-1px', backgroundColor: solidColor, clipPath }} />
                                 ) : (
