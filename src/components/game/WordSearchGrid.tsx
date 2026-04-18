@@ -623,19 +623,24 @@ export const WordSearchGrid = ({
                         // Default premium colors
                         let solidColor = 'rgb(253 164 175)'; // 2W rose-300
                         let strokeColor = 'rgb(125 211 252)';  // 2L sky-300 (baby blue)
-                        // Darker shades when tile shows guess validation feedback
+                        // Subtle, lighter shades when tile shows guess validation feedback
+                        let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
-                          solidColor = 'rgb(22 163 74)';   // green-600
-                          strokeColor = 'rgb(22 163 74)';
+                          solidColor = 'rgb(134 239 172)';   // green-300
+                          strokeColor = 'rgb(134 239 172)';
+                          validatedOpacity = 0.55;
                         } else if (feedback === 'purple') {
-                          solidColor = 'rgb(126 34 206)';  // purple-700
-                          strokeColor = 'rgb(126 34 206)';
+                          solidColor = 'rgb(216 180 254)';   // purple-300
+                          strokeColor = 'rgb(216 180 254)';
+                          validatedOpacity = 0.55;
                         } else if (feedback === 'present') {
-                          solidColor = 'rgb(194 65 12)';   // orange-700
-                          strokeColor = 'rgb(194 65 12)';
+                          solidColor = 'rgb(253 186 116)';   // orange-300
+                          strokeColor = 'rgb(253 186 116)';
+                          validatedOpacity = 0.55;
                         } else if (feedback === 'absent') {
-                          solidColor = 'rgb(75 85 99)';    // gray-600
-                          strokeColor = 'rgb(75 85 99)';
+                          solidColor = 'rgb(209 213 219)';   // gray-300
+                          strokeColor = 'rgb(209 213 219)';
+                          validatedOpacity = 0.5;
                         }
                         return (
                           <div
@@ -651,7 +656,7 @@ export const WordSearchGrid = ({
                                 backgroundColor: premiumTileLabel === '2W' ? solidColor : 'transparent',
                                 border: premiumTileLabel === '2L' ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
-                                opacity: 0.85,
+                                opacity: validatedOpacity ?? 0.85,
                               }}
                             />
                           </div>
