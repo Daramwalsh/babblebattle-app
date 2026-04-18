@@ -606,9 +606,9 @@ export const WordSearchGrid = ({
                         >
                           <div
                             style={{
-                              width: '100%',
-                              height: '100%',
-                              transform: 'rotate(45deg) scale(0.74)',
+                              width: '70.71%',
+                              height: '70.71%',
+                              transform: 'rotate(45deg)',
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
