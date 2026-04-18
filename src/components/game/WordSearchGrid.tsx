@@ -637,17 +637,17 @@ export const WordSearchGrid = ({
                         let strokeColor = 'rgb(8 145 178)';  // 2L cyan-600
                         // Darker shades when tile shows guess validation feedback
                         if (feedback === 'correct') {
-                          solidColor = 'rgb(21 128 61)';   // green-700
-                          strokeColor = 'rgb(21 128 61)';
+                          solidColor = 'rgb(22 163 74)';   // green-600
+                          strokeColor = 'rgb(22 163 74)';
                         } else if (feedback === 'purple') {
-                          solidColor = 'rgb(107 33 168)';  // purple-800
-                          strokeColor = 'rgb(107 33 168)';
+                          solidColor = 'rgb(126 34 206)';  // purple-700
+                          strokeColor = 'rgb(126 34 206)';
                         } else if (feedback === 'present') {
-                          solidColor = 'rgb(154 52 18)';   // orange-800
-                          strokeColor = 'rgb(154 52 18)';
+                          solidColor = 'rgb(194 65 12)';   // orange-700
+                          strokeColor = 'rgb(194 65 12)';
                         } else if (feedback === 'absent') {
-                          solidColor = 'rgb(55 65 81)';    // gray-700
-                          strokeColor = 'rgb(55 65 81)';
+                          solidColor = 'rgb(75 85 99)';    // gray-600
+                          strokeColor = 'rgb(75 85 99)';
                         }
                         return (
                           <div
