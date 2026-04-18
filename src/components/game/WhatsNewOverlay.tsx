@@ -40,63 +40,66 @@ const PremiumRow = ({
   color: string;
   label: string;
   description: string;
-}) => (
-  <div className="flex items-center gap-3">
-    {/* White tile mimicking in-game letter tile */}
-    <div
-      className="relative flex items-center justify-center flex-shrink-0 rounded-md"
-      style={{
-        width: 40,
-        height: 40,
-        background: "#ffffff",
-        boxShadow: "0 2px 0 rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.9)",
-      }}
-    >
-      {/* Shape behind the letter */}
-      {shape === "diamond" ? (
-        <div
-          style={{
-            position: "absolute",
-            width: "62%",
-            height: "62%",
-            transform: "rotate(45deg)",
-            backgroundColor: filled ? color : "transparent",
-            border: filled ? "none" : `2.5px solid ${color}`,
-            borderRadius: "3px",
-          }}
-        />
-      ) : (
-        <div style={{ position: "absolute", width: "82%", height: "82%", transform: "rotate(22.5deg)" }}>
-          {filled ? (
+}) => {
+  const isStar = shape === "star";
+  // Match in-game empty premium tile: tinted bg + dark overlay + faded shape + small bold label
+  const tintBg = isStar ? "rgba(96,165,250,0.18)" : "rgba(253,206,203,0.22)";
+  const SIZE = 44;
+  return (
+    <div className="flex items-center gap-3">
+      <div
+        className="relative flex items-center justify-center flex-shrink-0 rounded overflow-hidden"
+        style={{ width: SIZE, height: SIZE, backgroundColor: tintBg }}
+      >
+        {/* Dark tone-down overlay (matches board) */}
+        <div className="absolute inset-0 pointer-events-none" style={{ backgroundColor: "rgba(0,0,0,0.4)", zIndex: 3 }} />
+        {/* Faded shape behind the label (opacity 0.1, matches board) */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 1, opacity: 0.1 }}>
+          {shape === "diamond" ? (
             <div
               style={{
-                position: "absolute",
-                inset: 0,
-                backgroundColor: color,
-                clipPath: `polygon(${STAR_POINTS.split(" ").map(p => p.split(",").map(n => n + "%").join(" ")).join(", ")})`,
+                width: filled ? "65%" : "72%",
+                height: filled ? "65%" : "72%",
+                transform: "rotate(45deg)",
+                backgroundColor: filled ? color : "transparent",
+                border: filled ? "none" : `2.5px solid ${color}`,
+                borderRadius: "3px",
               }}
             />
           ) : (
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", overflow: "visible" }}>
-              <polygon points={STAR_POINTS} fill="none" stroke={color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
-            </svg>
+            <div style={{ position: "relative", width: "77%", height: "77%", transform: "translateY(0.02em) rotate(22.5deg)" }}>
+              {filled ? (
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    backgroundColor: color,
+                    clipPath: `polygon(${STAR_POINTS.split(" ").map(p => p.split(",").map(n => n + "%").join(" ")).join(", ")})`,
+                  }}
+                />
+              ) : (
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
+                  <polygon points={STAR_POINTS} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="miter" />
+                </svg>
+              )}
+            </div>
           )}
         </div>
-      )}
-      {/* Label sits on top, like in-game */}
-      <span
-        className="relative font-black tracking-tight"
-        style={{ fontSize: 12, color: "#0F172A", lineHeight: 1 }}
-      >
-        {label}
-      </span>
+        {/* Small bold colored label, slightly faded — matches board */}
+        <span
+          className="relative font-black text-center leading-none"
+          style={{ color, zIndex: 4, opacity: 0.5, fontSize: 10 }}
+        >
+          {label}
+        </span>
+      </div>
+      <div className="flex items-baseline gap-2 min-w-0">
+        <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
+        <span className="text-xs text-muted-foreground">{description}</span>
+      </div>
     </div>
-    <div className="flex items-baseline gap-2 min-w-0">
-      <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
-      <span className="text-xs text-muted-foreground">{description}</span>
-    </div>
-  </div>
-);
+  );
+};
 
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
