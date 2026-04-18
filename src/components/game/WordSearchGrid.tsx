@@ -502,9 +502,9 @@ export const WordSearchGrid = ({
                 premiumLabelColor = "text-cyan-300/70";
                 break;
               case 'double-letter':
-                boardBgColor = "bg-gradient-to-br from-[#FDCECB]/30 to-[#FDCECB]/18";
+                boardBgColor = "bg-gradient-to-br from-cyan-300/30 to-cyan-400/18";
                 premiumLabel = "2L";
-                premiumLabelColor = "";
+                premiumLabelColor = "text-cyan-200/60";
                 break;
             }
 
