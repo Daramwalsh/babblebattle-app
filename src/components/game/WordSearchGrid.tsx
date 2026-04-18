@@ -720,7 +720,7 @@ export const WordSearchGrid = ({
                       {premiumTileLabel && letter && (
                         <span
                           className="absolute bottom-0 right-0 leading-none pointer-events-none text-black/70 font-bold"
-                          style={{ fontSize: '5px' }}
+                          style={{ fontSize: '5px', opacity: feedback ? 1 : 0.5 }}
                         >
                           {premiumTileLabel}
                         </span>
