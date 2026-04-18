@@ -28,19 +28,21 @@ const ROSE_LIGHT = "#F2A8B6";
 const BLUE = "#4B7BD6";
 const BLUE_LIGHT = "#7AA0E5";
 
-const PremiumTile = ({
+const PremiumRow = ({
   shape,
   filled,
   color,
   label,
+  description,
 }: {
   shape: "diamond" | "star";
   filled: boolean;
   color: string;
   label: string;
+  description: string;
 }) => (
-  <div className="flex flex-col items-center gap-1.5">
-    <div className="relative flex items-center justify-center rounded bg-gray-900" style={{ width: 44, height: 44 }}>
+  <div className="flex items-center gap-3">
+    <div className="relative flex items-center justify-center rounded bg-gray-900 flex-shrink-0" style={{ width: 40, height: 40 }}>
       {shape === "diamond" ? (
         <div
           style={{
@@ -71,7 +73,10 @@ const PremiumTile = ({
         </div>
       )}
     </div>
-    <span className="text-[10px] font-bold tracking-wide" style={{ color }}>{label}</span>
+    <div className="flex items-baseline gap-2 min-w-0">
+      <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
+      <span className="text-xs text-muted-foreground">{description}</span>
+    </div>
   </div>
 );
 
@@ -107,23 +112,11 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                 Bonus squares now use shapes you can spot at a glance.
               </p>
 
-              <div className="grid grid-cols-4 gap-2 mb-4">
-                <PremiumTile shape="diamond" filled={true} color={ROSE} label="2W" />
-                <PremiumTile shape="diamond" filled={false} color={ROSE_LIGHT} label="2L" />
-                <PremiumTile shape="star" filled={true} color={BLUE} label="3W" />
-                <PremiumTile shape="star" filled={false} color={BLUE_LIGHT} label="3L" />
-              </div>
-
-              <div className="space-y-1.5 text-xs text-muted-foreground leading-relaxed">
-                <p>
-                  <span className="font-semibold" style={{ color: ROSE }}>◆ Diamonds</span> = word multipliers.
-                </p>
-                <p>
-                  <span className="font-semibold" style={{ color: BLUE_LIGHT }}>★ Stars</span> = letter multipliers.
-                </p>
-                <p>
-                  <span className="text-foreground font-medium">Solid</span> shapes triple, <span className="text-foreground font-medium">outlined</span> shapes double.
-                </p>
+              <div className="space-y-2.5">
+                <PremiumRow shape="diamond" filled={false} color={ROSE_LIGHT} label="2L" description="Double Letter Points" />
+                <PremiumRow shape="diamond" filled={true} color={ROSE} label="2W" description="Double Word Points" />
+                <PremiumRow shape="star" filled={false} color={BLUE_LIGHT} label="3L" description="Triple Letter Points" />
+                <PremiumRow shape="star" filled={true} color={BLUE} label="3W" description="Triple Word Points" />
               </div>
             </div>
           </div>
