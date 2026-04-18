@@ -630,9 +630,8 @@ export const WordSearchGrid = ({
                           strokeColor = '#26B261';
                           validatedOpacity = 1;
                         } else if (feedback === 'purple') {
-                          // tile purple-700 #7e22ce → diamond ~#721fbb
-                          solidColor = 'rgb(114 31 187)';
-                          strokeColor = 'rgb(114 31 187)';
+                          solidColor = '#914EDF';
+                          strokeColor = '#914EDF';
                           validatedOpacity = 1;
                         } else if (feedback === 'present') {
                           // tile orange-700 #c2410c → diamond ~#b03b0b
