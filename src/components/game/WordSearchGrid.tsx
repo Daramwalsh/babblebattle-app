@@ -614,7 +614,7 @@ export const WordSearchGrid = ({
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
-                              opacity: 0.35,
+                              opacity: 0.1,
                             }}
                           />
                         </div>
@@ -622,7 +622,7 @@ export const WordSearchGrid = ({
                       {isTriple && (
                         <div
                           className="absolute pointer-events-none flex items-center justify-center"
-                          style={{ inset: 0, zIndex: 1, opacity: 0.35 }}
+                          style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
                           <div style={{ position: 'relative', width: '77%', height: '77%', transform: 'translateY(0.02em)' }}>
@@ -659,7 +659,7 @@ export const WordSearchGrid = ({
                       )}
                       <span
                         className="text-[8px] font-black text-center leading-none relative"
-                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.95 : 1 }}
+                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.5 : 1 }}
                       >
                         {premiumLabel}
                       </span>
