@@ -584,18 +584,18 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label — empty tile shows filled premium background */}
                 {!showTile && premiumLabel && (() => {
-                  // Background tints: 2L/2W rose, 3L/3W cyan/blue
-                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(34,211,238,0.25)'
+                  // Background tints: 2L/2W rose, 3L/3W blue
+                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(96,165,250,0.18)'
                     : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,206,203,0.22)'
-                    : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
+                    : premiumSquare === 'triple-letter' ? 'rgba(96,165,250,0.18)'
                     : 'rgba(253,206,203,0.22)'; // double-letter rose
-                  // Diamond styling: 2W solid rose, 2L stroke rose, 3W solid blue, 3L stroke blue
+                  // Shape styling: 2W/2L diamond rose; 3W solid blue 8-point star; 3L stroke blue 8-point star
                   const isDouble = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'double-letter';
                   const isTriple = premiumSquare === 'triple-word' || premiumSquare === 'triple-letter';
-                  const isWord = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'triple-word';
-                  const isLetter = premiumSquare === 'double-letter' || premiumSquare === 'triple-letter';
-                  const diamondColor = isDouble ? '#FDCECB' : '#67E8F9'; // rose for 2x, blue for 3x
-                  const labelTextColor = isDouble ? '#FDCECB' : '#67E8F9';
+                  const diamondColor = '#FDCECB'; // rose for 2x
+                  // Blue shades: 3W deeper (blue-400), 3L lighter (blue-300)
+                  const starColor = premiumSquare === 'triple-word' ? '#60A5FA' : '#93C5FD';
+                  const labelTextColor = isDouble ? '#FDCECB' : starColor;
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
                       {isDouble && (
@@ -617,9 +617,40 @@ export const WordSearchGrid = ({
                           />
                         </div>
                       )}
+                      {isTriple && (
+                        <div
+                          className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                          style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
+                          aria-hidden
+                        >
+                          {/* 8-pointed star = two overlapping squares (0° and 45°) */}
+                          <div
+                            className="absolute"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              transform: 'scale(0.62)',
+                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
+                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
+                              borderRadius: '2px',
+                            }}
+                          />
+                          <div
+                            className="absolute"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              transform: 'rotate(45deg) scale(0.62)',
+                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
+                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
+                              borderRadius: '2px',
+                            }}
+                          />
+                        </div>
+                      )}
                       <span
                         className="text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight relative"
-                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble ? 0.25 : 1 }}
+                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.35 : 1 }}
                       >
                         {premiumLabel}
                       </span>
@@ -648,29 +679,58 @@ export const WordSearchGrid = ({
                         animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                       } : undefined}
                     >
-                      {/* Diamond shape for 2L (stroke) and 2W (solid), behind the letter */}
-                      {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (() => {
-                        // Default premium colors
-                        let solidColor = '#FDCECB'; // 2W default
-                        let strokeColor = '#FDCECB';  // 2L default
-                        // Solid colors a hair darker than each validated tile (no opacity blend)
+                      {/* Premium shape behind the letter: diamond for 2L/2W, 8-point star for 3L/3W */}
+                      {(premiumTileLabel === '2L' || premiumTileLabel === '2W' || premiumTileLabel === '3L' || premiumTileLabel === '3W') && (() => {
+                        const isStar = premiumTileLabel === '3L' || premiumTileLabel === '3W';
+                        const isStroke = premiumTileLabel === '2L' || premiumTileLabel === '3L';
+                        const isSolid = premiumTileLabel === '2W' || premiumTileLabel === '3W';
+                        // Defaults: diamonds rose, stars blue (3W deeper, 3L lighter)
+                        let solidColor = isStar ? (premiumTileLabel === '3W' ? '#60A5FA' : '#93C5FD') : '#FDCECB';
+                        let strokeColor = solidColor;
                         let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
-                          solidColor = '#26B261';
-                          strokeColor = '#26B261';
-                          validatedOpacity = 1;
+                          solidColor = '#26B261'; strokeColor = '#26B261'; validatedOpacity = 1;
                         } else if (feedback === 'purple') {
-                          solidColor = '#914EDF';
-                          strokeColor = '#914EDF';
-                          validatedOpacity = 1;
+                          solidColor = '#914EDF'; strokeColor = '#914EDF'; validatedOpacity = 1;
                         } else if (feedback === 'present') {
-                          solidColor = '#EB6206';
-                          strokeColor = '#EB6206';
-                          validatedOpacity = 1;
+                          solidColor = '#EB6206'; strokeColor = '#EB6206'; validatedOpacity = 1;
                         } else if (feedback === 'absent') {
-                          solidColor = '#63636C';
-                          strokeColor = '#63636C';
-                          validatedOpacity = 1;
+                          solidColor = '#63636C'; strokeColor = '#63636C'; validatedOpacity = 1;
+                        }
+                        const baseOpacity = isStar
+                          ? (isSolid ? 0.5 : 0.85)
+                          : (isSolid ? 0.5 : 0.85);
+                        if (isStar) {
+                          return (
+                            <div
+                              className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                              style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
+                              aria-hidden
+                            >
+                              <div
+                                className="absolute"
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  transform: 'scale(0.62)',
+                                  backgroundColor: isSolid ? solidColor : 'transparent',
+                                  border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
+                                  borderRadius: '2px',
+                                }}
+                              />
+                              <div
+                                className="absolute"
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  transform: 'rotate(45deg) scale(0.62)',
+                                  backgroundColor: isSolid ? solidColor : 'transparent',
+                                  border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
+                                  borderRadius: '2px',
+                                }}
+                              />
+                            </div>
+                          );
                         }
                         return (
                           <div
@@ -683,10 +743,10 @@ export const WordSearchGrid = ({
                                 width: '100%',
                                 height: '100%',
                                 transform: 'rotate(45deg) scale(0.74)',
-                                backgroundColor: premiumTileLabel === '2W' ? solidColor : 'transparent',
-                                border: premiumTileLabel === '2L' ? `2.5px solid ${strokeColor}` : 'none',
+                                backgroundColor: isSolid ? solidColor : 'transparent',
+                                border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
-                                opacity: validatedOpacity ?? (premiumTileLabel === '2W' ? 0.5 : 0.85),
+                                opacity: validatedOpacity ?? baseOpacity,
                               }}
                             />
                           </div>
@@ -702,11 +762,13 @@ export const WordSearchGrid = ({
                       </span>
                       {/* Empty premium tile faint label (only when no letter) */}
                       {premiumTileLabel && !letter && (() => {
-                        const labelColor = premiumTileLabel.includes('W')
-                          ? 'rgb(251 113 133)'
+                        const labelColor = premiumTileLabel === '3W'
+                          ? '#60A5FA'
                           : premiumTileLabel === '3L'
-                            ? 'rgb(14 116 144)'
-                            : '#FDCECB'; // 2L
+                            ? '#93C5FD'
+                            : premiumTileLabel === '2W'
+                              ? 'rgb(251 113 133)'
+                              : '#FDCECB'; // 2L
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
