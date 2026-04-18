@@ -631,24 +631,43 @@ export const WordSearchGrid = ({
                       } : undefined}
                     >
                       {/* Diamond shape for 2L (stroke) and 2W (solid), behind the letter */}
-                      {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (
-                        <div
-                          className="absolute pointer-events-none flex items-center justify-center overflow-visible"
-                          style={{ inset: '-2px', zIndex: 1 }}
-                          aria-hidden
-                        >
+                      {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (() => {
+                        // Default premium colors
+                        let solidColor = 'rgb(253 164 175)'; // 2W rose-300
+                        let strokeColor = 'rgb(8 145 178)';  // 2L cyan-600
+                        // Darker shades when tile shows guess validation feedback
+                        if (feedback === 'correct') {
+                          solidColor = 'rgb(21 128 61)';   // green-700
+                          strokeColor = 'rgb(21 128 61)';
+                        } else if (feedback === 'purple') {
+                          solidColor = 'rgb(107 33 168)';  // purple-800
+                          strokeColor = 'rgb(107 33 168)';
+                        } else if (feedback === 'present') {
+                          solidColor = 'rgb(154 52 18)';   // orange-800
+                          strokeColor = 'rgb(154 52 18)';
+                        } else if (feedback === 'absent') {
+                          solidColor = 'rgb(55 65 81)';    // gray-700
+                          strokeColor = 'rgb(55 65 81)';
+                        }
+                        return (
                           <div
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              transform: 'rotate(45deg) scale(0.707)',
-                              backgroundColor: premiumTileLabel === '2W' ? 'rgb(253 164 175)' : 'transparent',
-                              border: premiumTileLabel === '2L' ? '1.5px solid rgb(8 145 178)' : 'none',
-                              opacity: 0.85,
-                            }}
-                          />
-                        </div>
-                      )}
+                            className="absolute pointer-events-none flex items-center justify-center overflow-visible"
+                            style={{ inset: '-2px', zIndex: 1 }}
+                            aria-hidden
+                          >
+                            <div
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                transform: 'rotate(45deg) scale(0.707)',
+                                backgroundColor: premiumTileLabel === '2W' ? solidColor : 'transparent',
+                                border: premiumTileLabel === '2L' ? `1.5px solid ${strokeColor}` : 'none',
+                                opacity: 0.85,
+                              }}
+                            />
+                          </div>
+                        );
+                      })()}
                       <span
                         className={cn(
                           "text-[17px] sm:text-2xl md:text-3xl font-bold drop-shadow-sm leading-none relative",
