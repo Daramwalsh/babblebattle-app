@@ -608,7 +608,7 @@ export const WordSearchGrid = ({
                             style={{
                               width: '100%',
                               height: '100%',
-                              transform: 'rotate(45deg) scale(0.68)',
+                              transform: 'rotate(45deg) scale(0.74)',
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
@@ -719,7 +719,7 @@ export const WordSearchGrid = ({
                               style={{
                                 width: '100%',
                                 height: '100%',
-                                transform: 'rotate(45deg) scale(0.68)',
+                                transform: 'rotate(45deg) scale(0.74)',
                                 backgroundColor: isSolid ? solidColor : 'transparent',
                                 border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
