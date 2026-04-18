@@ -602,20 +602,7 @@ export const WordSearchGrid = ({
                   </div>
                 )}
 
-                {/* Blank white tile base layer for previous guesses — matches the exact tile footprint including border */}
-                {showTile && isPrevious && (
-                  <div
-                    className={cn(
-                      "absolute inset-0 flex items-center justify-center box-border",
-                      "rounded",
-                      "bg-white",
-                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                      "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60"
-                    )}
-                  />
-                )}
-
-                {/* 3D White tile on top */}
+                {/* 3D White tile (rendered fully opaque, even for previous guesses) */}
                 {showTile && (
                     <div
                       className={cn(
@@ -624,10 +611,10 @@ export const WordSearchGrid = ({
                         tileBgColor,
                         "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
                         "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60",
-                        tileTextColor,
-                        isPrevious && "opacity-60"
+                        tileTextColor
                       )}
                       style={lastPlayedIndex !== undefined ? {
+
                         animation: `tile-pop 1s ease-out ${0.5 + lastPlayedIndex * 0.1}s 3 both`,
                       } : undefined}
                     >
