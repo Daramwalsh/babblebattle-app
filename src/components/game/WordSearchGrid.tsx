@@ -710,7 +710,7 @@ export const WordSearchGrid = ({
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
-                            style={{ color: labelColor, opacity: 0.8, zIndex: 2 }}
+                            style={{ color: labelColor, opacity: 0.5, zIndex: 2 }}
                           >
                             {premiumTileLabel}
                           </span>
