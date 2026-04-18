@@ -602,15 +602,16 @@ export const WordSearchGrid = ({
                   </div>
                 )}
 
-                {/* Blank white tile base layer for previous guesses — solid white matching full tile footprint incl. diamond overflow */}
+                {/* Blank white tile base layer for previous guesses — matches the exact tile footprint including border */}
                 {showTile && isPrevious && (
                   <div
                     className={cn(
-                      "absolute flex items-center justify-center",
+                      "absolute inset-0 flex items-center justify-center box-border",
                       "rounded",
-                      "bg-white"
+                      "bg-white opacity-60",
+                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                      "border-2 border-t-white/40 border-l-white/40 border-b-gray-400/60 border-r-gray-400/60"
                     )}
-                    style={{ inset: '-2px' }}
                   />
                 )}
 
