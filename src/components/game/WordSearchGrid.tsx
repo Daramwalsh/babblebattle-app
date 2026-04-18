@@ -590,7 +590,10 @@ export const WordSearchGrid = ({
                     : 'rgba(103,232,249,0.22)';
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
-                      <span className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabelColor)}>
+                      <span
+                        className={cn("text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight", premiumLabel === '2L' ? '' : premiumLabelColor)}
+                        style={premiumLabel === '2L' ? { color: '#FDCECB' } : undefined}
+                      >
                         {premiumLabel}
                       </span>
                     </div>
