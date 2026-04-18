@@ -587,6 +587,7 @@ export const WordSearchGrid = ({
                   const fillBg = premiumSquare === 'triple-word' ? 'rgba(251,113,133,0.25)'
                     : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,164,175,0.22)'
                     : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
+                    : premiumSquare === 'double-letter' ? 'rgba(253,206,203,0.22)'
                     : 'rgba(103,232,249,0.22)';
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
