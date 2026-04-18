@@ -602,16 +602,19 @@ export const WordSearchGrid = ({
                   </div>
                 )}
 
-                {/* Blank white tile base layer for previous guesses */}
+                {/* Blank white tile base layer for previous guesses — extends to cover diamond overflow (-2px) */}
                 {showTile && isPrevious && (
-                  <div className={cn(
-                    "absolute inset-0 flex items-center justify-center opacity-60",
-                    "rounded",
-                    "bg-white",
-                    "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
-                    "border-t-2 border-l-2 border-white/40",
-                    "border-b-2 border-r-2 border-gray-400/60"
-                  )} />
+                  <div
+                    className={cn(
+                      "absolute flex items-center justify-center",
+                      "rounded",
+                      "bg-white",
+                      "shadow-[0_2px_4px_rgba(0,0,0,0.3),0_4px_8px_rgba(0,0,0,0.15)]",
+                      "border-t-2 border-l-2 border-white/40",
+                      "border-b-2 border-r-2 border-gray-400/60"
+                    )}
+                    style={{ inset: '-2px' }}
+                  />
                 )}
 
                 {/* 3D White tile on top */}
