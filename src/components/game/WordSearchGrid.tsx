@@ -711,7 +711,7 @@ export const WordSearchGrid = ({
                         }
                         return (
                           <div
-                            className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                            className="absolute pointer-events-none flex items-center justify-center rounded"
                             style={{ inset: 0, zIndex: 1 }}
                             aria-hidden
                           >
@@ -719,7 +719,7 @@ export const WordSearchGrid = ({
                               style={{
                                 width: '100%',
                                 height: '100%',
-                                transform: 'rotate(45deg) scale(0.74)',
+                                transform: 'rotate(45deg) scale(0.68)',
                                 backgroundColor: isSolid ? solidColor : 'transparent',
                                 border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
