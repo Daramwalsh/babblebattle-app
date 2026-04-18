@@ -693,19 +693,13 @@ export const WordSearchGrid = ({
                               {isSolid ? (
                                 <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                               ) : (
-                                <div
-                                  style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    backgroundColor: strokeColor,
-                                    WebkitMaskImage: `linear-gradient(#000,#000), linear-gradient(#000,#000)`,
-                                    WebkitMaskClip: 'content-box, padding-box',
-                                    WebkitMaskComposite: 'xor',
-                                    maskComposite: 'exclude',
-                                    padding: '2px',
-                                    clipPath,
-                                  }}
-                                />
+                                <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block' }}>
+                                  <path
+                                    fillRule="evenodd"
+                                    fill={strokeColor}
+                                    d="M50,0 L64.54,14.90 L85.36,14.64 L85.10,35.46 L100,50 L85.10,64.54 L85.36,85.36 L64.54,85.10 L50,100 L35.46,85.10 L14.64,85.36 L14.90,64.54 L0,50 L14.90,35.46 L14.64,14.64 L35.46,14.90 Z M50,7 L63.80,21.13 L83.56,20.88 L83.31,39.61 L93,50 L83.31,60.39 L83.56,79.12 L63.80,78.87 L50,93 L36.20,78.87 L16.44,79.12 L16.69,60.39 L7,50 L16.69,39.61 L16.44,20.88 L36.20,21.13 Z"
+                                  />
+                                </svg>
                               )}
                             </div>
                           );
