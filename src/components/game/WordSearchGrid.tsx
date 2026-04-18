@@ -693,10 +693,19 @@ export const WordSearchGrid = ({
                               {isSolid ? (
                                 <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                               ) : (
-                                <>
-                                  <div style={{ position: 'absolute', inset: 0, backgroundColor: strokeColor, clipPath }} />
-                                  <div style={{ position: 'absolute', inset: '2px', backgroundColor: 'white', clipPath }} />
-                                </>
+                                <div
+                                  style={{
+                                    position: 'absolute',
+                                    inset: 0,
+                                    backgroundColor: strokeColor,
+                                    WebkitMaskImage: `linear-gradient(#000,#000), linear-gradient(#000,#000)`,
+                                    WebkitMaskClip: 'content-box, padding-box',
+                                    WebkitMaskComposite: 'xor',
+                                    maskComposite: 'exclude',
+                                    padding: '2px',
+                                    clipPath,
+                                  }}
+                                />
                               )}
                             </div>
                           );
