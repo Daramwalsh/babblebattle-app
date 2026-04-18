@@ -521,9 +521,9 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-[#5B7FB8]";
+                  premiumBorderClass = "border-[#4B7BD6]";
                   premiumTileLabel = "3W";
-                  premiumTriangleColor = "#5B7FB8";
+                  premiumTriangleColor = "#4B7BD6";
                   break;
                 case 'double-word':
                   premiumBorderClass = "border-[#E8869A]";
@@ -531,9 +531,9 @@ export const WordSearchGrid = ({
                   premiumTriangleColor = "#E8869A";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-[#7E9CC4]";
+                  premiumBorderClass = "border-[#7AA0E5]";
                   premiumTileLabel = "3L";
-                  premiumTriangleColor = "#7E9CC4";
+                  premiumTriangleColor = "#7AA0E5";
                   break;
                 case 'double-letter':
                   premiumBorderClass = "border-[#F2A8B6]";
@@ -594,7 +594,7 @@ export const WordSearchGrid = ({
                   const isTriple = premiumSquare === 'triple-word' || premiumSquare === 'triple-letter';
                   const diamondColor = premiumSquare === 'double-letter' ? '#F2A8B6' : '#E8869A'; // rose for 2x
                   // Slate-blue shades: 3W deeper, 3L lighter
-                  const starColor = premiumSquare === 'triple-word' ? '#5B7FB8' : '#7E9CC4';
+                  const starColor = premiumSquare === 'triple-word' ? '#4B7BD6' : '#7AA0E5';
                   const labelTextColor = isDouble ? diamondColor : starColor;
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
@@ -697,7 +697,7 @@ export const WordSearchGrid = ({
                         const isSolid = premiumTileLabel === '2W' || premiumTileLabel === '3W';
                         // Defaults: diamonds rose, stars blue (3W deeper, 3L lighter)
                         let solidColor = isStar
-                          ? (premiumTileLabel === '3W' ? '#5B7FB8' : '#7E9CC4')
+                          ? (premiumTileLabel === '3W' ? '#4B7BD6' : '#7AA0E5')
                           : (premiumTileLabel === '2L' ? '#F2A8B6' : '#E8869A');
                         let strokeColor = solidColor;
                         let validatedOpacity: number | null = null;
@@ -775,9 +775,9 @@ export const WordSearchGrid = ({
                       {/* Empty premium tile faint label (only when no letter) */}
                       {premiumTileLabel && !letter && (() => {
                         const labelColor = premiumTileLabel === '3W'
-                          ? '#5B7FB8'
+                          ? '#4B7BD6'
                           : premiumTileLabel === '3L'
-                            ? '#7E9CC4'
+                            ? '#7AA0E5'
                             : premiumTileLabel === '2W'
                               ? '#E8869A'
                               : '#F2A8B6'; // 2L
