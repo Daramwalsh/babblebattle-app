@@ -640,8 +640,8 @@ export const WordSearchGrid = ({
                           strokeColor = 'rgb(176 59 11)';
                           validatedOpacity = 1;
                         } else if (feedback === 'absent') {
-                          solidColor = '#596067';
-                          strokeColor = '#596067';
+                          solidColor = '#63636C';
+                          strokeColor = '#63636C';
                           validatedOpacity = 1;
                         }
                         return (
