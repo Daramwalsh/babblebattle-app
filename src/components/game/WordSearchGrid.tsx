@@ -687,14 +687,14 @@ export const WordSearchGrid = ({
                           return (
                             <div
                               className="absolute pointer-events-none"
-                              style={{ inset: '2px', zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
+                              style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
                               aria-hidden
                             >
                               {isSolid ? (
                                 <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                               ) : (
                                 <svg
-                                  viewBox="-1 -1 102 102"
+                                  viewBox="0 0 100 100"
                                   preserveAspectRatio="none"
                                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', display: 'block' }}
                                 >
