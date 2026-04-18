@@ -28,19 +28,21 @@ const ROSE_LIGHT = "#F2A8B6";
 const BLUE = "#4B7BD6";
 const BLUE_LIGHT = "#7AA0E5";
 
-const PremiumTile = ({
+const PremiumRow = ({
   shape,
   filled,
   color,
   label,
+  description,
 }: {
   shape: "diamond" | "star";
   filled: boolean;
   color: string;
   label: string;
+  description: string;
 }) => (
-  <div className="flex flex-col items-center gap-1.5">
-    <div className="relative flex items-center justify-center rounded bg-gray-900" style={{ width: 44, height: 44 }}>
+  <div className="flex items-center gap-3">
+    <div className="relative flex items-center justify-center rounded bg-gray-900 flex-shrink-0" style={{ width: 40, height: 40 }}>
       {shape === "diamond" ? (
         <div
           style={{
@@ -71,7 +73,10 @@ const PremiumTile = ({
         </div>
       )}
     </div>
-    <span className="text-[10px] font-bold tracking-wide" style={{ color }}>{label}</span>
+    <div className="flex items-baseline gap-2 min-w-0">
+      <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
+      <span className="text-xs text-muted-foreground">{description}</span>
+    </div>
   </div>
 );
 
