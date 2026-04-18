@@ -690,7 +690,7 @@ export const WordSearchGrid = ({
                               style={{ inset: 0, zIndex: 1, opacity: validatedOpacity ?? baseOpacity }}
                               aria-hidden
                             >
-                              <div style={{ position: 'relative', width: '85%', height: '85%' }}>
+                              <div style={{ position: 'relative', width: '85%', height: '85%', transform: 'translateY(0.02em)' }}>
                                 {isSolid ? (
                                   <div style={{ position: 'absolute', inset: 0, backgroundColor: solidColor, clipPath }} />
                                 ) : (
