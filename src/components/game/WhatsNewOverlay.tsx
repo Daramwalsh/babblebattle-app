@@ -42,12 +42,23 @@ const PremiumRow = ({
   description: string;
 }) => (
   <div className="flex items-center gap-3">
-    <div className="relative flex items-center justify-center rounded bg-gray-900 flex-shrink-0" style={{ width: 40, height: 40 }}>
+    {/* White tile mimicking in-game letter tile */}
+    <div
+      className="relative flex items-center justify-center flex-shrink-0 rounded-md"
+      style={{
+        width: 40,
+        height: 40,
+        background: "#ffffff",
+        boxShadow: "0 2px 0 rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.9)",
+      }}
+    >
+      {/* Shape behind the letter */}
       {shape === "diamond" ? (
         <div
           style={{
-            width: "65%",
-            height: "65%",
+            position: "absolute",
+            width: "62%",
+            height: "62%",
             transform: "rotate(45deg)",
             backgroundColor: filled ? color : "transparent",
             border: filled ? "none" : `2.5px solid ${color}`,
@@ -55,7 +66,7 @@ const PremiumRow = ({
           }}
         />
       ) : (
-        <div style={{ position: "relative", width: "85%", height: "85%", transform: "rotate(22.5deg)" }}>
+        <div style={{ position: "absolute", width: "82%", height: "82%", transform: "rotate(22.5deg)" }}>
           {filled ? (
             <div
               style={{
@@ -72,6 +83,13 @@ const PremiumRow = ({
           )}
         </div>
       )}
+      {/* Label sits on top, like in-game */}
+      <span
+        className="relative font-black tracking-tight"
+        style={{ fontSize: 12, color: "#0F172A", lineHeight: 1 }}
+      >
+        {label}
+      </span>
     </div>
     <div className="flex items-baseline gap-2 min-w-0">
       <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color }}>{label}</span>
@@ -109,7 +127,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <h3 className="text-sm font-bold text-foreground mb-1">New Bonus Tile Look</h3>
               <p className="text-xs text-muted-foreground leading-relaxed mb-4">
-                Bonus squares update to simpler shape system
+                Bonus squares updated to a simpler shape system
               </p>
 
               <div className="space-y-2.5">
