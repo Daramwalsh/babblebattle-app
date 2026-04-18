@@ -625,10 +625,10 @@ export const WordSearchGrid = ({
                         >
                           <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                             <polygon
-                              points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
+                              points="50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90"
                               fill={premiumSquare === 'triple-letter' ? 'none' : starColor}
                               stroke={premiumSquare === 'triple-letter' ? starColor : 'none'}
-                              strokeWidth={premiumSquare === 'triple-letter' ? 2 : 0}
+                              strokeWidth={premiumSquare === 'triple-letter' ? 1.5 : 0}
                               vectorEffect="non-scaling-stroke"
                               strokeLinejoin="round"
                               strokeLinecap="round"
@@ -697,10 +697,10 @@ export const WordSearchGrid = ({
                             >
                               <svg viewBox="-2 -2 104 104" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                                 <polygon
-                                  points="50,0 61.48,22.28 85.36,14.64 77.72,38.52 100,50 77.72,61.48 85.36,85.36 61.48,77.72 50,100 38.52,77.72 14.64,85.36 22.28,61.48 0,50 22.28,38.52 14.64,14.64 38.52,22.28"
+                                  points="50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90"
                                   fill={isSolid ? solidColor : 'none'}
                                   stroke={isStroke ? strokeColor : 'none'}
-                                  strokeWidth={isStroke ? 2 : 0}
+                                  strokeWidth={isStroke ? 1.5 : 0}
                                   vectorEffect="non-scaling-stroke"
                                   strokeLinejoin="round"
                                   strokeLinecap="round"
