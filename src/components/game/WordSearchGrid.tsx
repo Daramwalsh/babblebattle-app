@@ -622,7 +622,7 @@ export const WordSearchGrid = ({
                       {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (() => {
                         // Default premium colors
                         let solidColor = 'rgb(253 164 175)'; // 2W rose-300
-                        let strokeColor = 'rgb(8 145 178)';  // 2L cyan-600
+                        let strokeColor = 'rgb(125 211 252)';  // 2L sky-300 (baby blue)
                         // Darker shades when tile shows guess validation feedback
                         if (feedback === 'correct') {
                           solidColor = 'rgb(22 163 74)';   // green-600
@@ -671,7 +671,7 @@ export const WordSearchGrid = ({
                           ? 'rgb(251 113 133)'
                           : premiumTileLabel === '3L'
                             ? 'rgb(14 116 144)'
-                            : 'rgb(8 145 178)';
+                            : 'rgb(125 211 252)'; // 2L sky-300 (baby blue)
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
