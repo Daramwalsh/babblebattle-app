@@ -584,18 +584,18 @@ export const WordSearchGrid = ({
               >
                 {/* Premium square label — empty tile shows filled premium background */}
                 {!showTile && premiumLabel && (() => {
-                  // Background tints: 2L/2W rose, 3L/3W cyan/blue
-                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(34,211,238,0.25)'
+                  // Background tints: 2L/2W rose, 3L/3W blue
+                  const fillBg = premiumSquare === 'triple-word' ? 'rgba(96,165,250,0.18)'
                     : premiumSquare === 'double-word' || premiumSquare === 'center' ? 'rgba(253,206,203,0.22)'
-                    : premiumSquare === 'triple-letter' ? 'rgba(34,211,238,0.25)'
+                    : premiumSquare === 'triple-letter' ? 'rgba(96,165,250,0.18)'
                     : 'rgba(253,206,203,0.22)'; // double-letter rose
-                  // Diamond styling: 2W solid rose, 2L stroke rose, 3W solid blue, 3L stroke blue
+                  // Shape styling: 2W/2L diamond rose; 3W solid blue 8-point star; 3L stroke blue 8-point star
                   const isDouble = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'double-letter';
                   const isTriple = premiumSquare === 'triple-word' || premiumSquare === 'triple-letter';
-                  const isWord = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'triple-word';
-                  const isLetter = premiumSquare === 'double-letter' || premiumSquare === 'triple-letter';
-                  const diamondColor = isDouble ? '#FDCECB' : '#67E8F9'; // rose for 2x, blue for 3x
-                  const labelTextColor = isDouble ? '#FDCECB' : '#67E8F9';
+                  const diamondColor = '#FDCECB'; // rose for 2x
+                  // Blue shades: 3W deeper (blue-400), 3L lighter (blue-300)
+                  const starColor = premiumSquare === 'triple-word' ? '#60A5FA' : '#93C5FD';
+                  const labelTextColor = isDouble ? '#FDCECB' : starColor;
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
                       {isDouble && (
@@ -617,9 +617,40 @@ export const WordSearchGrid = ({
                           />
                         </div>
                       )}
+                      {isTriple && (
+                        <div
+                          className="absolute pointer-events-none flex items-center justify-center overflow-hidden rounded"
+                          style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
+                          aria-hidden
+                        >
+                          {/* 8-pointed star = two overlapping squares (0° and 45°) */}
+                          <div
+                            className="absolute"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              transform: 'scale(0.62)',
+                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
+                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
+                              borderRadius: '2px',
+                            }}
+                          />
+                          <div
+                            className="absolute"
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              transform: 'rotate(45deg) scale(0.62)',
+                              backgroundColor: premiumSquare === 'triple-letter' ? 'transparent' : starColor,
+                              border: premiumSquare === 'triple-letter' ? `2.5px solid ${starColor}` : 'none',
+                              borderRadius: '2px',
+                            }}
+                          />
+                        </div>
+                      )}
                       <span
                         className="text-[10px] xs:text-xs sm:text-sm font-extrabold text-center leading-tight relative"
-                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble ? 0.25 : 1 }}
+                        style={{ color: labelTextColor, zIndex: 2, opacity: isDouble || isTriple ? 0.35 : 1 }}
                       >
                         {premiumLabel}
                       </span>
