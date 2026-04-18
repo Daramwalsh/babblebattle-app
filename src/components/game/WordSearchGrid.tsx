@@ -598,6 +598,8 @@ export const WordSearchGrid = ({
                   const labelTextColor = isDouble ? '#FDCECB' : starColor;
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
+                      {/* Dark semi-transparent overlay to tone down conspicuousness */}
+                      <div className="absolute inset-0 rounded pointer-events-none" style={{ backgroundColor: 'rgba(0,0,0,0.35)', zIndex: 0 }} aria-hidden />
                       {isDouble && (
                         <div
                           className="absolute pointer-events-none flex items-center justify-center rounded"
