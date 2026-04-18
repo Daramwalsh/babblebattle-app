@@ -608,8 +608,8 @@ export const WordSearchGrid = ({
                         >
                           <div
                             style={{
-                              width: '65%',
-                              height: '65%',
+                              width: premiumSquare === 'double-letter' ? '72%' : '65%',
+                              height: premiumSquare === 'double-letter' ? '72%' : '65%',
                               transform: 'rotate(45deg)',
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
@@ -748,8 +748,8 @@ export const WordSearchGrid = ({
                           >
                             <div
                               style={{
-                                width: '73%',
-                                height: '73%',
+                                width: isStroke ? '80%' : '73%',
+                                height: isStroke ? '80%' : '73%',
                               transform: isStroke ? 'translateY(0.01em) rotate(45deg)' : 'rotate(45deg)',
                                 backgroundColor: isSolid ? solidColor : 'transparent',
                                 border: isStroke ? `2.5px solid ${strokeColor}` : 'none',
