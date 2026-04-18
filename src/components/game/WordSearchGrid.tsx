@@ -623,24 +623,24 @@ export const WordSearchGrid = ({
                         // Default premium colors
                         let solidColor = 'rgb(253 164 175)'; // 2W rose-300
                         let strokeColor = 'rgb(125 211 252)';  // 2L sky-300 (baby blue)
-                        // Subtle, lighter shades when tile shows guess validation feedback
+                        // Slightly darker than the validated tile color, kept subtle via opacity
                         let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
-                          solidColor = 'rgb(134 239 172)';   // green-300
-                          strokeColor = 'rgb(134 239 172)';
-                          validatedOpacity = 0.55;
+                          solidColor = 'rgb(21 128 61)';    // green-700 (slightly darker than green-600 tile)
+                          strokeColor = 'rgb(21 128 61)';
+                          validatedOpacity = 0.7;
                         } else if (feedback === 'purple') {
-                          solidColor = 'rgb(216 180 254)';   // purple-300
-                          strokeColor = 'rgb(216 180 254)';
-                          validatedOpacity = 0.55;
+                          solidColor = 'rgb(107 33 168)';   // purple-800 (slightly darker than purple-700 tile)
+                          strokeColor = 'rgb(107 33 168)';
+                          validatedOpacity = 0.7;
                         } else if (feedback === 'present') {
-                          solidColor = 'rgb(253 186 116)';   // orange-300
-                          strokeColor = 'rgb(253 186 116)';
-                          validatedOpacity = 0.55;
+                          solidColor = 'rgb(154 52 18)';    // orange-800 (slightly darker than orange-700 tile)
+                          strokeColor = 'rgb(154 52 18)';
+                          validatedOpacity = 0.7;
                         } else if (feedback === 'absent') {
-                          solidColor = 'rgb(209 213 219)';   // gray-300
-                          strokeColor = 'rgb(209 213 219)';
-                          validatedOpacity = 0.5;
+                          solidColor = 'rgb(55 65 81)';     // gray-700 (slightly darker than gray-600 tile)
+                          strokeColor = 'rgb(55 65 81)';
+                          validatedOpacity = 0.7;
                         }
                         return (
                           <div
