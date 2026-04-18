@@ -521,29 +521,29 @@ export const WordSearchGrid = ({
             if (isOnPremium && showTile) {
               switch (premiumSquare) {
                 case 'triple-word':
-                  premiumBorderClass = "border-[#60A5FA]";
+                  premiumBorderClass = "border-[#5B7FB8]";
                   premiumTileLabel = "3W";
-                  premiumTriangleColor = "#60A5FA";
+                  premiumTriangleColor = "#5B7FB8";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-[#FDCECB]";
+                  premiumBorderClass = "border-[#E8869A]";
                   premiumTileLabel = "2W";
-                  premiumTriangleColor = "#FDCECB";
+                  premiumTriangleColor = "#E8869A";
                   break;
                 case 'triple-letter':
-                  premiumBorderClass = "border-[#93C5FD]";
+                  premiumBorderClass = "border-[#7E9CC4]";
                   premiumTileLabel = "3L";
-                  premiumTriangleColor = "#93C5FD";
+                  premiumTriangleColor = "#7E9CC4";
                   break;
                 case 'double-letter':
-                  premiumBorderClass = "border-[#FDCECB]";
+                  premiumBorderClass = "border-[#F2A8B6]";
                   premiumTileLabel = "2L";
-                  premiumTriangleColor = "#FDCECB";
+                  premiumTriangleColor = "#F2A8B6";
                   break;
                 case 'center':
-                  premiumBorderClass = "border-[#FDCECB]";
+                  premiumBorderClass = "border-[#E8869A]";
                   premiumTileLabel = "2W";
-                  premiumTriangleColor = "#FDCECB";
+                  premiumTriangleColor = "#E8869A";
                   break;
               }
             }
@@ -592,10 +592,10 @@ export const WordSearchGrid = ({
                   // Shape styling: 2W/2L diamond rose; 3W solid blue 8-point star; 3L stroke blue 8-point star
                   const isDouble = premiumSquare === 'double-word' || premiumSquare === 'center' || premiumSquare === 'double-letter';
                   const isTriple = premiumSquare === 'triple-word' || premiumSquare === 'triple-letter';
-                  const diamondColor = '#FDCECB'; // rose for 2x
-                  // Blue shades: 3W deeper (blue-400), 3L lighter (blue-300)
-                  const starColor = premiumSquare === 'triple-word' ? '#60A5FA' : '#93C5FD';
-                  const labelTextColor = isDouble ? '#FDCECB' : starColor;
+                  const diamondColor = premiumSquare === 'double-letter' ? '#F2A8B6' : '#E8869A'; // rose for 2x
+                  // Slate-blue shades: 3W deeper, 3L lighter
+                  const starColor = premiumSquare === 'triple-word' ? '#5B7FB8' : '#7E9CC4';
+                  const labelTextColor = isDouble ? diamondColor : starColor;
                   return (
                     <div className="absolute inset-0 rounded flex items-center justify-center" style={{ backgroundColor: fillBg }}>
                       {/* Dark semi-transparent overlay to tone down conspicuousness */}
@@ -696,7 +696,9 @@ export const WordSearchGrid = ({
                         const isStroke = premiumTileLabel === '2L' || premiumTileLabel === '3L';
                         const isSolid = premiumTileLabel === '2W' || premiumTileLabel === '3W';
                         // Defaults: diamonds rose, stars blue (3W deeper, 3L lighter)
-                        let solidColor = isStar ? (premiumTileLabel === '3W' ? '#60A5FA' : '#93C5FD') : '#FDCECB';
+                        let solidColor = isStar
+                          ? (premiumTileLabel === '3W' ? '#5B7FB8' : '#7E9CC4')
+                          : (premiumTileLabel === '2L' ? '#F2A8B6' : '#E8869A');
                         let strokeColor = solidColor;
                         let validatedOpacity: number | null = null;
                         if (feedback === 'correct') {
@@ -773,12 +775,12 @@ export const WordSearchGrid = ({
                       {/* Empty premium tile faint label (only when no letter) */}
                       {premiumTileLabel && !letter && (() => {
                         const labelColor = premiumTileLabel === '3W'
-                          ? '#6DAEFA'
+                          ? '#5B7FB8'
                           : premiumTileLabel === '3L'
-                            ? '#93C5FD'
+                            ? '#7E9CC4'
                             : premiumTileLabel === '2W'
-                              ? '#F88C9E'
-                              : '#FDCECB'; // 2L
+                              ? '#E8869A'
+                              : '#F2A8B6'; // 2L
                         return (
                           <span
                             className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none pointer-events-none"
