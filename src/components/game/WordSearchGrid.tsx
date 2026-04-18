@@ -659,7 +659,7 @@ export const WordSearchGrid = ({
                               style={{
                                 width: '100%',
                                 height: '100%',
-                                transform: 'rotate(45deg) scale(0.707)',
+                                transform: 'rotate(45deg) scale(0.74)',
                                 backgroundColor: premiumTileLabel === '2W' ? solidColor : 'transparent',
                                 border: premiumTileLabel === '2L' ? `2.5px solid ${strokeColor}` : 'none',
                                 borderRadius: '3px',
