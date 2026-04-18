@@ -612,7 +612,7 @@ export const WordSearchGrid = ({
                               backgroundColor: premiumSquare === 'double-letter' ? 'transparent' : diamondColor,
                               border: premiumSquare === 'double-letter' ? `2.5px solid ${diamondColor}` : 'none',
                               borderRadius: '3px',
-                              opacity: premiumSquare === 'double-letter' ? 0.25 : 0.1,
+                              opacity: 0.1,
                             }}
                           />
                         </div>
