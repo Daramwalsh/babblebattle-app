@@ -623,7 +623,7 @@ export const WordSearchGrid = ({
                           style={{ inset: 0, zIndex: 1, opacity: 0.1 }}
                           aria-hidden
                         >
-                          <svg viewBox="-6 -6 112 112" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+                          <svg viewBox="-3 -3 106 106" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                             <polygon
                               points="50,0 64.54,14.90 85.36,14.64 85.10,35.46 100,50 85.10,64.54 85.36,85.36 64.54,85.10 50,100 35.46,85.10 14.64,85.36 14.90,64.54 0,50 14.90,35.46 14.64,14.64 35.46,14.90"
                               fill={premiumSquare === 'triple-letter' ? 'none' : starColor}
