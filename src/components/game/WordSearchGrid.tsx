@@ -621,7 +621,7 @@ export const WordSearchGrid = ({
                       {/* Diamond shape for 2L (stroke) and 2W (solid), behind the letter */}
                       {(premiumTileLabel === '2L' || premiumTileLabel === '2W') && (() => {
                         // Default premium colors
-                        let solidColor = 'rgb(253 164 175)'; // 2W rose-300
+                        let solidColor = '#FDCECB'; // 2W default
                         let strokeColor = 'rgb(125 211 252)';  // 2L sky-300 (baby blue)
                         // Solid colors a hair darker than each validated tile (no opacity blend)
                         let validatedOpacity: number | null = null;
