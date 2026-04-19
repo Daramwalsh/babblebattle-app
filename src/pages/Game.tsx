@@ -925,6 +925,7 @@ const Game = () => {
               opponentId={game.game_participants.find(p => p.user_id !== userId)?.user_id}
             />
           )}
+          <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
         </div>
 
         <GazumpedOverlay
@@ -941,7 +942,6 @@ const Game = () => {
           onDismiss={() => setShowGazumped(false)}
         />
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
-        <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
 
         {/* What's New overlay — shown once per version on in-progress games */}
         {showWhatsNew && !isGameOver && <WhatsNewOverlay onDismiss={dismissWhatsNew} />}
