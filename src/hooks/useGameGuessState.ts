@@ -252,7 +252,11 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
           const myGuesses = wordHistory.filter(e => e.userId === userIdRef.current);
           const hadNearMiss = myGuesses.some(entry => {
             const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
-            return fb.filter(f => f === 'correct').length === wordLen - 1;
+            if (fb.length !== wordLen) return false;
+            const correctCount = fb.filter(f => f === 'correct').length;
+            if (correctCount === wordLen - 1) return true;
+            const allLettersInWord = fb.every(f => f === 'correct' || f === 'present' || f === 'purple');
+            return allLettersInWord && correctCount < wordLen;
           });
           if (!hadNearMiss) continue;
 
