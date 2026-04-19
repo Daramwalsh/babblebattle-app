@@ -1,8 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Trophy, Frown, PartyPopper, Swords, User, Users } from "lucide-react";
 import confetti from "canvas-confetti";
+
+const REACTION_EMOJIS = [
+  { emoji: "😡", label: "Angry" },
+  { emoji: "🤬", label: "Cursing" },
+  { emoji: "😂", label: "Laughing" },
+  { emoji: "😢", label: "Crying" },
+  { emoji: "👏", label: "Clapping" },
+  { emoji: "❤️", label: "Heart" },
+];
 
 interface Participant {
   user_id: string;
@@ -19,11 +29,13 @@ interface GameOverOverlayProps {
   participants: Participant[];
   gameStatus: string; // 'completed' | 'resigned'
   opponentId?: string;
+  onReaction?: (emoji: string) => void;
 }
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId }: GameOverOverlayProps) => {
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
+  const [reactionSent, setReactionSent] = useState(false);
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
   const opponent = participants.find(p => p.user_id !== userId);
@@ -122,6 +134,32 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
             </div>
           )}
         </div>
+
+        {/* Reaction bar — only when you lost */}
+        {isLoss && onReaction && (
+          <div className="flex flex-col items-center gap-2 w-full mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              {reactionSent ? "Reaction sent" : "Send a reaction"}
+            </p>
+            <div className="flex gap-2 bg-muted rounded-full px-3 py-2">
+              {REACTION_EMOJIS.map(({ emoji, label }) => (
+                <motion.button
+                  key={label}
+                  className="text-2xl bg-background/60 rounded-full w-10 h-10 flex items-center justify-center active:bg-background transition-colors disabled:opacity-40"
+                  whileTap={{ scale: 0.8 }}
+                  disabled={reactionSent}
+                  onClick={() => {
+                    onReaction(emoji);
+                    setReactionSent(true);
+                  }}
+                  aria-label={label}
+                >
+                  {emoji}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Action buttons */}
         <div className="flex flex-col gap-2 w-full mt-2">

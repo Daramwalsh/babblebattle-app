@@ -923,6 +923,12 @@ const Game = () => {
               participants={game.game_participants}
               gameStatus={game.status}
               opponentId={game.game_participants.find(p => p.user_id !== userId)?.user_id}
+              onReaction={async (emoji) => {
+                console.log('[Emoji] GameOver reaction:', emoji);
+                const { error } = await supabase.from('emoji_reactions').insert({ game_id: gameId!, sender_id: userId!, emoji });
+                if (error) console.error('[Emoji] DB insert error:', error);
+                channelRef.current?.send({ type: 'broadcast', event: 'emoji_reaction', payload: { user_id: userId, emoji } });
+              }}
             />
           )}
           <MultiplierFlash multiplier={multiplierFlash} onComplete={clearMultiplierFlash} />
