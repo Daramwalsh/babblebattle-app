@@ -526,7 +526,7 @@ export const WordSearchGrid = ({
                   premiumTriangleColor = "#4B7BD6";
                   break;
                 case 'double-word':
-                  premiumBorderClass = "border-[#8B1E3F]";
+                  premiumBorderClass = "border-[#B8324F]";
                   premiumTileLabel = "2W";
                   premiumTriangleColor = "#E8869A";
                   break;
@@ -541,7 +541,7 @@ export const WordSearchGrid = ({
                   premiumTriangleColor = "#F2A8B6";
                   break;
                 case 'center':
-                  premiumBorderClass = "border-[#8B1E3F]";
+                  premiumBorderClass = "border-[#B8324F]";
                   premiumTileLabel = "2W";
                   premiumTriangleColor = "#E8869A";
                   break;
