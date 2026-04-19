@@ -33,7 +33,7 @@ const MultiplierFlash = ({ multiplier, onComplete }: MultiplierFlashProps) => {
     <AnimatePresence>
       {multiplier && (
         <motion.div
-          className="absolute inset-0 z-[200] flex items-center justify-center pointer-events-none"
+          className="fixed inset-0 z-[9999] flex items-center justify-center pointer-events-none"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
