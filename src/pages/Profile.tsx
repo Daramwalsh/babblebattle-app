@@ -312,25 +312,48 @@ const Profile = () => {
         </Card>
 
         {/* Stats */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Stats</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.gamesPlayed}</p>
-                <p className="text-xs text-muted-foreground">Games Played</p>
+        {isOwnProfile ? (
+          <Card>
+            <CardHeader><CardTitle className="text-base">Stats</CardTitle></CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4 text-center">
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.gamesPlayed}</p>
+                  <p className="text-xs text-muted-foreground">Games Played</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.wins}</p>
+                  <p className="text-xs text-muted-foreground">Games Won</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.bestScore}</p>
+                  <p className="text-xs text-muted-foreground">Best Score</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.correctGuesses}</p>
+                  <p className="text-xs text-muted-foreground">Words Solved</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">
+                    {theirStats.gamesPlayed > 0 ? Math.round(theirStats.totalPoints / theirStats.gamesPlayed) : 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Avg Score</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.totalPoints}</p>
+                  <p className="text-xs text-muted-foreground">Total Points</p>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.gamesWon}</p>
-                <p className="text-xs text-muted-foreground">Games Won</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.totalScore}</p>
-                <p className="text-xs text-muted-foreground">Total Score</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        ) : (
+          <ComparisonStats
+            myStats={myStats}
+            theirStats={theirStats}
+            theirName={profile?.display_name || profile?.username || "Opponent"}
+            headToHead={headToHead}
+          />
+        )}
 
         {/* Own-profile-only sections */}
         {isOwnProfile && (
