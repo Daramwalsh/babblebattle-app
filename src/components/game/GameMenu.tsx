@@ -206,15 +206,22 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="bg-yellow-600 w-5 h-5 rounded-[2px] flex-shrink-0" />
-                  <span className="text-xs text-muted-foreground">Correct letter, wrong spot (both directions)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="bg-purple-600 w-5 h-5 rounded-[2px] flex-shrink-0" />
-                  <span className="text-xs text-muted-foreground">Correct letter, wrong spot (one direction only)</span>
+                  <span className="text-xs text-muted-foreground">Correct letter, wrong spot in this word</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="bg-muted w-5 h-5 rounded-[2px] flex-shrink-0" />
                   <span className="text-xs text-muted-foreground">Letter not in the word</span>
+                </div>
+                <div className="mt-2 pt-2 border-t border-border/40">
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">Crossover squares</p>
+                  <div className="flex items-start gap-2">
+                    <div className="bg-yellow-600 w-5 h-5 rounded-[2px] flex-shrink-0 mt-0.5" />
+                    <span className="text-xs text-muted-foreground"><span className="text-orange-400 font-medium">Orange</span> — letter belongs in both crossing words (just not at this square)</span>
+                  </div>
+                  <div className="flex items-start gap-2 mt-1.5">
+                    <div className="bg-purple-600 w-5 h-5 rounded-[2px] flex-shrink-0 mt-0.5" />
+                    <span className="text-xs text-muted-foreground"><span className="text-purple-400 font-medium">Purple</span> — letter belongs in only one of the two crossing words</span>
+                  </div>
                 </div>
               </div>
             </div>
