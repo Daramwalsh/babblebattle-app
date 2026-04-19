@@ -327,22 +327,29 @@ const Profile = () => {
                   <p className="text-xs text-muted-foreground">Games Won</p>
                 </div>
                 <div>
+                  <p className="text-2xl font-bold text-primary">
+                    {(() => {
+                      const d = theirStats.wins + theirStats.losses + theirStats.draws;
+                      return d > 0 ? Math.round((theirStats.wins / d) * 100) : 0;
+                    })()}%
+                  </p>
+                  <p className="text-xs text-muted-foreground">Win Rate</p>
+                </div>
+                <div>
                   <p className="text-2xl font-bold text-primary">{theirStats.bestScore}</p>
                   <p className="text-xs text-muted-foreground">Best Score</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-primary">{theirStats.correctGuesses}</p>
-                  <p className="text-xs text-muted-foreground">Words Solved</p>
+                  <p className="text-2xl font-bold text-primary">
+                    {theirStats.gamesPlayed > 0 ? Math.round(theirStats.correctGuesses / theirStats.gamesPlayed) : 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Avg Words / Game</p>
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-primary">
                     {theirStats.gamesPlayed > 0 ? Math.round(theirStats.totalPoints / theirStats.gamesPlayed) : 0}
                   </p>
                   <p className="text-xs text-muted-foreground">Avg Score</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-primary">{theirStats.totalPoints}</p>
-                  <p className="text-xs text-muted-foreground">Total Points</p>
                 </div>
               </div>
             </CardContent>
