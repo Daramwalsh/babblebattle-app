@@ -771,7 +771,7 @@ export const WordSearchGrid = ({
                         className={cn(
                           "absolute inset-0 flex items-center justify-center text-[15px] sm:text-xl md:text-2xl font-bold drop-shadow-sm",
                         )}
-                        style={{ zIndex: 3, lineHeight: 'normal', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'translateY(0.03em)', fontFamily: '"Roboto", sans-serif', fontWeight: 700, fontStretch: '100%' }}
+                        style={{ zIndex: 3, lineHeight: 'normal', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'translateY(0.03em)', fontFamily: '"Roboto", sans-serif', fontWeight: 800, fontStretch: '100%' }}
                       >
                         {letter}
                       </span>
