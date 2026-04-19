@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Trophy, Frown, PartyPopper, Swords, User, Users } from "lucide-react";
+import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock } from "lucide-react";
 import confetti from "canvas-confetti";
 
 const REACTION_EMOJIS = [
