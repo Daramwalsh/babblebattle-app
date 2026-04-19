@@ -11,6 +11,7 @@ import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import ComparisonStats from "@/components/profile/ComparisonStats";
 
 const Profile = () => {
   const navigate = useNavigate();
