@@ -135,8 +135,11 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
                   const myGuesses = wordHistory.filter(e => e.userId === guessState.userIdRef.current);
                   const hadNearMiss = myGuesses.some(entry => {
                     const fb = Array.isArray(entry.feedback) ? entry.feedback : [];
+                    if (fb.length !== gazumpWordLength) return false;
                     const correctCount = fb.filter(f => f === 'correct').length;
-                    return correctCount === gazumpWordLength - 1;
+                    if (correctCount === gazumpWordLength - 1) return true;
+                    const allLettersInWord = fb.every(f => f === 'correct' || f === 'present' || f === 'purple');
+                    return allLettersInWord && correctCount < gazumpWordLength;
                   });
                   const remainingUnsolved = guessState.wordsRef.current.filter(w => !w.is_solved && w.id !== g.word_id);
                   const isGameEnding = remainingUnsolved.length === 0;
