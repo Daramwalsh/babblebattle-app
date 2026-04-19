@@ -29,11 +29,13 @@ interface GameOverOverlayProps {
   participants: Participant[];
   gameStatus: string; // 'completed' | 'resigned'
   opponentId?: string;
+  onReaction?: (emoji: string) => void;
 }
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId }: GameOverOverlayProps) => {
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
+  const [reactionSent, setReactionSent] = useState(false);
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
   const opponent = participants.find(p => p.user_id !== userId);
