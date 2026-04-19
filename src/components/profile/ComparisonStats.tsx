@@ -94,8 +94,12 @@ const ComparisonStats = ({ myStats, theirStats, theirName, headToHead }: Props) 
 
         <Row label="Games Played" mine={myStats.gamesPlayed} theirs={theirStats.gamesPlayed} />
         <Row label="Wins" mine={myStats.wins} theirs={theirStats.wins} />
+        <Row
+          label="Win Rate"
+          mine={`${winRate(myStats)}%`}
+          theirs={`${winRate(theirStats)}%`}
+        />
         <Row label="Best Score" mine={myStats.bestScore} theirs={theirStats.bestScore} />
-        <Row label="Words Solved" mine={myStats.correctGuesses} theirs={theirStats.correctGuesses} />
         <Row
           label="Avg Words / Game"
           mine={avg(myStats.correctGuesses, myStats.gamesPlayed)}
