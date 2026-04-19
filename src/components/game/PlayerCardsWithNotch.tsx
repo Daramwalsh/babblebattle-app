@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from "react";
+import React, { useRef, useState, useEffect, useLayoutEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Pointer } from "lucide-react";
@@ -160,12 +160,17 @@ const PlayerCardsWithNotch = ({
     });
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     measure();
+    const rafId = requestAnimationFrame(measure);
     const observer = new ResizeObserver(measure);
     if (containerRef.current) observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [measure]);
+
 
   const turnIdx = sortedParticipants.findIndex(
     (p) => currentTurnUserId === p.user_id
