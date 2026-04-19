@@ -20,6 +20,12 @@ interface Props {
 
 const avg = (total: number, n: number) => (n > 0 ? Math.round(total / n) : 0);
 
+// Win rate uses multiplayer-finished games only (wins+losses+draws are only tallied in multiplayer outcomes)
+const winRate = (s: StatBlock) => {
+  const denom = s.wins + s.losses + s.draws;
+  return denom > 0 ? Math.round((s.wins / denom) * 100) : 0;
+};
+
 const Row = ({
   label,
   mine,
