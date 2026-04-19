@@ -135,6 +135,32 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
           )}
         </div>
 
+        {/* Reaction bar — only when you lost */}
+        {isLoss && onReaction && (
+          <div className="flex flex-col items-center gap-2 w-full mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              {reactionSent ? "Reaction sent" : "Send a reaction"}
+            </p>
+            <div className="flex gap-2 bg-muted rounded-full px-3 py-2">
+              {REACTION_EMOJIS.map(({ emoji, label }) => (
+                <motion.button
+                  key={label}
+                  className="text-2xl bg-background/60 rounded-full w-10 h-10 flex items-center justify-center active:bg-background transition-colors disabled:opacity-40"
+                  whileTap={{ scale: 0.8 }}
+                  disabled={reactionSent}
+                  onClick={() => {
+                    onReaction(emoji);
+                    setReactionSent(true);
+                  }}
+                  aria-label={label}
+                >
+                  {emoji}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Action buttons */}
         <div className="flex flex-col gap-2 w-full mt-2">
           {isMultiplayer ? (
