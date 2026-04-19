@@ -473,6 +473,8 @@ export type Database = {
       }
       player_stats: {
         Row: {
+          best_score: number
+          correct_guesses: number
           created_at: string
           draws: number
           games_played: number
@@ -484,6 +486,8 @@ export type Database = {
           wins: number
         }
         Insert: {
+          best_score?: number
+          correct_guesses?: number
           created_at?: string
           draws?: number
           games_played?: number
@@ -495,6 +499,8 @@ export type Database = {
           wins?: number
         }
         Update: {
+          best_score?: number
+          correct_guesses?: number
           created_at?: string
           draws?: number
           games_played?: number

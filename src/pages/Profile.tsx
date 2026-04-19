@@ -11,6 +11,7 @@ import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import ComparisonStats from "@/components/profile/ComparisonStats";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -38,7 +39,19 @@ const Profile = () => {
   const [blockUsername, setBlockUsername] = useState("");
 
   // Stats
-  const [stats, setStats] = useState({ gamesPlayed: 0, gamesWon: 0, totalScore: 0 });
+  type StatBlock = {
+    gamesPlayed: number;
+    wins: number;
+    losses: number;
+    draws: number;
+    totalPoints: number;
+    bestScore: number;
+    correctGuesses: number;
+  };
+  const emptyStats: StatBlock = { gamesPlayed: 0, wins: 0, losses: 0, draws: 0, totalPoints: 0, bestScore: 0, correctGuesses: 0 };
+  const [myStats, setMyStats] = useState<StatBlock>(emptyStats);
+  const [theirStats, setTheirStats] = useState<StatBlock>(emptyStats);
+  const [headToHead, setHeadToHead] = useState<{ wins: number; losses: number; draws: number; played: number } | null>(null);
 
   // Determine if viewing own profile
   const isOwnProfile = !profileId || (user && profileId === user.id);
@@ -50,26 +63,70 @@ const Profile = () => {
       setUser(currentUser);
 
       const targetId = profileId || currentUser.id;
+      const viewingOther = targetId !== currentUser.id;
 
       const { data: profileData } = await supabase
         .from("profiles").select("*").eq("id", targetId).single();
-      
+
       if (profileData) {
         setProfile(profileData);
         setUsername(profileData.username || "");
         setDisplayName(profileData.display_name || "");
       }
 
-      // Fetch stats
-      // Use player_stats table for accurate win/loss data (server-computed via record_game_stats)
-      const { data: statsData } = await supabase
+      // Fetch stats for the target user (and current user if comparing)
+      const userIds = viewingOther ? [currentUser.id, targetId] : [targetId];
+      const { data: statsRows } = await supabase
         .from("player_stats")
-        .select("games_played, wins, total_points")
-        .eq("user_id", targetId)
-        .single();
+        .select("user_id, games_played, wins, losses, draws, total_points, best_score, correct_guesses")
+        .in("user_id", userIds);
 
-      if (statsData) {
-        setStats({ gamesPlayed: statsData.games_played, gamesWon: statsData.wins, totalScore: statsData.total_points });
+      const toBlock = (row: any): StatBlock => ({
+        gamesPlayed: row?.games_played ?? 0,
+        wins: row?.wins ?? 0,
+        losses: row?.losses ?? 0,
+        draws: row?.draws ?? 0,
+        totalPoints: row?.total_points ?? 0,
+        bestScore: row?.best_score ?? 0,
+        correctGuesses: row?.correct_guesses ?? 0,
+      });
+
+      const targetRow = statsRows?.find(r => r.user_id === targetId);
+      setTheirStats(toBlock(targetRow));
+      if (viewingOther) {
+        const myRow = statsRows?.find(r => r.user_id === currentUser.id);
+        setMyStats(toBlock(myRow));
+
+        // Head-to-head: finished games where both users participated
+        const [{ data: myGames }, { data: theirGames }] = await Promise.all([
+          supabase
+            .from("game_participants")
+            .select("game_id, score, games:game_id(status)")
+            .eq("user_id", currentUser.id)
+            .eq("status", "accepted"),
+          supabase
+            .from("game_participants")
+            .select("game_id, score")
+            .eq("user_id", targetId)
+            .eq("status", "accepted"),
+        ]);
+
+        const theirByGame = new Map<string, number>();
+        (theirGames || []).forEach((r: any) => theirByGame.set(r.game_id, r.score));
+
+        let h2hWins = 0, h2hLosses = 0, h2hDraws = 0, h2hPlayed = 0;
+        (myGames || []).forEach((row: any) => {
+          const game = row.games;
+          if (!game || (game.status !== "completed" && game.status !== "resigned")) return;
+          if (!theirByGame.has(row.game_id)) return;
+          h2hPlayed += 1;
+          const theirScore = theirByGame.get(row.game_id)!;
+          if (row.score > theirScore) h2hWins += 1;
+          else if (row.score < theirScore) h2hLosses += 1;
+          else h2hDraws += 1;
+        });
+
+        setHeadToHead({ wins: h2hWins, losses: h2hLosses, draws: h2hDraws, played: h2hPlayed });
       }
 
       // Fetch blocked users only for own profile
@@ -256,25 +313,48 @@ const Profile = () => {
         </Card>
 
         {/* Stats */}
-        <Card>
-          <CardHeader><CardTitle className="text-base">Stats</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.gamesPlayed}</p>
-                <p className="text-xs text-muted-foreground">Games Played</p>
+        {isOwnProfile ? (
+          <Card>
+            <CardHeader><CardTitle className="text-base">Stats</CardTitle></CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4 text-center">
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.gamesPlayed}</p>
+                  <p className="text-xs text-muted-foreground">Games Played</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.wins}</p>
+                  <p className="text-xs text-muted-foreground">Games Won</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.bestScore}</p>
+                  <p className="text-xs text-muted-foreground">Best Score</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.correctGuesses}</p>
+                  <p className="text-xs text-muted-foreground">Words Solved</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">
+                    {theirStats.gamesPlayed > 0 ? Math.round(theirStats.totalPoints / theirStats.gamesPlayed) : 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">Avg Score</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-primary">{theirStats.totalPoints}</p>
+                  <p className="text-xs text-muted-foreground">Total Points</p>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.gamesWon}</p>
-                <p className="text-xs text-muted-foreground">Games Won</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-primary">{stats.totalScore}</p>
-                <p className="text-xs text-muted-foreground">Total Score</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        ) : (
+          <ComparisonStats
+            myStats={myStats}
+            theirStats={theirStats}
+            theirName={profile?.display_name || profile?.username || "Opponent"}
+            headToHead={headToHead}
+          />
+        )}
 
         {/* Own-profile-only sections */}
         {isOwnProfile && (
