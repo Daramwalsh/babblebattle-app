@@ -20,11 +20,14 @@ const HowToPlayContent = () => (
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-orange-500 text-white shrink-0">B</span>
-          <span><span className="text-orange-400 font-medium">Orange</span> — wrong spot</span>
+          <span><span className="text-orange-400 font-medium">Orange</span> — wrong spot in this word</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-purple-500 text-white shrink-0">C</span>
-          <span><span className="text-purple-400 font-medium">Purple</span> — wrong spot, one direction only</span>
+          <span><span className="text-purple-400 font-medium">Purple</span> — only at a crossover square; appears in just one of the two crossing words</span>
+        </div>
+        <div className="col-span-2 mt-1 text-[11px] leading-snug text-muted-foreground/90">
+          On <span className="text-orange-400 font-medium">crossover squares</span>, an <span className="text-orange-400 font-medium">orange</span> letter belongs in both crossing words (just not at this square). A <span className="text-purple-400 font-medium">purple</span> letter only belongs in one of them.
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-muted text-muted-foreground shrink-0">D</span>
