@@ -50,7 +50,8 @@ const formatDuration = (ms: number): string => {
 const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
-  const [reactionSent, setReactionSent] = useState(false);
+  const [sentEmoji, setSentEmoji] = useState<string | null>(null);
+  const reactionSent = sentEmoji !== null;
 
   const duration = startedAt && endedAt
     ? formatDuration(new Date(endedAt).getTime() - new Date(startedAt).getTime())
