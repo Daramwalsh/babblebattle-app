@@ -20,6 +20,12 @@ interface Props {
 
 const avg = (total: number, n: number) => (n > 0 ? Math.round(total / n) : 0);
 
+// Win rate uses multiplayer-finished games only (wins+losses+draws are only tallied in multiplayer outcomes)
+const winRate = (s: StatBlock) => {
+  const denom = s.wins + s.losses + s.draws;
+  return denom > 0 ? Math.round((s.wins / denom) * 100) : 0;
+};
+
 const Row = ({
   label,
   mine,
@@ -94,8 +100,12 @@ const ComparisonStats = ({ myStats, theirStats, theirName, headToHead }: Props) 
 
         <Row label="Games Played" mine={myStats.gamesPlayed} theirs={theirStats.gamesPlayed} />
         <Row label="Wins" mine={myStats.wins} theirs={theirStats.wins} />
+        <Row
+          label="Win Rate"
+          mine={`${winRate(myStats)}%`}
+          theirs={`${winRate(theirStats)}%`}
+        />
         <Row label="Best Score" mine={myStats.bestScore} theirs={theirStats.bestScore} />
-        <Row label="Words Solved" mine={myStats.correctGuesses} theirs={theirStats.correctGuesses} />
         <Row
           label="Avg Words / Game"
           mine={avg(myStats.correctGuesses, myStats.gamesPlayed)}
