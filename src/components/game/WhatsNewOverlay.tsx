@@ -3,7 +3,7 @@ import { X, Sparkles } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 import { PremiumTilePreview, type PremiumTileType } from "./PremiumTilePreview";
 
-const WHATS_NEW_VERSION = "v2";
+const WHATS_NEW_VERSION = "v3";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
