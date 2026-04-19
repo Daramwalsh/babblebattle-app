@@ -133,6 +133,13 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
           <p className="text-xs text-muted-foreground -mt-2">Game ended by resignation</p>
         )}
 
+        {duration && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground -mt-1">
+            <Clock className="h-3.5 w-3.5" />
+            <span>Played for {duration}</span>
+          </div>
+        )}
+
         {/* Scores */}
         <div className={`w-full grid ${isMultiplayer ? "grid-cols-2" : "grid-cols-1"} gap-3 mt-2`}>
           {/* My score */}
