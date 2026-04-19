@@ -923,6 +923,8 @@ const Game = () => {
               participants={game.game_participants}
               gameStatus={game.status}
               opponentId={game.game_participants.find(p => p.user_id !== userId)?.user_id}
+              startedAt={game.created_at}
+              endedAt={game.updated_at}
               onReaction={async (emoji) => {
                 console.log('[Emoji] GameOver reaction:', emoji);
                 const { error } = await supabase.from('emoji_reactions').insert({ game_id: gameId!, sender_id: userId!, emoji });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Trophy, Frown, PartyPopper, Swords, User, Users } from "lucide-react";
+import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock } from "lucide-react";
 import confetti from "canvas-confetti";
 
 const REACTION_EMOJIS = [
@@ -30,12 +30,31 @@ interface GameOverOverlayProps {
   gameStatus: string; // 'completed' | 'resigned'
   opponentId?: string;
   onReaction?: (emoji: string) => void;
+  startedAt?: string;
+  endedAt?: string;
 }
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction }: GameOverOverlayProps) => {
+const formatDuration = (ms: number): string => {
+  if (!ms || ms < 0) return "";
+  const totalSec = Math.floor(ms / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${seconds}s`;
+  return `${seconds}s`;
+};
+
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
   const [reactionSent, setReactionSent] = useState(false);
+
+  const duration = startedAt && endedAt
+    ? formatDuration(new Date(endedAt).getTime() - new Date(startedAt).getTime())
+    : "";
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
   const opponent = participants.find(p => p.user_id !== userId);
@@ -112,6 +131,13 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
         {gameStatus === "resigned" && (
           <p className="text-xs text-muted-foreground -mt-2">Game ended by resignation</p>
+        )}
+
+        {duration && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground -mt-1">
+            <Clock className="h-3.5 w-3.5" />
+            <span>Played for {duration}</span>
+          </div>
         )}
 
         {/* Scores */}
