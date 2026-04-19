@@ -18,16 +18,16 @@ const MultiplierFlash = ({ multiplier, onComplete }: MultiplierFlashProps) => {
 
   const letters = multiplier === 3 ? TRIPLE_LETTERS : DOUBLE_LETTERS;
 
-  // Rose/coral palette matching 2W/3W board squares
+  // Match 2W (crimson) and 3W (blue) tile border colors
   const color = multiplier === 3
-    ? "#fb7185"   // rose-400 (3W tile color)
-    : "#fda4af";  // rose-300 (2W tile color)
+    ? "#1E5FD9"   // 3W tile border
+    : "#B8324F";  // 2W tile border
   const glowColor = multiplier === 3
-    ? "rgba(251, 113, 133, 0.5)"
-    : "rgba(253, 164, 175, 0.5)";
+    ? "rgba(30, 95, 217, 0.55)"
+    : "rgba(184, 50, 79, 0.55)";
   const strokeColor = multiplier === 3
-    ? "rgba(255, 200, 210, 0.7)"
-    : "rgba(255, 220, 225, 0.7)";
+    ? "rgba(180, 205, 255, 0.75)"
+    : "rgba(255, 200, 210, 0.75)";
 
   return (
     <AnimatePresence>
