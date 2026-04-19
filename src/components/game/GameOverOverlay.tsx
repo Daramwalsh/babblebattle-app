@@ -1,8 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Trophy, Frown, PartyPopper, Swords, User, Users } from "lucide-react";
 import confetti from "canvas-confetti";
+
+const REACTION_EMOJIS = [
+  { emoji: "😡", label: "Angry" },
+  { emoji: "🤬", label: "Cursing" },
+  { emoji: "😂", label: "Laughing" },
+  { emoji: "😢", label: "Crying" },
+  { emoji: "👏", label: "Clapping" },
+  { emoji: "❤️", label: "Heart" },
+];
 
 interface Participant {
   user_id: string;
