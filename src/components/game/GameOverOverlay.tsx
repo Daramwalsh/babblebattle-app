@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock } from "lucide-react";
+import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock, Check } from "lucide-react";
 import confetti from "canvas-confetti";
 
 const REACTION_EMOJIS = [
@@ -50,7 +50,8 @@ const formatDuration = (ms: number): string => {
 const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
-  const [reactionSent, setReactionSent] = useState(false);
+  const [sentEmoji, setSentEmoji] = useState<string | null>(null);
+  const reactionSent = sentEmoji !== null;
 
   const duration = startedAt && endedAt
     ? formatDuration(new Date(endedAt).getTime() - new Date(startedAt).getTime())
@@ -99,7 +100,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
   };
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
       <div className="flex flex-col items-center gap-4 p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] text-center">
         {/* Icon */}
         {isMultiplayer ? (
@@ -164,25 +165,42 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
         {/* Reaction bar — only when you lost */}
         {isLoss && onReaction && (
           <div className="flex flex-col items-center gap-2 w-full mt-1">
-            <p className="text-xs font-medium text-muted-foreground">
-              {reactionSent ? "Reaction sent" : "Send a reaction"}
+            <p className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              {reactionSent ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-primary" />
+                  <span>Reaction sent</span>
+                </>
+              ) : (
+                "Send a reaction"
+              )}
             </p>
             <div className="flex gap-2 bg-muted rounded-full px-3 py-2">
-              {REACTION_EMOJIS.map(({ emoji, label }) => (
-                <motion.button
-                  key={label}
-                  className="text-2xl bg-background/60 rounded-full w-10 h-10 flex items-center justify-center active:bg-background transition-colors disabled:opacity-40"
-                  whileTap={{ scale: 0.8 }}
-                  disabled={reactionSent}
-                  onClick={() => {
-                    onReaction(emoji);
-                    setReactionSent(true);
-                  }}
-                  aria-label={label}
-                >
-                  {emoji}
-                </motion.button>
-              ))}
+              {REACTION_EMOJIS.map(({ emoji, label }) => {
+                const isSelected = sentEmoji === emoji;
+                const isOther = reactionSent && !isSelected;
+                return (
+                  <motion.button
+                    key={label}
+                    className={`text-2xl rounded-full w-10 h-10 flex items-center justify-center transition-all ${
+                      isSelected
+                        ? "bg-primary/20 ring-2 ring-primary"
+                        : "bg-background/60 active:bg-background"
+                    } ${isOther ? "opacity-30" : ""}`}
+                    animate={isSelected ? { scale: [1, 1.4, 1.15] } : { scale: 1 }}
+                    transition={{ duration: 0.4 }}
+                    whileTap={{ scale: 0.8 }}
+                    disabled={reactionSent}
+                    onClick={() => {
+                      onReaction(emoji);
+                      setSentEmoji(emoji);
+                    }}
+                    aria-label={label}
+                  >
+                    {emoji}
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
         )}
