@@ -18,7 +18,7 @@ const STAR_POINTS =
 const BORDER_COLORS: Record<PremiumTileType, string> = {
   "3W": "#1E5FD9",
   "3L": "#4A85E8",
-  "2W": "#E04B6F",
+  "2W": "#8B1E3F",
   "2L": "#EC7A92",
 };
 
