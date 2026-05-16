@@ -316,6 +316,7 @@ const Game = () => {
 
   // ─── Key press / backspace handlers ───
   const handleKeyPress = useCallback((key: string) => {
+    if (exhaustedLettersRef.current.has(key)) return;
     const currentActiveId = activeWordIdRefLocal.current;
     if (!currentActiveId) return;
     const latestWords = wordsRef.current;
