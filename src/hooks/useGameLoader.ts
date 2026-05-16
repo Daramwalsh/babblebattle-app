@@ -198,6 +198,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
     activeWordId, setActiveWordIdSafe,
     activeWordIdRefLocal,
     dictionary,
+    boardLetterCounts,
     updateSolvedCells,
   };
 }
