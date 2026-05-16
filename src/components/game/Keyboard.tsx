@@ -131,7 +131,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                   aria-hidden
                   className="absolute inset-0 pointer-events-none"
                   style={{
-                    background: 'linear-gradient(to top right, transparent calc(50% - 2px), currentColor calc(50% - 2px), currentColor calc(50% + 2px), transparent calc(50% + 2px))',
+                    background: 'linear-gradient(to top right, transparent calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% + 2px), transparent calc(50% + 2px))',
                   }}
                 />
               )}
