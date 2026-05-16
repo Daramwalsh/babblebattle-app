@@ -1009,6 +1009,7 @@ const Game = () => {
               onBackspace={handleBackspace}
               onEnter={handleEnter}
               usedKeys={usedKeys}
+              exhaustedKeys={exhaustedLetters}
               disabled={!activeWordId || (isMultiplayer && !isMyTurn) || isSubmitting}
             />
           </div>
