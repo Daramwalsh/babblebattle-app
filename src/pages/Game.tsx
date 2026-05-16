@@ -162,7 +162,7 @@ const Game = () => {
   const {
     game, setGame, words, setWords, board, loading, userId,
     solvedCells, wordCells, activeWordId, setActiveWordIdSafe,
-    activeWordIdRefLocal, dictionary, updateSolvedCells,
+    activeWordIdRefLocal, dictionary, updateSolvedCells, boardLetterCounts,
   } = loader;
 
   const {
