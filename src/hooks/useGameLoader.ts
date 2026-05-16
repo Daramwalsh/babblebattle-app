@@ -171,6 +171,16 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
           guessState.setLastPlayedWordId(banner.lastPlayedWordId);
         }
       }
+      // Fetch aggregate letter counts (safe — no positional info)
+      try {
+        const { data: lc } = await (supabase as any).rpc('get_game_letter_counts', { p_game_id: gameId });
+        if (lc && typeof lc === 'object' && !lc.error) {
+          const m = new Map<string, number>();
+          for (const [k, v] of Object.entries(lc)) m.set(k, v as number);
+          setBoardLetterCounts(m);
+        }
+      } catch (e) { console.warn('letter counts fetch failed', e); }
+
       setLoading(false);
     };
     fetchGame();
