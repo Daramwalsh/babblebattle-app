@@ -1,4 +1,21 @@
-import { Crosshair, CircleDot, Star, Trophy } from "lucide-react";
+import { Crosshair, CircleDot, Star, Trophy, Keyboard } from "lucide-react";
+
+const ExhaustedKeyMini = () => (
+  <span
+    className="relative inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-white text-black shrink-0 overflow-hidden"
+    style={{ opacity: 0.85 }}
+    aria-hidden
+  >
+    E
+    <span
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        background:
+          'linear-gradient(to top right, transparent calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% + 1.5px), transparent calc(50% + 1.5px))',
+      }}
+    />
+  </span>
+);
 
 const HowToPlayContent = () => (
   <div className="space-y-3 text-sm text-muted-foreground">
@@ -46,6 +63,16 @@ const HowToPlayContent = () => (
         <Star className="h-4 w-4 text-yellow-500 shrink-0" /> Scoring
       </p>
       <p>Guess a word correctly to win its points. Letter values plus <span className="text-blue-400 font-medium">2L/3L</span> and <span className="text-primary font-medium">2W/3W</span> board multipliers.</p>
+    </div>
+
+    <div className="rounded-lg border bg-card p-4 space-y-2">
+      <p className="font-medium text-foreground flex items-center gap-1.5">
+        <Keyboard className="h-4 w-4 text-primary shrink-0" /> Exhausted Letters
+      </p>
+      <div className="flex items-center gap-2 text-xs">
+        <ExhaustedKeyMini />
+        <span>A diagonal line through a keyboard key means every instance of that letter on the board has already been guessed.</span>
+      </div>
     </div>
 
     <div className="rounded-lg border bg-card p-4 space-y-1">
