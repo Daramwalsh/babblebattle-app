@@ -23,7 +23,7 @@ const LETTER_POINTS: Record<string, number> = {
   W: 4, X: 8, Y: 4, Z: 10,
 };
 
-export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(), disabled = false }: KeyboardProps) => {
+export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(), exhaustedKeys, disabled = false }: KeyboardProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [keySize, setKeySize] = useState(0);
 
