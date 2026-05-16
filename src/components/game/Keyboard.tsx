@@ -70,6 +70,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
 
   const handleKeyClick = (key: string) => {
     if (disabled) return;
+    if (key !== 'ENTER' && key !== 'BACK' && exhaustedKeys?.has(key)) return;
 
     setPressedKey(key);
     setTimeout(() => setPressedKey(null), 150);
