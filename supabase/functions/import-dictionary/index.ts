@@ -29,10 +29,17 @@ Deno.serve(async (req) => {
     const res = await fetch(sourceUrl);
     if (!res.ok || !res.body) throw new Error(`fetch failed: ${res.status}`);
 
-    // Decompress gzip
-    const ds = new DecompressionStream("gzip");
-    const decompressed = res.body.pipeThrough(ds);
-    const text = await new Response(decompressed).text();
+    // Read raw bytes, detect gzip magic (1f 8b). Some hosts auto-decode .gz
+    // and return plain text — handle both transparently.
+    const buf = new Uint8Array(await res.arrayBuffer());
+    let text: string;
+    if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b) {
+      const ds = new DecompressionStream("gzip");
+      const stream = new Blob([buf]).stream().pipeThrough(ds);
+      text = await new Response(stream).text();
+    } else {
+      text = new TextDecoder().decode(buf);
+    }
 
     const lines = text.split("\n");
     console.log("[import-dictionary] lines", lines.length);
