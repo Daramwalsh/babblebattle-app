@@ -114,7 +114,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                     : 'border-t-white/90 border-l-white/80 border-b-gray-300 border-r-gray-300'
                 }
                 ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
-                ${isExhausted ? 'opacity-40 line-through cursor-not-allowed' : ''}
+                ${isExhausted ? 'opacity-50 cursor-not-allowed overflow-hidden' : ''}
                 active:scale-90
               `}
               variant="secondary"
@@ -125,6 +125,15 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 <span className="absolute top-[2px] right-[2px] sm:top-1 sm:right-1 text-[11px] sm:text-[13px] font-bold opacity-70 leading-none pointer-events-none">
                   {LETTER_POINTS[key]}
                 </span>
+              )}
+              {isExhausted && (
+                <span
+                  aria-hidden
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background: 'linear-gradient(to top right, transparent calc(50% - 2px), currentColor calc(50% - 2px), currentColor calc(50% + 2px), transparent calc(50% + 2px))',
+                  }}
+                />
               )}
             </Button>
             );
