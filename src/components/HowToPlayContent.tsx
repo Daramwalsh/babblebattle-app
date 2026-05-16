@@ -1,4 +1,21 @@
-import { Crosshair, CircleDot, Star, Trophy } from "lucide-react";
+import { Crosshair, CircleDot, Star, Trophy, Keyboard } from "lucide-react";
+
+const ExhaustedKeyMini = () => (
+  <span
+    className="relative inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-white text-black shrink-0 overflow-hidden"
+    style={{ opacity: 0.85 }}
+    aria-hidden
+  >
+    E
+    <span
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        background:
+          'linear-gradient(to top right, transparent calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% + 1.5px), transparent calc(50% + 1.5px))',
+      }}
+    />
+  </span>
+);
 
 const HowToPlayContent = () => (
   <div className="space-y-3 text-sm text-muted-foreground">
