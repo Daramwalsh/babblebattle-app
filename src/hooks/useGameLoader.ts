@@ -34,6 +34,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
   const [wordCells, setWordCells] = useState<Set<string>>(new Set());
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
+  const [boardLetterCounts, setBoardLetterCounts] = useState<Map<string, number>>(new Map());
 
   const activeWordIdRef = guessState.wordsRef; // re-use pattern; see below
   const activeWordIdRefLocal = useState({ current: null as string | null })[0];
