@@ -7,6 +7,7 @@ interface KeyboardProps {
   onBackspace: () => void;
   onEnter: () => void;
   usedKeys?: Map<string, 'correct' | 'present' | 'absent' | 'purple'>;
+  exhaustedKeys?: Set<string>;
   disabled?: boolean;
 }
 
@@ -22,7 +23,7 @@ const LETTER_POINTS: Record<string, number> = {
   W: 4, X: 8, Y: 4, Z: 10,
 };
 
-export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(), disabled = false }: KeyboardProps) => {
+export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(), exhaustedKeys, disabled = false }: KeyboardProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [keySize, setKeySize] = useState(0);
 
@@ -69,6 +70,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
 
   const handleKeyClick = (key: string) => {
     if (disabled) return;
+    if (key !== 'ENTER' && key !== 'BACK' && exhaustedKeys?.has(key)) return;
 
     setPressedKey(key);
     setTimeout(() => setPressedKey(null), 150);
@@ -86,11 +88,13 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
     <div ref={containerRef} className="w-full max-w-2xl mx-auto flex flex-col gap-0.5 sm:gap-1 h-full select-none">
       {KEYBOARD_ROWS.map((row, rowIdx) => (
         <div key={rowIdx} className="flex justify-center gap-0.5 sm:gap-1">
-          {row.map((key) => (
+          {row.map((key) => {
+            const isExhausted = key !== 'ENTER' && key !== 'BACK' && exhaustedKeys?.has(key);
+            return (
             <Button
               key={key}
               onClick={() => handleKeyClick(key)}
-              disabled={disabled}
+              disabled={disabled || isExhausted}
               style={{
                 height: keySize > 0 ? `${keySize}px` : undefined,
                 minHeight: '2rem',
@@ -110,6 +114,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                     : 'border-t-white/90 border-l-white/80 border-b-gray-300 border-r-gray-300'
                 }
                 ${key !== 'ENTER' && key !== 'BACK' ? getKeyStyle(key) : key === 'BACK' ? getKeyStyle(key) : ''}
+                ${isExhausted ? 'opacity-40 line-through cursor-not-allowed' : ''}
                 active:scale-90
               `}
               variant="secondary"
@@ -122,7 +127,8 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 </span>
               )}
             </Button>
-          ))}
+            );
+          })}
         </div>
       ))}
     </div>
