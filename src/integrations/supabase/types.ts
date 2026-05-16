@@ -65,6 +65,21 @@ export type Database = {
           },
         ]
       }
+      dictionary: {
+        Row: {
+          meaning: string
+          word: string
+        }
+        Insert: {
+          meaning: string
+          word: string
+        }
+        Update: {
+          meaning?: string
+          word?: string
+        }
+        Relationships: []
+      }
       emoji_reactions: {
         Row: {
           created_at: string
