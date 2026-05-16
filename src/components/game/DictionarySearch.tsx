@@ -17,18 +17,13 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
   const proxyInputRef = useRef<HTMLInputElement>(null);
   const shouldFocusRef = useRef(false);
 
-  // Fetch definition from free dictionary API
+  // Fetch definition from the CSW21 dictionary table
   const fetchDefinition = useCallback(async (word: string) => {
     setResult(prev => prev ? { ...prev, defLoading: true } : null);
     try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
-        setResult(prev => prev ? { ...prev, definition: meaning || "No definition found.", defLoading: false } : null);
-      } else {
-        setResult(prev => prev ? { ...prev, definition: "No definition found.", defLoading: false } : null);
-      }
+      const { fetchWordMeaning } = await import('@/lib/wordMeaning');
+      const meaning = await fetchWordMeaning(word);
+      setResult(prev => prev ? { ...prev, definition: meaning, defLoading: false } : null);
     } catch {
       setResult(prev => prev ? { ...prev, definition: "Unable to load definition.", defLoading: false } : null);
     }
