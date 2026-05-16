@@ -7,6 +7,7 @@ interface KeyboardProps {
   onBackspace: () => void;
   onEnter: () => void;
   usedKeys?: Map<string, 'correct' | 'present' | 'absent' | 'purple'>;
+  exhaustedKeys?: Set<string>;
   disabled?: boolean;
 }
 
