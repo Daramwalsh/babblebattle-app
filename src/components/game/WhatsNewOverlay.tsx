@@ -1,9 +1,8 @@
 import { useState, useCallback } from "react";
 import { X, Sparkles, BookOpen } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
-import { PremiumTilePreview, type PremiumTileType } from "./PremiumTilePreview";
 
-const WHATS_NEW_VERSION = "v4";
+const WHATS_NEW_VERSION = "v5";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
@@ -21,23 +20,6 @@ export function useWhatsNewOverlay() {
 interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
-
-const LABEL_COLORS: Record<PremiumTileType, string> = {
-  "2L": "#F2A8B6",
-  "2W": "#E8869A",
-  "3L": "#7AA0E5",
-  "3W": "#4B7BD6",
-};
-
-const PremiumRow = ({ type, description }: { type: PremiumTileType; description: string }) => (
-  <div className="flex items-center gap-3">
-    <PremiumTilePreview type={type} size={44} />
-    <div className="flex items-baseline gap-2 min-w-0">
-      <span className="text-sm font-black tracking-wide flex-shrink-0" style={{ color: LABEL_COLORS[type] }}>{type}</span>
-      <span className="text-xs text-muted-foreground">{description}</span>
-    </div>
-  </div>
-);
 
 const ExhaustedKeyPreview = () => (
   <div
@@ -101,7 +83,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           </div>
 
           {/* Dictionary update */}
-          <div className="px-6 pb-3">
+          <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
                 <BookOpen className="h-4 w-4 text-primary" />
@@ -110,23 +92,6 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Definitions now come from our own built-in dictionary — faster lookups and broader coverage for every solved word.
               </p>
-            </div>
-          </div>
-
-          {/* Premium tile shapes */}
-          <div className="px-6 pb-4">
-            <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-1">New Bonus Tile Look</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-4">
-                Bonus squares updated to a simpler shape system
-              </p>
-
-              <div className="space-y-2.5">
-                <PremiumRow type="2L" description="Double Letter Points" />
-                <PremiumRow type="2W" description="Double Word Points" />
-                <PremiumRow type="3L" description="Triple Letter Points" />
-                <PremiumRow type="3W" description="Triple Word Points" />
-              </div>
             </div>
           </div>
 
