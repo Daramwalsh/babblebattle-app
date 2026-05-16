@@ -241,6 +241,24 @@ const Game = () => {
     return activeWord ? getPrefilledGuess(activeWord, words) : '';
   }, [activeWordId, words, getPrefilledGuess]);
 
+  /** Letters where every tile on the board has been correctly placed. */
+  const exhaustedLetters = useMemo(() => {
+    if (boardLetterCounts.size === 0) return new Set<string>();
+    const solvedCounts = new Map<string, number>();
+    solvedCells.forEach(key => {
+      const [r, c] = key.split('-').map(Number);
+      const letter = board[r]?.[c]?.letter;
+      if (letter) solvedCounts.set(letter, (solvedCounts.get(letter) || 0) + 1);
+    });
+    const exhausted = new Set<string>();
+    for (const [letter, total] of boardLetterCounts) {
+      if ((solvedCounts.get(letter) || 0) >= total) exhausted.add(letter);
+    }
+    return exhausted;
+  }, [boardLetterCounts, solvedCells, board]);
+  const exhaustedLettersRef = useRef(exhaustedLetters);
+  useEffect(() => { exhaustedLettersRef.current = exhaustedLetters; }, [exhaustedLetters]);
+
   // Merge prefilled letters into guesses when words change
   useEffect(() => {
     if (words.length === 0 || board.length === 0) return;
