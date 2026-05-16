@@ -25,8 +25,8 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    console.log("[import-dictionary] fetching", SOURCE_URL);
-    const res = await fetch(SOURCE_URL);
+    console.log("[import-dictionary] fetching", sourceUrl);
+    const res = await fetch(sourceUrl);
     if (!res.ok || !res.body) throw new Error(`fetch failed: ${res.status}`);
 
     // Decompress gzip
