@@ -88,14 +88,9 @@ const Game = () => {
   const fetchDefinition = useCallback(async (word: string) => {
     setDefinitionLoading(true);
     try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
-      if (res.ok) {
-        const data = await res.json();
-        const meaning = data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition;
-        setDefinition(meaning || 'No definition found.');
-      } else {
-        setDefinition('No definition found.');
-      }
+      const { fetchWordMeaning } = await import('@/lib/wordMeaning');
+      const meaning = await fetchWordMeaning(word);
+      setDefinition(meaning);
     } catch {
       setDefinition('Unable to load definition.');
     } finally {
