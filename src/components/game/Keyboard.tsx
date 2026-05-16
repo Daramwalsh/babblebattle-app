@@ -127,7 +127,8 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 </span>
               )}
             </Button>
-          ))}
+            );
+          })}
         </div>
       ))}
     </div>
