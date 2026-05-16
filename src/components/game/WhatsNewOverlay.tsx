@@ -113,19 +113,6 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             </div>
           </div>
 
-          <X className="h-4 w-4" />
-        </button>
-
-        <div className="overflow-y-auto" style={{ maxHeight: "85dvh" }}>
-          {/* Header */}
-          <div className="px-6 pt-4 pb-3 text-center">
-            <img src={babbleBattleLogo} alt="BabbleBattle" className="h-8 mx-auto mb-2" />
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 shadow-md">
-              <Sparkles className="h-4 w-4 text-primary-foreground" />
-              <span className="text-sm font-bold text-primary-foreground tracking-wide uppercase">What's New</span>
-            </div>
-          </div>
-
           {/* Premium tile shapes */}
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
