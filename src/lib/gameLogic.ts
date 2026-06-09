@@ -72,7 +72,8 @@ export function deriveGuessState(
   // Derive per-word display + keyboard state from ALL guesses (desc order)
   for (const g of savedGuesses) {
     const wordObj = words.find(w => w.id === g.word_id);
-    if (!wordObj || wordObj.is_solved) continue;
+    if (!wordObj) continue;
+    const isSolved = wordObj.is_solved;
 
     const fbArray = g.feedback as Array<'correct' | 'present' | 'absent'>;
 
@@ -90,8 +91,8 @@ export function deriveGuessState(
       continue;
     }
 
-    // Most recent guess per word for display (first seen in desc = most recent)
-    if (!prevGuessMap.has(g.word_id)) {
+    // Most recent guess per word for display — only for unsolved words
+    if (!isSolved && !prevGuessMap.has(g.word_id)) {
       prevGuessMap.set(g.word_id, g.guess);
       const fbMap = new Map<number, 'correct' | 'present' | 'absent'>();
       fbArray.forEach((fb, idx) => fbMap.set(idx, fb));
