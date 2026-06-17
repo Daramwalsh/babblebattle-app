@@ -224,6 +224,11 @@ export function usePushNotifications(userId: string | null) {
 
   // Auto-ensure subscription on mount when permission is already granted
   useEffect(() => {
+    // In the native shell (Expo iOS), notifications are handled by NativePushBridge.
+    if (isNativeApp()) {
+      setStatus("unsupported");
+      return;
+    }
     if (!isSupported) {
       setStatus("unsupported");
       return;
