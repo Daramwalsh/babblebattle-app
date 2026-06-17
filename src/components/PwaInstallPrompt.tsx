@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isNativeApp } from "@/lib/nativeBridge";
 
 const appIcon = "/pwa-192x192.png";
 
