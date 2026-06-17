@@ -560,13 +560,79 @@ Deno.serve(async (req) => {
     let sent = 0;
     const expiredIds: string[] = [];
 
+    // Parse payload once for Expo path (which expects structured fields, not encrypted blob)
+    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string } = {};
+    try {
+      parsedPayload = JSON.parse(notificationPayload);
+    } catch {
+      // only used for Expo path
+    }
+
     for (const sub of subscriptions) {
       try {
-        const subData = sub.subscription as {
-          endpoint: string;
-          keys: { p256dh: string; auth: string };
-        };
+        const subData = sub.subscription as any;
 
+        // ─── Expo Push API path (native iOS/Android shell) ───
+        const isExpo =
+          subData?.expo === true ||
+          (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")) ||
+          (typeof subData?.token === "string" && subData.token.startsWith("ExponentPushToken"));
+
+        if (isExpo) {
+          const token: string | undefined =
+            subData?.token ||
+            (typeof subData?.endpoint === "string" ? subData.endpoint.replace(/^expo:\/\//, "") : undefined);
+
+          if (!token || !/^ExponentPushToken\[.+\]$/.test(token)) {
+            console.error(`[notify] Invalid Expo token for ${sub.id}, will clean up`);
+            expiredIds.push(sub.id);
+            continue;
+          }
+
+          const expoMessage = {
+            to: token,
+            title: parsedPayload.title || "BabbleBattle",
+            body: parsedPayload.body || "",
+            sound: "default",
+            priority: "high",
+            channelId: "default",
+            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag },
+          };
+
+          const expoResp = await fetch("https://exp.host/--/api/v2/push/send", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              "Accept-Encoding": "gzip, deflate",
+            },
+            body: JSON.stringify(expoMessage),
+          });
+
+          if (!expoResp.ok) {
+            const txt = await expoResp.text();
+            console.error(`[notify] ✗ Expo push HTTP ${expoResp.status} for ${sub.id}: ${txt}`);
+            continue;
+          }
+
+          const expoJson = await expoResp.json().catch(() => null) as any;
+          const ticket = expoJson?.data;
+          if (ticket?.status === "ok") {
+            console.log(`[notify] ✓ Expo push sent to ${sub.id}`);
+            sent++;
+          } else if (ticket?.status === "error") {
+            const errCode = ticket?.details?.error;
+            console.error(`[notify] ✗ Expo error for ${sub.id}: ${ticket.message} (${errCode})`);
+            if (errCode === "DeviceNotRegistered") {
+              expiredIds.push(sub.id);
+            }
+          } else {
+            console.error(`[notify] ✗ Expo unexpected response for ${sub.id}:`, expoJson);
+          }
+          continue;
+        }
+
+        // ─── Web Push (RFC 8291) path ───
         if (!subData?.endpoint || !subData?.keys?.p256dh || !subData?.keys?.auth) {
           console.error(`[notify] Invalid subscription data for ${sub.id}, skipping`);
           expiredIds.push(sub.id);
