@@ -28,6 +28,7 @@ const App = () => (
         <PwaInstallPrompt />
         <PushNotificationSync />
         <AppBadgeSync />
+        <NativePushBridge />
         
         <BrowserRouter>
           <Routes>
