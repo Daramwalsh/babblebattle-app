@@ -212,6 +212,9 @@ const PwaInstallPrompt = () => {
   });
 
   useEffect(() => {
+    // Never show inside a native shell (Expo / RN WebView) — the app is already "installed".
+    if (isNativeApp()) return;
+
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as any).standalone === true;
