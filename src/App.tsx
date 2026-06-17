@@ -14,6 +14,7 @@ import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
+import NativePushBridge from "./components/NativePushBridge";
 
 
 const queryClient = new QueryClient();
@@ -27,6 +28,7 @@ const App = () => (
         <PwaInstallPrompt />
         <PushNotificationSync />
         <AppBadgeSync />
+        <NativePushBridge />
         
         <BrowserRouter>
           <Routes>

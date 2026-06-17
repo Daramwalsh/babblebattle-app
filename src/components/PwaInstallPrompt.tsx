@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isNativeApp } from "@/lib/nativeBridge";
 
 const appIcon = "/pwa-192x192.png";
 
@@ -211,6 +212,9 @@ const PwaInstallPrompt = () => {
   });
 
   useEffect(() => {
+    // Never show inside a native shell (Expo / RN WebView) — the app is already "installed".
+    if (isNativeApp()) return;
+
     const isStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as any).standalone === true;
