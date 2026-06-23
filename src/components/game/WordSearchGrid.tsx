@@ -879,67 +879,78 @@ export const WordSearchGrid = ({
 
           const gridW = gridRef.current!.offsetWidth;
           const gridH = gridRef.current!.offsetHeight;
-          const panelW = 140;
+          const panelW = 180; // realistic rendered width (5 tiles + index + avatar + padding)
           const panelMaxH = 200; // max-h-[200px]
+          const gap = 6;
+
+          const selLeft = overlayStyle.left as number;
+          const selRight = selLeft + (overlayStyle.width as number);
+          const selTop = overlayStyle.top as number;
+          const selBottom = selTop + (overlayStyle.height as number);
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
             // Position beside the selection; prefer left when the word is in the last column
             const isRightEdge = (activeWord?.start_col ?? 0) >= lastCol - 1;
-            const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
-            const selLeft = overlayStyle.left as number;
-            const gap = 6;
-            let preferLeft = isRightEdge;
+            const roomLeft = selLeft - gap;
+            const roomRight = gridW - selRight - gap;
+            const fitsLeft = roomLeft >= panelW;
+            const fitsRight = roomRight >= panelW;
 
-            // Check bounds and flip if needed
-            if (preferLeft) {
-              const leftPos = selLeft - gap - panelW;
-              if (leftPos < 0) preferLeft = false; // flip to right
-            } else {
-              const rightPos = selRight + gap + panelW;
-              if (rightPos > gridW) preferLeft = true; // flip to left
-            }
+            let preferLeft: boolean;
+            if (fitsLeft && fitsRight) preferLeft = isRightEdge;
+            else if (fitsLeft) preferLeft = true;
+            else if (fitsRight) preferLeft = false;
+            else preferLeft = roomLeft >= roomRight; // neither side fits; pick the larger gap
 
-            {
-              let panelLeft = preferLeft ? selLeft - gap - panelW : selRight + gap;
-              panelLeft = Math.max(0, Math.min(panelLeft, gridW - panelW));
-              panelStyle = { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, zIndex: 35 };
-            }
+            // Hard collision-safe placement: panel must sit fully outside the word rect.
+            let panelLeft = preferLeft
+              ? Math.max(0, selLeft - gap - panelW)
+              : Math.min(gridW - panelW, selRight + gap);
+            // Enforce non-overlap even if clamped to grid edge
+            if (preferLeft) panelLeft = Math.min(panelLeft, selLeft - gap - panelW);
+            else panelLeft = Math.max(panelLeft, selRight + gap);
+
+            panelStyle = {
+              top: selTop,
+              left: panelLeft,
+              minWidth: panelW,
+              maxWidth: panelW,
+              zIndex: 35,
+            };
           } else {
             // Horizontal: above the word, or below when near the bottom edge
             const isBottomEdge = (activeWord?.start_row ?? 0) >= lastRow - 1;
-            const selTop = overlayStyle.top as number;
-            const selBottom = selTop + (overlayStyle.height as number);
-            let placeAbove = !isBottomEdge;
+            const roomAbove = selTop - 2;
+            const roomBelow = gridH - selBottom - 2;
+            const fitsAbove = roomAbove >= panelMaxH;
+            const fitsBelow = roomBelow >= panelMaxH;
 
+            let placeAbove: boolean;
+            if (fitsAbove && fitsBelow) placeAbove = !isBottomEdge;
+            else if (fitsAbove) placeAbove = true;
+            else if (fitsBelow) placeAbove = false;
+            else placeAbove = roomAbove >= roomBelow;
 
-            // Check if panel would go off the top
-            const topPos = selTop - (2) - panelMaxH;
-            if (topPos < 0) placeAbove = false;
-
-            // If placing below, check it doesn't go off bottom
-            if (!placeAbove) {
-              const bottomPos = selBottom + (2) + panelMaxH;
-              if (bottomPos > gridH) placeAbove = true; // flip back, top is lesser evil
-            }
+            const offset = 2;
+            const actualW = Math.max(overlayStyle.width as number, panelW);
+            const panelLeft = Math.max(0, Math.min(selLeft, gridW - actualW));
 
             if (placeAbove) {
-              const offset = 2;
-              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selTop - offset,
                 left: panelLeft,
-                minWidth: Math.max(overlayStyle.width as number, panelW),
+                minWidth: actualW,
+                maxWidth: actualW,
                 zIndex: 35,
                 transform: 'translateY(-100%)',
               };
             } else {
-              const offset = 2;
-              const panelLeft = Math.max(0, Math.min(overlayStyle.left as number, gridW - Math.max(overlayStyle.width as number, panelW)));
               panelStyle = {
                 top: selBottom + offset,
                 left: panelLeft,
-                minWidth: Math.max(overlayStyle.width as number, panelW),
+                minWidth: actualW,
+                maxWidth: actualW,
                 zIndex: 35,
               };
             }
