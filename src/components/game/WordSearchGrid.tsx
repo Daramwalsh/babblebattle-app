@@ -1039,15 +1039,8 @@ export const WordSearchGrid = ({
           }
           if (!wordText) return null;
           const isVert = activeWord.direction === 'vertical';
-
-          const wordCellsForPremium = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-          const wordHasPremium = wordCellsForPremium.some(c => {
-            const key = `${c.row}-${c.col}`;
-            const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-            if (!isPremiumSquare) return false;
-            const { letter: cellLetter } = getCellContent(c.row, c.col);
-            return !!cellLetter;
-          });
+          const lastCol = (board[0]?.length || 15) - 1;
+          const lastRow = (board.length || 15) - 1;
 
           const gridW = gridRef.current!.offsetWidth;
           const gridH = gridRef.current!.offsetHeight;
@@ -1056,11 +1049,12 @@ export const WordSearchGrid = ({
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
-            const tabsGoLeft = false;
+            // Position beside the selection; prefer left when the word is in the last column
+            const isRightEdge = activeWord.start_col >= lastCol - 1;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
             const gap = 6;
-            let preferLeft = !!tabsGoLeft;
+            let preferLeft = isRightEdge;
 
             if (preferLeft) {
               const leftPos = selLeft - gap - panelW;
