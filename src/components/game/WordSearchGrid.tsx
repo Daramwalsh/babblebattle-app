@@ -1074,11 +1074,12 @@ export const WordSearchGrid = ({
               ? { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
               : { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
           } else {
-            const tabsAtBottom = false;
-            const tabH = 0;
+            // Horizontal: above the word, or below when near the bottom edge
+            const isBottomEdge = activeWord.start_row >= lastRow - 1;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
-            let placeAbove = true;
+            let placeAbove = !isBottomEdge;
+
 
             const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
