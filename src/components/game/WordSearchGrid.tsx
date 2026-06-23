@@ -874,19 +874,8 @@ export const WordSearchGrid = ({
           if (wordGuesses.length === 0) return null;
           const activeWord = words.find(w => w.id === activeWordId);
           const isVert = activeWord?.direction === 'vertical';
-
-          // Check if the word has any premium cells at all
-          const wordCells = activeWord
-            ? getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction)
-            : [];
-          // Premium tabs are only visible when cell has a non-previous letter
-          const wordHasPremium = wordCells.some(c => {
-            const key = `${c.row}-${c.col}`;
-            const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-            if (!isPremiumSquare) return false;
-            const { letter: cellLetter } = getCellContent(c.row, c.col);
-            return !!cellLetter;
-          });
+          const lastCol = (board[0]?.length || 15) - 1;
+          const lastRow = (board.length || 15) - 1;
 
           const gridW = gridRef.current!.offsetWidth;
           const gridH = gridRef.current!.offsetHeight;
@@ -895,12 +884,12 @@ export const WordSearchGrid = ({
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
-            // Position beside the selection, same side as premium tabs
-            const tabsGoLeft = false;
+            // Position beside the selection; prefer left when the word is in the last column
+            const isRightEdge = (activeWord?.start_col ?? 0) >= lastCol - 1;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
-            const gap = 6; // closer if no premium tabs
-            let preferLeft = !!tabsGoLeft;
+            const gap = 6;
+            let preferLeft = isRightEdge;
 
             // Check bounds and flip if needed
             if (preferLeft) {
@@ -917,12 +906,12 @@ export const WordSearchGrid = ({
               panelStyle = { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, zIndex: 35 };
             }
           } else {
-            // Horizontal: above the premium tab area
-            const tabsAtBottom = false;
-            const tabH = 0; // no tab height offset if no premium
+            // Horizontal: above the word, or below when near the bottom edge
+            const isBottomEdge = (activeWord?.start_row ?? 0) >= lastRow - 1;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
-            let placeAbove = true; // default: above
+            let placeAbove = !isBottomEdge;
+
 
             // Check if panel would go off the top
             const topPos = selTop - (2) - panelMaxH;
@@ -955,6 +944,7 @@ export const WordSearchGrid = ({
               };
             }
           }
+
 
           return (
             <div
@@ -1050,15 +1040,8 @@ export const WordSearchGrid = ({
           }
           if (!wordText) return null;
           const isVert = activeWord.direction === 'vertical';
-
-          const wordCellsForPremium = getCellsForWord(activeWord.start_row, activeWord.start_col, getWordLen(activeWord), activeWord.direction);
-          const wordHasPremium = wordCellsForPremium.some(c => {
-            const key = `${c.row}-${c.col}`;
-            const isPremiumSquare = TRIPLE_WORD.has(key) || DOUBLE_WORD.has(key) || TRIPLE_LETTER.has(key) || DOUBLE_LETTER.has(key) || (c.row === 7 && c.col === 7);
-            if (!isPremiumSquare) return false;
-            const { letter: cellLetter } = getCellContent(c.row, c.col);
-            return !!cellLetter;
-          });
+          const lastCol = (board[0]?.length || 15) - 1;
+          const lastRow = (board.length || 15) - 1;
 
           const gridW = gridRef.current!.offsetWidth;
           const gridH = gridRef.current!.offsetHeight;
@@ -1067,11 +1050,12 @@ export const WordSearchGrid = ({
 
           let panelStyle: React.CSSProperties;
           if (isVert) {
-            const tabsGoLeft = false;
+            // Position beside the selection; prefer left when the word is in the last column
+            const isRightEdge = activeWord.start_col >= lastCol - 1;
             const selRight = (overlayStyle.left as number) + (overlayStyle.width as number);
             const selLeft = overlayStyle.left as number;
             const gap = 6;
-            let preferLeft = !!tabsGoLeft;
+            let preferLeft = isRightEdge;
 
             if (preferLeft) {
               const leftPos = selLeft - gap - panelW;
@@ -1091,11 +1075,12 @@ export const WordSearchGrid = ({
               ? { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 }
               : { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, maxWidth: panelW, zIndex: 35 };
           } else {
-            const tabsAtBottom = false;
-            const tabH = 0;
+            // Horizontal: above the word, or below when near the bottom edge
+            const isBottomEdge = activeWord.start_row >= lastRow - 1;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
-            let placeAbove = true;
+            let placeAbove = !isBottomEdge;
+
 
             const topPos = selTop - (2) - panelMaxH;
             if (topPos < 0) placeAbove = false;
