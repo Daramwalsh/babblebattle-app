@@ -906,11 +906,12 @@ export const WordSearchGrid = ({
               panelStyle = { top: overlayStyle.top as number, left: panelLeft, minWidth: panelW, zIndex: 35 };
             }
           } else {
-            // Horizontal: above the word, or below when near the top edge
+            // Horizontal: above the word, or below when near the bottom edge
             const isBottomEdge = (activeWord?.start_row ?? 0) >= lastRow - 1;
             const selTop = overlayStyle.top as number;
             const selBottom = selTop + (overlayStyle.height as number);
             let placeAbove = !isBottomEdge;
+
 
             // Check if panel would go off the top
             const topPos = selTop - (2) - panelMaxH;
