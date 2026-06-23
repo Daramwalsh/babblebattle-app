@@ -574,9 +574,9 @@ export const WordSearchGrid = ({
                   boardBgColor,
                   isWordCell && !isSolved && "hover:brightness-95 cursor-pointer",
                   (!isWordCell || isSolved) && "cursor-default",
-                  (isActive || scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey)) && "overflow-visible"
+                  (isActive || scoreAnim || (wordScoreAnim && wordScoreAnimCell === cellKey) || lastPlayedIndex !== undefined) && "overflow-visible"
                 )}
-                style={isActive ? { zIndex: 21, position: 'relative' } : undefined}
+                style={isActive ? { zIndex: 21, position: 'relative' } : (lastPlayedIndex !== undefined ? { zIndex: 20, position: 'relative' } : undefined)}
                 onClick={() => {
                   onCellClick(rowIdx, colIdx);
                 }}
