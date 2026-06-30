@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isNativeApp, isNativeIOS, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
+import { isNativeApp, isNativeAndroid, isNativeIOS, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
 
 /**
  * When running inside the Expo native shell, register the Expo push token in
@@ -29,12 +29,15 @@ const NativePushBridge = () => {
 
     const off = onExpoPushToken(async (token) => {
       const endpoint = `expo://${token}`;
+      const platform = isNativeIOS() ? "ios" : isNativeAndroid() ? "android" : "unknown";
       const subJson = {
         endpoint,
         expo: true,
         token,
-        platform: isNativeIOS() ? "ios" : "android",
+        platform,
       };
+      const deviceLabel =
+        platform === "ios" ? "iOS Native" : platform === "android" ? "Android Native" : "Native";
 
       try {
         const { data: existing } = await (supabase
@@ -48,7 +51,7 @@ const NativePushBridge = () => {
         const { error } = await (supabase.from("push_subscriptions") as any).insert({
           user_id: userId,
           subscription: subJson,
-          device_label: isNativeIOS() ? "iOS Native" : "Android Native",
+          device_label: deviceLabel,
         });
         if (error && error.code !== "23505") {
           console.warn("[NativePush] insert failed", error.message);
