@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isNativeApp, isNativeIOS, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
+import { isNativeApp, isNativeAndroid, isNativeIOS, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
 
 /**
  * When running inside the Expo native shell, register the Expo push token in
