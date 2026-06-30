@@ -51,7 +51,7 @@ const NativePushBridge = () => {
         const { error } = await (supabase.from("push_subscriptions") as any).insert({
           user_id: userId,
           subscription: subJson,
-          device_label: isNativeIOS() ? "iOS Native" : "Android Native",
+          device_label: deviceLabel,
         });
         if (error && error.code !== "23505") {
           console.warn("[NativePush] insert failed", error.message);
