@@ -29,12 +29,15 @@ const NativePushBridge = () => {
 
     const off = onExpoPushToken(async (token) => {
       const endpoint = `expo://${token}`;
+      const platform = isNativeIOS() ? "ios" : isNativeAndroid() ? "android" : "unknown";
       const subJson = {
         endpoint,
         expo: true,
         token,
-        platform: isNativeIOS() ? "ios" : "android",
+        platform,
       };
+      const deviceLabel =
+        platform === "ios" ? "iOS Native" : platform === "android" ? "Android Native" : "Native";
 
       try {
         const { data: existing } = await (supabase
