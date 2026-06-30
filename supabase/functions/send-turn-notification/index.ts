@@ -589,7 +589,11 @@ Deno.serve(async (req) => {
             continue;
           }
 
-          const expoMessage = {
+          const platform: string = typeof subData?.platform === "string" ? subData.platform : "unknown";
+          // Android requires a notification channel registered by the native shell
+          // with the same channelId for the notification to surface. The Expo shell
+          // must register a channel with ID "default".
+          const expoMessage: Record<string, unknown> = {
             to: token,
             title: parsedPayload.title || "BabbleBattle",
             body: parsedPayload.body || "",
@@ -598,6 +602,10 @@ Deno.serve(async (req) => {
             channelId: "default",
             data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag },
           };
+          if (platform === "android") {
+            // Helps Android render the notification with a stable group/icon color
+            expoMessage.icon = "/pwa-192x192.png";
+          }
 
           const expoResp = await fetch("https://exp.host/--/api/v2/push/send", {
             method: "POST",
