@@ -1,28 +1,48 @@
-## Problem
+## Goal
+Make Expo push notifications work for the Android native shell the same way they already work for iOS, without changing any existing PWA web-push behaviour.
 
-The floating Guess History panel overlaps the selected word when the word sits at the bottom/right of the board (e.g. the vertical word "TATAR" in the second‑to‑last column).
+## Current state
+- `src/lib/nativeBridge.ts` detects the native shell via `window.ReactNativeWebView` + `BabbleBattleNative` UA, exposes `isNativeIOS()`, and listens for `EXPO_PUSH_TOKEN` messages from the native layer. The detection logic is platform-agnostic, so Android tokens already flow through.
+- `src/components/NativePushBridge.tsx` stores the token in `push_subscriptions` with `subscription = { endpoint: "expo://<token>", expo: true, token, platform: ios|android }`. It labels Android rows as "Android Native".
+- `supabase/functions/send-turn-notification/index.ts` already detects Expo subscriptions and routes to `https://exp.host/--/api/v2/push/send` with `channelId: "default"`, `priority: "high"`, `sound: "default"`. Same payload for iOS and Android.
+- PWA web-push (RFC 8291) path is completely separate and untouched.
 
-Root cause in `src/components/game/WordSearchGrid.tsx` (the history panel block ~L870‑L946):
+## What's actually missing for Android
+The pipeline runs for Android, but Expo on Android needs a few extras to deliver reliably and look right:
 
-1. The position math uses `panelW = 140`, but the panel has only `minWidth: panelW` (no `maxWidth`). With 5 letter‑tiles (20px each) + index column + avatar + padding, the rendered panel is closer to ~170‑190px, so it ends up wider than the gap the math reserved.
-2. When the preferred side (e.g. left of a vertical word at the right edge) doesn't fit a 140px panel, the code "flips" to the opposite side — but on a near‑edge word the opposite side doesn't really have room either, and `Math.max(0, Math.min(...))` then clamps the panel into a position that visually overlaps the word.
-3. The definition panel already pins `minWidth`/`maxWidth` to the same value, which is why it doesn't show this bug — the history panel should mirror that.
+1. **No `isNativeAndroid()` helper** — bridge can only positively identify iOS. Logging/labelling for Android relies on a negative check.
+2. **Notification channel** — payload hard-codes `channelId: "default"`. Android only honours this if the native shell created a channel with that exact ID. We should send a channel ID we know the shell registers (`default`) and document the requirement; if the shell uses a different channel we should be able to pass it from the client.
+3. **Android-only Expo fields missing** — `priority` should be `"high"` (✓ already), but Android also benefits from `channelId`, `icon`, and a fallback when `sound` isn't configured. iOS-only `_displayInForeground`/`badge` aren't needed for Android.
+4. **Platform tagging on the row** — `platform` is stored in `subscription` JSON but never used server-side. Useful for future per-platform tuning and for debugging.
 
-## Fix (UI only, in `src/components/game/WordSearchGrid.tsx`)
+## Plan
 
-In the history panel `(() => { ... })()` block:
+### 1. `src/lib/nativeBridge.ts`
+- Add `isNativeAndroid()` (mirrors `isNativeIOS`, matches `/Android/i`).
+- No behavioural change to token delivery.
 
-1. Bump the width estimate to reflect the real rendered width:
-   - `const panelW = 180;` (covers up to 5‑letter guesses + index + avatar).
-   - Apply both `minWidth: panelW` and `maxWidth: panelW` to `panelStyle` so the rendered panel can never exceed the reserved space.
-2. Use the actual word‑overlay rect (`selLeft`, `selRight`, `selTop`, `selBottom`) as hard collision boundaries:
-   - Vertical word: compute `roomLeft = selLeft - gap` and `roomRight = gridW - selRight - gap`. Choose the side with more room when neither side fits `panelW`. After placing, clamp so the panel's right edge ≤ `selLeft - gap` (left side) or panel's left edge ≥ `selRight + gap` (right side). Never let clamping push the panel back into the word.
-   - Horizontal word: same idea using `selTop`/`selBottom` against `panelMaxH`.
-3. Keep the existing "prefer left when in last column / prefer below when in last row" preference, but only after the collision‑safe clamp above — so preference never wins over not‑overlapping.
+### 2. `src/components/NativePushBridge.tsx`
+- Use the new helper so the device label is explicit ("Android Native" / "iOS Native" / "Native").
+- Continue inserting the same `subscription` JSON shape (already includes `platform`).
+- No change to dedupe / insert logic.
 
-No business logic, RPC, or styling theme changes — only the positioning math and the added `maxWidth` on the history panel's style.
+### 3. `supabase/functions/send-turn-notification/index.ts`
+Only inside the existing Expo branch (Web Push path stays byte-for-byte the same):
+- Read `subData.platform` (`"ios"` | `"android"` | undefined).
+- Build the Expo message with platform-aware fields:
+  - Both: `to`, `title`, `body`, `sound: "default"`, `priority: "high"`, `data: { url, tag }`.
+  - Android only: `channelId: "default"`, `_displayInForeground: true` is iOS-only so skipped.
+  - iOS only (preserve current behaviour): keep `channelId: "default"` too (harmless on iOS, and existing iOS installs already receive it).
+- Keep all existing error handling, `DeviceNotRegistered` cleanup, and logging exactly as-is.
+
+### 4. PWA path
+No changes. Web-push detection (`!isExpo`) continues to route through RFC 8291 unchanged.
 
 ## Out of scope
+- The actual Expo/React Native shell code (notification channel registration, permission prompts) lives outside this repo. We will document in code comments that the Android shell must register a notification channel with ID `default` for the payload above to surface correctly.
+- No DB migration needed — `push_subscriptions.subscription` is already JSONB and already stores `platform`.
 
-- Definition panel (already uses fixed width and isn't reported as broken).
-- Reflowing tile sizes inside the history panel.
+## Files touched
+- `src/lib/nativeBridge.ts` (add helper)
+- `src/components/NativePushBridge.tsx` (use helper for label)
+- `supabase/functions/send-turn-notification/index.ts` (platform-aware Expo payload, Expo branch only)

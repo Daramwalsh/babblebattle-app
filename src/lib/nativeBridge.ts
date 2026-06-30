@@ -30,6 +30,11 @@ export function isNativeIOS(): boolean {
   return /iPhone|iPad|iPod|iOS/i.test(navigator.userAgent || "");
 }
 
+export function isNativeAndroid(): boolean {
+  if (!isNativeApp()) return false;
+  return /Android/i.test(navigator.userAgent || "");
+}
+
 type TokenListener = (token: string) => void;
 const listeners = new Set<TokenListener>();
 let cachedToken: string | null = null;
