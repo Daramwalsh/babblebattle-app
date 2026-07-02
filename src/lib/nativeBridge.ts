@@ -6,12 +6,12 @@
  *   - We also accept a UA marker `BabbleBattleNative` set via `customUserAgent`
  *     on the native WebView config, which lets the server side detect natives too.
  *
- * Push token flow (Expo iOS):
+ * Push token flow (Expo iOS/Android):
  *   1. Native shell requests notification permission and obtains an Expo push token.
  *   2. Native shell delivers it to the web layer in either of two ways:
  *        a) window.__EXPO_PUSH_TOKEN__ = "ExponentPushToken[...]" (set before load)
  *        b) window.ReactNativeWebView.postMessage(JSON.stringify({
- *             type: "EXPO_PUSH_TOKEN", token: "ExponentPushToken[...]"
+ *             type: "EXPO_PUSH_TOKEN", token: "ExponentPushToken[...]", platform: "android"
  *           })) — we mirror that into a "message" window event the web listens for.
  *   3. The web layer stores it as a push_subscriptions row with a synthetic
  *      `subscription` payload so the existing notification pipeline can route to
@@ -35,24 +35,53 @@ export function isNativeAndroid(): boolean {
   return /Android/i.test(navigator.userAgent || "");
 }
 
-type TokenListener = (token: string) => void;
-const listeners = new Set<TokenListener>();
-let cachedToken: string | null = null;
+export type NativePushPlatform = "ios" | "android" | "unknown";
 
-function deliver(token: string) {
-  if (!token || cachedToken === token) return;
-  cachedToken = token;
+type TokenListener = (token: string, platform: NativePushPlatform) => void;
+const listeners = new Set<TokenListener>();
+let cachedToken: { token: string; platform: NativePushPlatform } | null = null;
+
+function normalizePlatform(platform?: unknown): NativePushPlatform {
+  if (typeof platform !== "string") return detectNativePlatform();
+  if (/android/i.test(platform)) return "android";
+  if (/ios|iphone|ipad|ipod/i.test(platform)) return "ios";
+  return "unknown";
+}
+
+export function detectNativePlatform(): NativePushPlatform {
+  if (isNativeAndroid()) return "android";
+  if (isNativeIOS()) return "ios";
+  return "unknown";
+}
+
+function deliver(token: string, platform: NativePushPlatform = detectNativePlatform()) {
+  if (!token) return;
+  if (cachedToken?.token === token && cachedToken.platform === platform) return;
+  cachedToken = { token, platform };
   for (const l of listeners) {
-    try { l(token); } catch (e) { console.warn("[Native] token listener error", e); }
+    try { l(token, platform); } catch (e) { console.warn("[Native] token listener error", e); }
   }
+}
+
+function maybeDeliverTokenPayload(payload: unknown) {
+  if (typeof payload === "string" && payload.length > 0) {
+    deliver(payload);
+    return;
+  }
+  if (!payload || typeof payload !== "object") return;
+
+  const value = payload as { token?: unknown; platform?: unknown; data?: { token?: unknown; platform?: unknown } };
+  const token = typeof value.token === "string" ? value.token :
+    typeof value.data?.token === "string" ? value.data.token : null;
+  if (!token) return;
+
+  deliver(token, normalizePlatform(value.platform ?? value.data?.platform));
 }
 
 if (typeof window !== "undefined") {
   // (a) Token set before the app booted
   const preset = (window as any).__EXPO_PUSH_TOKEN__;
-  if (typeof preset === "string" && preset.length > 0) {
-    queueMicrotask(() => deliver(preset));
-  }
+  queueMicrotask(() => maybeDeliverTokenPayload(preset));
 
   // (b) Messages posted from the native shell
   const handleMessage = (ev: MessageEvent) => {
@@ -61,7 +90,9 @@ if (typeof window !== "undefined") {
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed?.type === "EXPO_PUSH_TOKEN" && typeof parsed.token === "string") {
-        deliver(parsed.token);
+        deliver(parsed.token, normalizePlatform(parsed.platform));
+      } else if (parsed?.type === "EXPO_PUSH_TOKEN") {
+        maybeDeliverTokenPayload(parsed);
       }
     } catch {
       /* ignore non-JSON messages */
@@ -72,25 +103,37 @@ if (typeof window !== "undefined") {
   document.addEventListener("message", handleMessage as EventListener);
 
   // Allow native to push the token at any time via a global function
-  (window as any).setExpoPushToken = (token: string) => deliver(token);
+  (window as any).setExpoPushToken = (tokenOrPayload: unknown, platform?: unknown) => {
+    if (typeof tokenOrPayload === "string") {
+      deliver(tokenOrPayload, normalizePlatform(platform));
+      return;
+    }
+    maybeDeliverTokenPayload(tokenOrPayload);
+  };
 }
 
 export function onExpoPushToken(listener: TokenListener): () => void {
   listeners.add(listener);
   if (cachedToken) {
-    try { listener(cachedToken); } catch { /* noop */ }
+    try { listener(cachedToken.token, cachedToken.platform); } catch { /* noop */ }
   }
   return () => listeners.delete(listener);
 }
 
 /** Ask the native shell to request permission and send back a token. */
-export function requestNativePushToken() {
-  if (!isNativeApp()) return;
+export function requestNativePushToken(reason = "sync"): boolean {
+  if (!isNativeApp()) return false;
   try {
     (window as any).ReactNativeWebView?.postMessage(
-      JSON.stringify({ type: "REQUEST_EXPO_PUSH_TOKEN" })
+      JSON.stringify({
+        type: "REQUEST_EXPO_PUSH_TOKEN",
+        platform: detectNativePlatform(),
+        reason,
+      })
     );
+    return true;
   } catch (e) {
     console.warn("[Native] failed to request push token", e);
+    return false;
   }
 }

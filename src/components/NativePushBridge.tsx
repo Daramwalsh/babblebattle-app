@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { isNativeApp, isNativeAndroid, isNativeIOS, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
+import { detectNativePlatform, isNativeApp, onExpoPushToken, requestNativePushToken } from "@/lib/nativeBridge";
 
 /**
  * When running inside the Expo native shell, register the Expo push token in
@@ -11,9 +11,13 @@ const NativePushBridge = () => {
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => setUserId(user?.id ?? null));
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUserId(user?.id ?? null);
+      if (user && isNativeApp()) requestNativePushToken("initial-authenticated-user");
+    });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
       setUserId(session?.user?.id ?? null);
+      if (session?.user && isNativeApp()) requestNativePushToken("auth-state-change");
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -21,15 +25,32 @@ const NativePushBridge = () => {
   useEffect(() => {
     if (!isNativeApp()) return;
     // Nudge the native shell — it may already have a token but waits to be asked.
-    requestNativePushToken();
+    requestNativePushToken("app-mounted");
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") requestNativePushToken("visibility-visible");
+    };
+    const handleFocus = () => requestNativePushToken("window-focus");
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, []);
 
   useEffect(() => {
     if (!isNativeApp() || !userId) return;
+    requestNativePushToken("user-ready");
+  }, [userId]);
 
-    const off = onExpoPushToken(async (token) => {
+  useEffect(() => {
+    if (!isNativeApp() || !userId) return;
+
+    const off = onExpoPushToken(async (token, tokenPlatform) => {
       const endpoint = `expo://${token}`;
-      const platform = isNativeIOS() ? "ios" : isNativeAndroid() ? "android" : "unknown";
+      const platform = tokenPlatform || detectNativePlatform();
       const subJson = {
         endpoint,
         expo: true,
@@ -46,7 +67,10 @@ const NativePushBridge = () => {
           .eq("user_id", userId)
           .eq("subscription->>endpoint", endpoint);
 
-        if (existing && existing.length > 0) return;
+        if (existing && existing.length > 0) {
+          console.log(`[NativePush] ${platform} Expo token already registered`);
+          return;
+        }
 
         const { error } = await (supabase.from("push_subscriptions") as any).insert({
           user_id: userId,
@@ -55,6 +79,8 @@ const NativePushBridge = () => {
         });
         if (error && error.code !== "23505") {
           console.warn("[NativePush] insert failed", error.message);
+        } else {
+          console.log(`[NativePush] ${platform} Expo token registered`);
         }
       } catch (e) {
         console.warn("[NativePush] sync error", e);
