@@ -576,11 +576,13 @@ Deno.serve(async (req) => {
         const isExpo =
           subData?.expo === true ||
           (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")) ||
-          (typeof subData?.token === "string" && subData.token.startsWith("ExponentPushToken"));
+          (typeof subData?.token === "string" && subData.token.startsWith("ExponentPushToken")) ||
+          (typeof subData?.expo_push_token === "string" && subData.expo_push_token.startsWith("ExponentPushToken"));
 
         if (isExpo) {
           const token: string | undefined =
             subData?.token ||
+            subData?.expo_push_token ||
             (typeof subData?.endpoint === "string" ? subData.endpoint.replace(/^expo:\/\//, "") : undefined);
 
           if (!token || !/^ExponentPushToken\[.+\]$/.test(token)) {
