@@ -701,13 +701,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Clean up expired subscriptions
-    if (expiredIds.length > 0) {
-      await supabase.from("push_subscriptions").delete().in("id", expiredIds);
-      console.log(`[notify] Deleted ${expiredIds.length} expired/invalid subscriptions`);
+    // Clean up expired subscriptions and duplicates
+    const toDelete = [...new Set([...expiredIds, ...duplicateIds])];
+    if (toDelete.length > 0) {
+      await supabase.from("push_subscriptions").delete().in("id", toDelete);
+      console.log(`[notify] Deleted ${expiredIds.length} expired + ${duplicateIds.length} duplicate subscriptions`);
     }
 
-    console.log(`[notify] Result: ${sent}/${subscriptions.length} sent, ${expiredIds.length} expired`);
+    console.log(`[notify] Result: ${sent}/${subscriptions.length} sent, ${expiredIds.length} expired, ${duplicateIds.length} dupes`);
+
 
     return new Response(
       JSON.stringify({ sent, total: subscriptions.length, expired: expiredIds.length }),
