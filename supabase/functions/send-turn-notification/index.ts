@@ -559,6 +559,8 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     const expiredIds: string[] = [];
+    const seenKeys = new Set<string>();
+    const duplicateIds: string[] = [];
 
     // Parse payload once for Expo path (which expects structured fields, not encrypted blob)
     let parsedPayload: { title?: string; body?: string; url?: string; tag?: string } = {};
@@ -569,6 +571,32 @@ Deno.serve(async (req) => {
     }
 
     for (const sub of subscriptions) {
+      try {
+        const subData = sub.subscription as any;
+
+        // Dedupe: same physical device may be registered multiple times
+        // (e.g. web bridge inserted `expo://...` row + native shell inserted
+        // `expo_push_token` row for the same ExponentPushToken). Send once.
+        const expoTokenKey: string | undefined =
+          (typeof subData?.token === "string" && subData.token) ||
+          (typeof subData?.expo_push_token === "string" && subData.expo_push_token) ||
+          (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")
+            ? subData.endpoint.replace(/^expo:\/\//, "")
+            : undefined) ||
+          undefined;
+        const dedupeKey = expoTokenKey
+          ? `expo:${expoTokenKey}`
+          : typeof subData?.endpoint === "string"
+            ? `web:${subData.endpoint}`
+            : `id:${sub.id}`;
+
+        if (seenKeys.has(dedupeKey)) {
+          console.log(`[notify] Duplicate subscription ${sub.id} (${dedupeKey.slice(0, 40)}…) — skipping and cleaning up`);
+          duplicateIds.push(sub.id);
+          continue;
+        }
+        seenKeys.add(dedupeKey);
+
       try {
         const subData = sub.subscription as any;
 
@@ -673,13 +701,15 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Clean up expired subscriptions
-    if (expiredIds.length > 0) {
-      await supabase.from("push_subscriptions").delete().in("id", expiredIds);
-      console.log(`[notify] Deleted ${expiredIds.length} expired/invalid subscriptions`);
+    // Clean up expired subscriptions and duplicates
+    const toDelete = [...new Set([...expiredIds, ...duplicateIds])];
+    if (toDelete.length > 0) {
+      await supabase.from("push_subscriptions").delete().in("id", toDelete);
+      console.log(`[notify] Deleted ${expiredIds.length} expired + ${duplicateIds.length} duplicate subscriptions`);
     }
 
-    console.log(`[notify] Result: ${sent}/${subscriptions.length} sent, ${expiredIds.length} expired`);
+    console.log(`[notify] Result: ${sent}/${subscriptions.length} sent, ${expiredIds.length} expired, ${duplicateIds.length} dupes`);
+
 
     return new Response(
       JSON.stringify({ sent, total: subscriptions.length, expired: expiredIds.length }),
