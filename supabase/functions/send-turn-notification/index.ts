@@ -536,8 +536,9 @@ Deno.serve(async (req) => {
     // Fetch all push subscriptions for the target user
     const { data: subscriptions, error: subError } = await supabase
       .from("push_subscriptions")
-      .select("id, subscription")
-      .eq("user_id", targetUserId);
+      .select("id, subscription, created_at")
+      .eq("user_id", targetUserId)
+      .order("created_at", { ascending: false });
 
     if (subError) {
       console.error("[notify] Error fetching subscriptions:", subError);
@@ -580,6 +581,12 @@ Deno.serve(async (req) => {
       return typeof rawToken === "string" ? rawToken.trim() : undefined;
     };
 
+    const getNativePlatform = (subData: any): string | undefined => {
+      const platform = typeof subData?.platform === "string" ? subData.platform.toLowerCase() : "";
+      if (platform === "android" || platform === "ios") return platform;
+      return undefined;
+    };
+
     for (const sub of subscriptions) {
       try {
         const subData = sub.subscription as any;
@@ -593,13 +600,17 @@ Deno.serve(async (req) => {
           : typeof subData?.endpoint === "string"
             ? `web:${subData.endpoint}`
             : `id:${sub.id}`;
+        const platformKey = expoTokenKey && getNativePlatform(subData)
+          ? `expo-platform:${getNativePlatform(subData)}`
+          : undefined;
 
-        if (seenKeys.has(dedupeKey)) {
-          console.log(`[notify] Duplicate subscription ${sub.id} (${dedupeKey.slice(0, 40)}…) — skipping and cleaning up`);
+        if (seenKeys.has(dedupeKey) || (platformKey && seenKeys.has(platformKey))) {
+          console.log(`[notify] Duplicate native subscription ${sub.id} (${(platformKey || dedupeKey).slice(0, 40)}…) — skipping and cleaning up`);
           duplicateIds.push(sub.id);
           continue;
         }
         seenKeys.add(dedupeKey);
+        if (platformKey) seenKeys.add(platformKey);
 
         // ─── Expo Push API path (native iOS/Android shell) ───
         const isExpo =
