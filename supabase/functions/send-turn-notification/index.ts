@@ -570,6 +570,16 @@ Deno.serve(async (req) => {
       // only used for Expo path
     }
 
+    const getExpoToken = (subData: any): string | undefined => {
+      const rawToken =
+        (typeof subData?.token === "string" && subData.token) ||
+        (typeof subData?.expo_push_token === "string" && subData.expo_push_token) ||
+        (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")
+          ? subData.endpoint.replace(/^expo:\/\//, "")
+          : undefined);
+      return typeof rawToken === "string" ? rawToken.trim() : undefined;
+    };
+
     for (const sub of subscriptions) {
       try {
         const subData = sub.subscription as any;
@@ -577,13 +587,7 @@ Deno.serve(async (req) => {
         // Dedupe: same physical device may be registered multiple times
         // (e.g. web bridge inserted `expo://...` row + native shell inserted
         // `expo_push_token` row for the same ExponentPushToken). Send once.
-        const expoTokenKey: string | undefined =
-          (typeof subData?.token === "string" && subData.token) ||
-          (typeof subData?.expo_push_token === "string" && subData.expo_push_token) ||
-          (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")
-            ? subData.endpoint.replace(/^expo:\/\//, "")
-            : undefined) ||
-          undefined;
+        const expoTokenKey = getExpoToken(subData);
         const dedupeKey = expoTokenKey
           ? `expo:${expoTokenKey}`
           : typeof subData?.endpoint === "string"
@@ -597,9 +601,6 @@ Deno.serve(async (req) => {
         }
         seenKeys.add(dedupeKey);
 
-      try {
-        const subData = sub.subscription as any;
-
         // ─── Expo Push API path (native iOS/Android shell) ───
         const isExpo =
           subData?.expo === true ||
@@ -608,10 +609,7 @@ Deno.serve(async (req) => {
           (typeof subData?.expo_push_token === "string" && subData.expo_push_token.startsWith("ExponentPushToken"));
 
         if (isExpo) {
-          const token: string | undefined =
-            subData?.token ||
-            subData?.expo_push_token ||
-            (typeof subData?.endpoint === "string" ? subData.endpoint.replace(/^expo:\/\//, "") : undefined);
+          const token = getExpoToken(subData);
 
           if (!token || !/^ExponentPushToken\[.+\]$/.test(token)) {
             console.error(`[notify] Invalid Expo token for ${sub.id}, will clean up`);

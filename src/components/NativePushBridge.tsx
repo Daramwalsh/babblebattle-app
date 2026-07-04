@@ -63,11 +63,20 @@ const NativePushBridge = () => {
       try {
         const { data: existing } = await (supabase
           .from("push_subscriptions")
-          .select("id") as any)
-          .eq("user_id", userId)
-          .eq("subscription->>endpoint", endpoint);
+          .select("id, subscription") as any)
+          .eq("user_id", userId);
 
-        if (existing && existing.length > 0) {
+        const alreadyRegistered = Array.isArray(existing) && existing.some((row) => {
+          const sub = row.subscription as any;
+          return (
+            sub?.endpoint === endpoint ||
+            sub?.token === token ||
+            sub?.expo_push_token === token ||
+            (typeof sub?.endpoint === "string" && sub.endpoint.replace(/^expo:\/\//, "") === token)
+          );
+        });
+
+        if (alreadyRegistered) {
           console.log(`[NativePush] ${platform} Expo token already registered`);
           return;
         }
