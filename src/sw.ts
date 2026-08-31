@@ -51,11 +51,15 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  // Extract a game id from the payload if present so the notification can be
+  // cleared as a group later.
+  const gameId = data.game_id || data.gameId;
+
   const options: any = {
     body: data.body,
     icon: data.icon || "/pwa-192x192.png",
     badge: "/pwa-192x192.png",
-    data: { url: data.url || "/dashboard", badge: data.badge },
+    data: { url: data.url || "/dashboard", badge: data.badge, gameId, tag: data.tag },
     vibrate: [200, 100, 200],
     tag: data.tag || "babble-notification",
     renotify: true,
@@ -69,7 +73,7 @@ self.addEventListener("push", (event) => {
       applyBadge(data.badge),
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
         for (const client of clients) {
-          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag, badge: data.badge });
+          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag, badge: data.badge, gameId });
         }
       }),
     ])
@@ -81,26 +85,40 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const url = event.notification.data?.url || "/dashboard";
+  const badge = event.notification.data?.badge;
+  const gameId = event.notification.data?.gameId;
 
   event.waitUntil(
-    self.clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
+    Promise.all([
+      applyBadge(badge),
+      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
         for (const client of clientList) {
+          client.postMessage({ type: 'NOTIFICATION_CLICKED', url, gameId, badge });
           if (client.url.includes(self.location.origin)) {
             client.navigate(url);
             return client.focus();
           }
         }
         return self.clients.openWindow(url);
-      })
+      }),
+    ])
   );
 });
 
-// Allow the app to ask the SW to update the badge (e.g. after re-sync)
+// Allow the app to ask the SW to update the badge or clear notifications
 self.addEventListener("message", (event: any) => {
   if (event.data?.type === "SET_BADGE") {
     event.waitUntil?.(applyBadge(event.data.count));
+    return;
+  }
+
+  if (event.data?.type === "CLEAR_NOTIFICATIONS" && event.data?.gameId) {
+    event.waitUntil?.(
+      self.registration.getNotifications({ tag: `game-${event.data.gameId}` }).then((notifications) => {
+        notifications.forEach((n) => n.close());
+      })
+    );
+    return;
   }
 });
 
