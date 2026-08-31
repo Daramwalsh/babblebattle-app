@@ -349,7 +349,8 @@ Deno.serve(async (req) => {
         body: `${actorName} accepted your game invite`,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `game-accepted-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "friend_accepted") {
       targetUserId = body.target_user_id;
