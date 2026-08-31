@@ -201,6 +201,53 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }
   };
 
+  // ─── Swipe-back gesture: horizontal swipe closes the chat and keeps the user in the game ───
+  const panelRef = useRef<HTMLDivElement>(null);
+  const swipeStartX = useRef<number | null>(null);
+  const swipeStartY = useRef<number>(0);
+  const swiping = useRef(false);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStartX.current = t.clientX;
+    swipeStartY.current = t.clientY;
+    swiping.current = true;
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    if (!swiping.current || swipeStartX.current === null) return;
+    const t = e.touches[0];
+    const dx = t.clientX - swipeStartX.current;
+    const dy = Math.abs(t.clientY - swipeStartY.current);
+    // Only engage for a clearly horizontal swipe
+    if (Math.abs(dx) > 10 && dy < Math.abs(dx) * 0.6 && panelRef.current) {
+      panelRef.current.style.transition = "none";
+      panelRef.current.style.transform = `translateX(${dx}px)`;
+    }
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (!swiping.current) return;
+    swiping.current = false;
+    const panel = panelRef.current;
+    const dx = swipeStartX.current !== null ? e.changedTouches[0].clientX - swipeStartX.current : 0;
+    const dy = Math.abs(e.changedTouches[0].clientY - swipeStartY.current);
+    swipeStartX.current = null;
+    if (Math.abs(dx) > 80 && dy < Math.abs(dx) * 0.6) {
+      // Committed swipe — close the chat
+      setIsOpen(false);
+    } else if (panel) {
+      panel.style.transition = "transform 150ms ease-out";
+      panel.style.transform = "translateX(0)";
+      setTimeout(() => {
+        if (panelRef.current) {
+          panelRef.current.style.transition = "";
+          panelRef.current.style.transform = "";
+        }
+      }, 160);
+    }
+  };
+
   return (
     <>
       {/* Hidden proxy input to capture iOS keyboard on tap */}
@@ -244,7 +291,13 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             if (e.target === e.currentTarget) setIsOpen(false);
           }}
         >
-          <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-card">
+          <div
+            ref={panelRef}
+            className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-card"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
             <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <MessagesSquare className="h-4 w-4 text-primary" />
