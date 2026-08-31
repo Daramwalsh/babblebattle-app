@@ -212,8 +212,16 @@ const Game = () => {
   useEffect(() => {
     if (!gameId || !userId || loading) return;
     checkUnseenReactions();
+    // The user is now looking at this game; clear any stale turn/expiry/chat
+    // notifications and refresh the badge immediately.
+    clearGameNotifications(gameId);
+    requestBadgeRefresh();
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') checkUnseenReactions();
+      if (document.visibilityState === 'visible') {
+        checkUnseenReactions();
+        clearGameNotifications(gameId);
+        requestBadgeRefresh();
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
