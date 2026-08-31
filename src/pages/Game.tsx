@@ -460,6 +460,11 @@ const Game = () => {
         return;
       }
 
+      // The user has just acted on this game. Clear its notifications and
+      // refresh the badge so the icon no longer shows a stale count.
+      clearGameNotifications(gameId);
+      requestBadgeRefresh();
+
       const result = data as {
         is_correct: boolean;
         points: number;
