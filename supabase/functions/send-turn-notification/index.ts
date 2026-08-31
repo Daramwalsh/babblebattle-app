@@ -667,8 +667,10 @@ Deno.serve(async (req) => {
             sound: "default",
             priority: "high",
             channelId: "default",
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag },
+            badge: badgeCount,
+            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount },
           };
+
           if (platform === "android") {
             // Helps Android render the notification with a stable group/icon color
             expoMessage.icon = "/pwa-192x192.png";
