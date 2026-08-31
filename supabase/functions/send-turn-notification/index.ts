@@ -533,6 +533,34 @@ Deno.serve(async (req) => {
 
     console.log(`[notify] Target user: ${targetUserId}, type: ${type}`);
 
+    // Authoritative badge count for the target user (turn games + pending friend
+    // requests + pending game invites). Delivered inside every push so the badge
+    // updates even when the app is closed or the phone is in Do Not Disturb.
+    let badgeCount = 0;
+    try {
+      const { data: badgeData, error: badgeError } = await supabase.rpc("get_badge_count", {
+        p_user_id: targetUserId,
+      });
+      if (badgeError) {
+        console.error("[notify] badge count error:", badgeError.message);
+      } else if (typeof badgeData === "number") {
+        badgeCount = badgeData;
+      }
+    } catch (e) {
+      console.error("[notify] badge count failed:", e);
+    }
+    console.log(`[notify] Badge count for ${targetUserId}: ${badgeCount}`);
+
+    // Inject the badge count into the payload delivered to the service worker
+    try {
+      const withBadge = { ...JSON.parse(notificationPayload), badge: badgeCount };
+      notificationPayload = JSON.stringify(withBadge);
+    } catch {
+      /* payload already validated above */
+    }
+
+
+
     // Fetch all push subscriptions for the target user
     const { data: subscriptions, error: subError } = await supabase
       .from("push_subscriptions")
@@ -639,8 +667,10 @@ Deno.serve(async (req) => {
             sound: "default",
             priority: "high",
             channelId: "default",
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag },
+            badge: badgeCount,
+            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount },
           };
+
           if (platform === "android") {
             // Helps Android render the notification with a stable group/icon color
             expoMessage.icon = "/pwa-192x192.png";

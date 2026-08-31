@@ -16,10 +16,26 @@ precacheAndRoute(self.__WB_MANIFEST);
 
 // ─── Push Notification Handlers (migrated from public/sw.js) ───
 
+function applyBadge(count: unknown) {
+  if (typeof count !== "number" || !Number.isFinite(count)) return Promise.resolve();
+  const nav = self.navigator as any;
+  try {
+    if (count > 0 && typeof nav.setAppBadge === "function") {
+      return nav.setAppBadge(count).catch(() => {});
+    }
+    if (count <= 0 && typeof nav.clearAppBadge === "function") {
+      return nav.clearAppBadge().catch(() => {});
+    }
+  } catch {
+    /* badging unsupported */
+  }
+  return Promise.resolve();
+}
+
 self.addEventListener("push", (event) => {
   console.log("[SW] Push event received");
 
-  let data = {
+  let data: any = {
     title: "Your turn!",
     body: "It's your move in BabbleBattle",
     icon: "/pwa-192x192.png",
@@ -39,7 +55,7 @@ self.addEventListener("push", (event) => {
     body: data.body,
     icon: data.icon || "/pwa-192x192.png",
     badge: "/pwa-192x192.png",
-    data: { url: data.url || "/dashboard" },
+    data: { url: data.url || "/dashboard", badge: data.badge },
     vibrate: [200, 100, 200],
     tag: data.tag || "babble-notification",
     renotify: true,
@@ -50,9 +66,10 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(data.title, options),
+      applyBadge(data.badge),
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
         for (const client of clients) {
-          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag });
+          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag, badge: data.badge });
         }
       }),
     ])
@@ -79,3 +96,11 @@ self.addEventListener("notificationclick", (event) => {
       })
   );
 });
+
+// Allow the app to ask the SW to update the badge (e.g. after re-sync)
+self.addEventListener("message", (event: any) => {
+  if (event.data?.type === "SET_BADGE") {
+    event.waitUntil?.(applyBadge(event.data.count));
+  }
+});
+
