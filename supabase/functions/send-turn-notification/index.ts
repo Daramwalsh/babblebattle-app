@@ -675,7 +675,7 @@ Deno.serve(async (req) => {
             priority: "high",
             channelId: "default",
             badge: badgeCount,
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount },
+            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount, game_id: parsedPayload.game_id },
           };
 
           if (platform === "android") {
