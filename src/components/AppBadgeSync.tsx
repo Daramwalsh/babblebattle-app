@@ -5,6 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
  * Invisible component that keeps the PWA app-icon badge count in sync.
  *
  * Badge = (games where it's your turn) + (pending friend requests to you) + (pending game invites to you)
+ *
+ * The authoritative count is also delivered inside every push payload and applied
+ * by the service worker, so the badge stays correct while the app is closed
+ * (including in Do Not Disturb). This component keeps the foreground in sync.
  */
 const AppBadgeSync = () => {
   const [userId, setUserId] = useState<string | null>(null);
@@ -13,8 +17,10 @@ const AppBadgeSync = () => {
   // Track auth state
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setUserId(user?.id ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUserId(session?.user?.id ?? null);
+      // Only clear the badge on an explicit sign-out
+      if (event === "SIGNED_OUT") setBadge(0);
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -31,29 +37,33 @@ const AppBadgeSync = () => {
 
   const refreshBadge = async (uid: string) => {
     try {
-      // Count games where it's your turn
+      // Server-side authoritative count (same function used by push notifications)
+      const { data, error } = await supabase.rpc("get_badge_count" as any, { p_user_id: uid });
+      if (!error && typeof data === "number") {
+        setBadge(data);
+        return;
+      }
+
+      // Fallback: compute client-side
       const { count: turnCount } = await supabase
         .from("games")
         .select("id", { count: "exact", head: true })
         .eq("current_turn_user_id", uid)
         .eq("status", "active");
 
-      // Count pending friend requests TO this user
       const { count: friendCount } = await supabase
         .from("friendships")
         .select("id", { count: "exact", head: true })
         .eq("friend_id", uid)
         .eq("status", "pending");
 
-      // Count pending game invites TO this user
       const { count: inviteCount } = await supabase
         .from("game_participants")
         .select("id", { count: "exact", head: true })
         .eq("user_id", uid)
         .eq("status", "pending");
 
-      const total = (turnCount ?? 0) + (friendCount ?? 0) + (inviteCount ?? 0);
-      setBadge(total);
+      setBadge((turnCount ?? 0) + (friendCount ?? 0) + (inviteCount ?? 0));
     } catch (e) {
       console.warn("[Badge] refresh failed:", e);
     }
@@ -61,35 +71,44 @@ const AppBadgeSync = () => {
 
   // Main effect: initial fetch + realtime subscriptions + fallbacks
   useEffect(() => {
-    if (!userId) {
-      setBadge(0);
-      return;
-    }
+    if (!userId) return;
 
     refreshBadge(userId);
 
     // Subscribe to changes that affect badge count
     const channel = supabase
       .channel("app-badge")
-      // Turn changes on games
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "games" }, () => {
         refreshBadge(userId);
       })
-      // New game invites or acceptance
       .on("postgres_changes", { event: "*", schema: "public", table: "game_participants" }, () => {
         refreshBadge(userId);
       })
-      // Friend requests
       .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => {
         refreshBadge(userId);
       })
       .subscribe();
 
-    // Refresh when app comes back to foreground (catches missed events)
+    // Refresh when app comes back to foreground (catches missed events, e.g. after DND)
     const onVisibility = () => {
       if (document.visibilityState === "visible") refreshBadge(userId);
     };
+    const onFocus = () => refreshBadge(userId);
+    const onPageShow = () => refreshBadge(userId);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
+
+    // Apply badge counts pushed by the service worker immediately
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "PUSH_RECEIVED") return;
+      if (typeof event.data.badge === "number") {
+        setBadge(event.data.badge);
+      } else {
+        refreshBadge(userId);
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
 
     // Periodic fallback poll every 30s
     const interval = setInterval(() => refreshBadge(userId), 30_000);
@@ -97,8 +116,10 @@ const AppBadgeSync = () => {
     return () => {
       supabase.removeChannel(channel);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
       clearInterval(interval);
-      setBadge(0);
     };
   }, [userId]);
 
