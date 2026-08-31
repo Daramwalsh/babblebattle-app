@@ -1,48 +1,36 @@
-## Goal
-Make Expo push notifications work for the Android native shell the same way they already work for iOS, without changing any existing PWA web-push behaviour.
+# Accurate App Badges (PWA, iOS, Android)
 
-## Current state
-- `src/lib/nativeBridge.ts` detects the native shell via `window.ReactNativeWebView` + `BabbleBattleNative` UA, exposes `isNativeIOS()`, and listens for `EXPO_PUSH_TOKEN` messages from the native layer. The detection logic is platform-agnostic, so Android tokens already flow through.
-- `src/components/NativePushBridge.tsx` stores the token in `push_subscriptions` with `subscription = { endpoint: "expo://<token>", expo: true, token, platform: ios|android }`. It labels Android rows as "Android Native".
-- `supabase/functions/send-turn-notification/index.ts` already detects Expo subscriptions and routes to `https://exp.host/--/api/v2/push/send` with `channelId: "default"`, `priority: "high"`, `sound: "default"`. Same payload for iOS and Android.
-- PWA web-push (RFC 8291) path is completely separate and untouched.
+## What's wrong today
 
-## What's actually missing for Android
-The pipeline runs for Android, but Expo on Android needs a few extras to deliver reliably and look right:
+Badge counts are only ever written by the running web app (`AppBadgeSync`), which needs a foreground tab to update. Nothing in the push pipeline touches the badge:
 
-1. **No `isNativeAndroid()` helper** — bridge can only positively identify iOS. Logging/labelling for Android relies on a negative check.
-2. **Notification channel** — payload hard-codes `channelId: "default"`. Android only honours this if the native shell created a channel with that exact ID. We should send a channel ID we know the shell registers (`default`) and document the requirement; if the shell uses a different channel we should be able to pass it from the client.
-3. **Android-only Expo fields missing** — `priority` should be `"high"` (✓ already), but Android also benefits from `channelId`, `icon`, and a fallback when `sound` isn't configured. iOS-only `_displayInForeground`/`badge` aren't needed for Android.
-4. **Platform tagging on the row** — `platform` is stored in `subscription` JSON but never used server-side. Useful for future per-platform tuning and for debugging.
+- The service worker `push` handler shows the notification but never calls `setAppBadge`, so a PWA badge stays stale until the app is opened.
+- The Expo push message sent by `send-turn-notification` has no `badge` field, so iOS (and Android launchers that support badges) never get a count from the notification itself.
+- `AppBadgeSync` clears the badge whenever the component unmounts or the user is briefly unresolved, which can zero a valid count.
+- Because nothing runs while the phone is in Do Not Disturb, notifications land silently and the badge stays at its old value until the app is next opened and the 30s poll or visibility handler runs.
 
-## Plan
+Net effect: the badge is only right while the app is open, which is exactly when it matters least.
 
-### 1. `src/lib/nativeBridge.ts`
-- Add `isNativeAndroid()` (mirrors `isNativeIOS`, matches `/Android/i`).
-- No behavioural change to token delivery.
+## The fix
 
-### 2. `src/components/NativePushBridge.tsx`
-- Use the new helper so the device label is explicit ("Android Native" / "iOS Native" / "Native").
-- Continue inserting the same `subscription` JSON shape (already includes `platform`).
-- No change to dedupe / insert logic.
+Make the badge count authoritative on the server and delivered with every push, so it updates without the app running — DND or not.
 
-### 3. `supabase/functions/send-turn-notification/index.ts`
-Only inside the existing Expo branch (Web Push path stays byte-for-byte the same):
-- Read `subData.platform` (`"ios"` | `"android"` | undefined).
-- Build the Expo message with platform-aware fields:
-  - Both: `to`, `title`, `body`, `sound: "default"`, `priority: "high"`, `data: { url, tag }`.
-  - Android only: `channelId: "default"`, `_displayInForeground: true` is iOS-only so skipped.
-  - iOS only (preserve current behaviour): keep `channelId: "default"` too (harmless on iOS, and existing iOS installs already receive it).
-- Keep all existing error handling, `DeviceNotRegistered` cleanup, and logging exactly as-is.
+1. **Server-side count**: add a database function that returns the badge total for a user (games where it's their turn + pending friend requests + pending game invites), and call it in `send-turn-notification` right before sending, for the target user.
+2. **Include the count in every push payload**: add `badge: <count>` to the web push JSON and to the Expo message (`badge` is respected by Expo for iOS and by Android launchers that support it).
+3. **Service worker sets the badge**: in `src/sw.ts`, on `push`, call `navigator.setAppBadge(count)` (or `clearAppBadge()` when 0) alongside showing the notification. This runs even in DND, since the push still arrives.
+4. **Clear on read**: when the app opens a game / dashboard and the count drops, `AppBadgeSync` re-syncs as it does now — plus set the badge on `notificationclick` in the SW so tapping a notification immediately reflects the new state.
+5. **Harden `AppBadgeSync`**: stop clearing the badge on unmount, only clear on explicit sign-out; re-sync on `visibilitychange`, `focus`, `pageshow`, and on `PUSH_RECEIVED` messages from the SW instead of relying on a 30s poll.
+6. **Native shell note**: for the Expo app, the badge is set by the incoming push payload. If the native shell also clears badges on app open, it should call `Notifications.setBadgeCountAsync(0)` only after the web layer reports its fresh count — otherwise it will fight the server value.
 
-### 4. PWA path
-No changes. Web-push detection (`!isExpo`) continues to route through RFC 8291 unchanged.
+## Technical notes
 
-## Out of scope
-- The actual Expo/React Native shell code (notification channel registration, permission prompts) lives outside this repo. We will document in code comments that the Android shell must register a notification channel with ID `default` for the payload above to surface correctly.
-- No DB migration needed — `push_subscriptions.subscription` is already JSONB and already stores `platform`.
+- New Postgres function `public.get_badge_count(p_user_id uuid)` returning `int`, `security definer`, `search_path = public`, executed with the service role from the edge function.
+- `send-turn-notification/index.ts`: compute the count once after `targetUserId` is resolved, inject into `notificationPayload` and into `expoMessage.badge`.
+- `src/sw.ts`: guard with `"setAppBadge" in navigator`; ignore failures.
+- `src/components/AppBadgeSync.tsx`: keep the realtime subscriptions, remove the unmount `setBadge(0)`, add SW message listener.
+- Web-push PWA path and existing notification content are otherwise unchanged.
 
-## Files touched
-- `src/lib/nativeBridge.ts` (add helper)
-- `src/components/NativePushBridge.tsx` (use helper for label)
-- `supabase/functions/send-turn-notification/index.ts` (platform-aware Expo payload, Expo branch only)
+## Limitations to expect
+
+- Android PWA/Chrome does not support `setAppBadge` on the home-screen icon in most launchers; the count will show on desktop Chrome and installed iOS/Android web apps where supported. In the Expo Android shell the badge depends on the launcher supporting numeric badges.
+- iOS PWA badges require the app to be installed to the home screen and notification permission granted.
