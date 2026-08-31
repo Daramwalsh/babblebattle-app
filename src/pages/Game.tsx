@@ -37,6 +37,7 @@ import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
 import type { FeedbackStatus } from '@/lib/feedbackEngine';
+import { clearGameNotifications, requestBadgeRefresh } from '@/lib/pushLifecycle';
 
 // Hooks
 import { useGameGuessState } from '@/hooks/useGameGuessState';
