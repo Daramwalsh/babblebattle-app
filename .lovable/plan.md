@@ -1,42 +1,80 @@
-# Notification Management: What's Missing
+# Notification Lifecycle Bug Fixes
 
-## Already solid
+## What's wrong
 
-- Web Push (RFC 8291) + Expo push for iOS/Android, deduped per device.
-- Server-authoritative badge count delivered in every push payload.
-- Dead-subscription cleanup (403/404/410 and Expo `DeviceNotRegistered`).
-- Turn, chat, invite, friend, game-outcome and expiry-warning triggers.
+Notifications are sent correctly, but they are not being *removed* when the user has already seen or acted on the event. This is the main gap compared to games like Wordfeud.
 
-## The gaps
+1. **Stale turn notifications stay in the tray.** When a player opens a game or submits a guess, any existing "your turn" notification for that game is not cleared. On Android/iOS the notification shade still shows the old alert.
+2. **Badge count lags after the user acts.** After submitting a guess (which passes the turn to the opponent), the app-icon badge can still show "1" until the next realtime poll/refresh happens.
+3. **Notification tags are inconsistent.** Some pushes fall back to the generic tag `babble-notification`, so the service worker cannot reliably find and close the right notification.
 
-1. **No settings UI at all.** The `notification_preferences` table exists (turn notifications, turn reminders, reminder delay) but nothing in the app reads or writes it, and the send function never checks it. Every user gets every notification with no way to opt out.
-2. **No per-type control.** Chat messages, pokes, friend requests, game invites and turn alerts all fire unconditionally. Chat in particular is the usual first thing people want to silence.
-3. **No quiet hours.** Nothing suppresses or downgrades pushes overnight; combined with `Urgency: high`, a night-time turn wakes the phone.
-4. **No per-game mute.** No way to silence one noisy match while keeping the rest.
-5. **Turn reminders are not implemented.** The preference columns exist, but there is no job that re-pings a player who has not moved after N minutes — only the 48h expiry warning.
-6. **No device management.** Users can't see or revoke the devices registered to their account (`push_subscriptions` has `device_label` but it's never surfaced).
-7. **No in-app notification history.** Missed pushes are gone; there is no list of recent events to catch up on.
-8. **No permission-state recovery UX.** If a user denies or later revokes notification permission, nothing explains it or prompts a re-enable path.
+## The fix
 
-## Suggested build order
+### 1. Consistent per-game notification tags
 
-**Phase 1 – Preferences that actually apply**
-- Settings screen (in Profile / game menu) with switches for: turn alerts, chat messages, friend & game invites, pokes, game results.
-- Extend `notification_preferences` with the per-type columns plus `quiet_hours_start` / `quiet_hours_end` / `timezone`.
-- Enforce in `send-turn-notification`: load the target user's prefs before sending, skip when the type is off or the local time is inside quiet hours (badge count still updates).
+Every notification tied to a specific game must carry a tag the service worker can close later:
 
-**Phase 2 – Per-game mute**
-- `muted` boolean on `game_participants`; toggle in the game hamburger menu; checked in the turn/chat/poke branches.
+- Turn / expiry warning / chat / game outcome / game accepted: `game-{gameId}`
+- Friend request / friend accepted: `friend-{userId}` or keep existing `friend-request` / `friend-accepted` (these are fine, they are not game-specific)
+- Default fallback: `babble-general`
 
-**Phase 3 – Turn reminders**
-- Scheduled job that finds games where the current player has been idle past their `reminder_delay_minutes` and sends one reminder per turn (tracked with a `last_reminder_at` column on `games`).
+This lets us close *all* notifications for a game in one call.
 
-**Phase 4 – Device list**
-- Section in settings listing `push_subscriptions` rows by `device_label` + created date, with a revoke button.
+### 2. Clear notifications when the user opens a game
 
-## Technical notes
+In `src/pages/Game.tsx`, when the game finishes loading and the current user is viewing it, tell the service worker to close any notifications tagged for this game and refresh the badge immediately.
 
-- Preference checks belong in the edge function (single choke point), not the DB triggers, so all notification types are covered by one code path.
-- Quiet hours need a stored IANA timezone per user; compute the local hour in the edge function rather than relying on the client.
-- Badge count must continue to be sent and applied even when a notification is suppressed, otherwise counts drift.
-- Adding columns to `notification_preferences` requires a migration with defaults so existing rows stay valid; new tables would need explicit GRANTs.
+Add a small helper (e.g. in `src/lib/pushLifecycle.ts`):
+
+```ts
+export async function clearGameNotifications(gameId: string) {
+  const tag = `game-${gameId}`;
+  const registration = await navigator.serviceWorker?.ready;
+  if (!registration) return;
+  const notifications = await registration.getNotifications({ tag });
+  notifications.forEach(n => n.close());
+  // Also clear the generic fallback tag if it pointed at this game
+  const generic = await registration.getNotifications({ tag: 'babble-notification' });
+  generic.forEach(n => { if (n.data?.url?.includes(`/game/${gameId}`)) n.close(); });
+}
+```
+
+Call it from `Game.tsx` after `setLoading(false)` when the user is a participant.
+
+### 3. Clear notifications after the user takes a turn
+
+In `handleEnter` inside `src/pages/Game.tsx`, after a successful `submit_game_guess` RPC, call `clearGameNotifications(gameId)` and refresh the badge. This removes the "your turn" alert the moment the user has played.
+
+### 4. Refresh badge immediately on game actions
+
+`AppBadgeSync.tsx` already listens to `games`, `game_participants`, and `friendships` updates, but it can miss the split-second between a local optimistic update and the next DB change. Expose a lightweight imperative refresh from `AppBadgeSync` (or use a small `window`/`document` event) and trigger it from:
+
+- Game page load (after loading finishes)
+- Successful guess submission
+- Accepting/declining a game invite from the dashboard
+- Accepting a friend request
+
+### 5. Service worker `notificationclick` should also clear the badge for that game
+
+When the user taps a notification and lands in a game, the SW currently navigates but does not update the badge. Add `applyBadge(data.badge)` in the click handler (the payload already contains the authoritative count) and post a `NOTIFICATION_CLICKED` message to the app so it can refresh too.
+
+### 6. Edge function: include `game_id` in every game-related payload
+
+The SW needs `data.url` and `data.gameId` to know which notifications to close. Ensure `send-turn-notification/index.ts` always includes `game_id` in the web push payload's `data` field, not just in the Expo `data` object.
+
+## Files to change
+
+- `src/sw.ts` – add `getNotifications` cleanup helper, use it in `notificationclick`, ensure `data.gameId` is stored.
+- `src/pages/Game.tsx` – call cleanup on load and after successful guess submission; trigger badge refresh.
+- `src/components/AppBadgeSync.tsx` – expose imperative refresh via a custom event or ref.
+- `supabase/functions/send-turn-notification/index.ts` – include `game_id` in web push `data`, ensure all game-related pushes use the `game-{gameId}` tag.
+
+## Out of scope (enhancements)
+
+- User-configurable notification preferences
+- Quiet hours
+- Per-game mute
+- Turn reminder re-pings
+- In-app notification history
+
+These are real features, not bugs, and are deferred.
