@@ -349,7 +349,8 @@ Deno.serve(async (req) => {
         body: `${actorName} accepted your game invite`,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `game-accepted-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "friend_accepted") {
       targetUserId = body.target_user_id;
@@ -370,7 +371,8 @@ Deno.serve(async (req) => {
         body: `${actorName} invited you to a game`,
         icon: "/pwa-192x192.png",
         url: "/dashboard",
-        tag: `game-invite-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "friend_request") {
       targetUserId = body.target_user_id;
@@ -410,7 +412,8 @@ Deno.serve(async (req) => {
         body: bodyText,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `game-outcome-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "poke") {
       targetUserId = body.target_user_id;
@@ -422,7 +425,8 @@ Deno.serve(async (req) => {
         body: pokeMessage,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `poke-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "game_expiry_warning") {
       targetUserId = body.target_user_id;
@@ -433,7 +437,8 @@ Deno.serve(async (req) => {
         body: `Your game vs ${actorName} will expire in 24h if you don't play!`,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `expiry-warning-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else if (type === "chat_message") {
       targetUserId = body.target_user_id;
@@ -445,7 +450,8 @@ Deno.serve(async (req) => {
         body: messagePreview,
         icon: "/pwa-192x192.png",
         url: `/game/${gameId}`,
-        tag: `chat-${gameId}`,
+        tag: `game-${gameId}`,
+        game_id: gameId,
       });
     } else {
       // Turn change (original behavior)
@@ -519,7 +525,8 @@ Deno.serve(async (req) => {
         body: turnBody,
         icon: "/pwa-192x192.png",
         url: `/game/${game_id}`,
-        tag: `turn-${game_id}`,
+        tag: `game-${game_id}`,
+        game_id: game_id,
       });
     }
 
@@ -668,7 +675,7 @@ Deno.serve(async (req) => {
             priority: "high",
             channelId: "default",
             badge: badgeCount,
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount },
+            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount, game_id: parsedPayload.game_id },
           };
 
           if (platform === "android") {

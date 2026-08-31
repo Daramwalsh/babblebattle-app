@@ -99,13 +99,26 @@ const AppBadgeSync = () => {
     window.addEventListener("focus", onFocus);
     window.addEventListener("pageshow", onPageShow);
 
+    // Imperative refresh requested by other parts of the app (e.g. after a guess)
+    const onRefreshBadge = () => refreshBadge(userId);
+    window.addEventListener("babble:refresh-badge", onRefreshBadge);
+
     // Apply badge counts pushed by the service worker immediately
     const onSwMessage = (event: MessageEvent) => {
-      if (event.data?.type !== "PUSH_RECEIVED") return;
-      if (typeof event.data.badge === "number") {
-        setBadge(event.data.badge);
-      } else {
-        refreshBadge(userId);
+      if (event.data?.type === "PUSH_RECEIVED") {
+        if (typeof event.data.badge === "number") {
+          setBadge(event.data.badge);
+        } else {
+          refreshBadge(userId);
+        }
+      } else if (event.data?.type === "NOTIFICATION_CLICKED") {
+        // User tapped a notification; refresh the badge right away in case the
+        // app was closed and missed realtime updates.
+        if (typeof event.data.badge === "number") {
+          setBadge(event.data.badge);
+        } else {
+          refreshBadge(userId);
+        }
       }
     };
     navigator.serviceWorker?.addEventListener("message", onSwMessage);
@@ -118,6 +131,7 @@ const AppBadgeSync = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("babble:refresh-badge", onRefreshBadge);
       navigator.serviceWorker?.removeEventListener("message", onSwMessage);
       clearInterval(interval);
     };

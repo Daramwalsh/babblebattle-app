@@ -37,6 +37,7 @@ import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
 import type { FeedbackStatus } from '@/lib/feedbackEngine';
+import { clearGameNotifications, requestBadgeRefresh } from '@/lib/pushLifecycle';
 
 // Hooks
 import { useGameGuessState } from '@/hooks/useGameGuessState';
@@ -211,8 +212,16 @@ const Game = () => {
   useEffect(() => {
     if (!gameId || !userId || loading) return;
     checkUnseenReactions();
+    // The user is now looking at this game; clear any stale turn/expiry/chat
+    // notifications and refresh the badge immediately.
+    clearGameNotifications(gameId);
+    requestBadgeRefresh();
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') checkUnseenReactions();
+      if (document.visibilityState === 'visible') {
+        checkUnseenReactions();
+        clearGameNotifications(gameId);
+        requestBadgeRefresh();
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -450,6 +459,11 @@ const Game = () => {
         toast({ title: 'Error', description: String(data.error), variant: 'destructive' });
         return;
       }
+
+      // The user has just acted on this game. Clear its notifications and
+      // refresh the badge so the icon no longer shows a stale count.
+      clearGameNotifications(gameId);
+      requestBadgeRefresh();
 
       const result = data as {
         is_correct: boolean;
