@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { MessagesSquare, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
+
 
 interface ChatMessage {
   id: string;
@@ -60,13 +62,31 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     return msgs.filter(m => m.user_id !== userId && (!lastRead || m.created_at > lastRead)).length;
   }, [userId]);
 
+  const persistRead = useCallback(async (timestamp: string) => {
+    try {
+      await supabase
+        .from("game_chat_reads")
+        .upsert(
+          { user_id: userId, game_id: gameId, last_read_at: timestamp },
+          { onConflict: "user_id,game_id" }
+        );
+    } catch (e) {
+      console.warn("[Chat] failed to persist read state", e);
+    }
+    requestBadgeRefresh();
+    syncNativeBadge(gameId);
+  }, [gameId, userId]);
+
   const markAsRead = useCallback((msgs: ChatMessage[]) => {
     if (msgs.length === 0) return;
     const latest = msgs[msgs.length - 1].created_at;
+    if (latest <= lastReadRef.current) return;
     lastReadRef.current = latest;
     localStorage.setItem(LAST_READ_KEY(gameId), latest);
     setUnreadCount(0);
-  }, [gameId]);
+    persistRead(latest);
+  }, [gameId, persistRead]);
+
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
