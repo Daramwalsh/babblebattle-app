@@ -37,7 +37,7 @@ import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, buildKeyboardStateForWord, applyCrossoverUpdates, mergeKeyboardFeedback } from '@/lib/feedbackEngine';
 import type { FeedbackStatus } from '@/lib/feedbackEngine';
-import { clearGameNotifications, requestBadgeRefresh } from '@/lib/pushLifecycle';
+import { clearGameNotifications, requestBadgeRefresh, syncNativeBadge } from '@/lib/pushLifecycle';
 
 // Hooks
 import { useGameGuessState } from '@/hooks/useGameGuessState';
@@ -216,6 +216,7 @@ const Game = () => {
     // notifications and refresh the badge immediately.
     clearGameNotifications(gameId);
     requestBadgeRefresh();
+    syncNativeBadge(gameId);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         checkUnseenReactions();
@@ -486,6 +487,7 @@ const Game = () => {
       // refresh the badge so the icon no longer shows a stale count.
       clearGameNotifications(gameId);
       requestBadgeRefresh();
+      syncNativeBadge(gameId);
 
       const result = data as {
         is_correct: boolean;
