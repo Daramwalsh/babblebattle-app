@@ -620,6 +620,22 @@ const Game = () => {
         // which fires 4 network requests and causes noticeable lag after submission.
         // The realtime channel will handle any server-side corrections if needed.
 
+        // …except when this guess finished the board: pull the authoritative
+        // status so the Game Over overlay appears immediately instead of only
+        // on the next visit to the game.
+        const stillUnsolved = wordsRef.current.filter(
+          w => !w.is_solved && !allSolvedIds.includes(w.id!),
+        );
+        if (stillUnsolved.length === 0) {
+          setTimeout(() => {
+            guessState.syncBoardFromServer('self_game_over', {
+              setGame, setWords, updateSolvedCells, setActiveWordIdSafe,
+            });
+          }, 2600);
+        }
+
+
+
         if (currentIsMultiplayer) {
           const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
           if (opponent) setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
