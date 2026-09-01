@@ -94,6 +94,30 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }, 50);
   }, []);
 
+  // Seed the server-side read marker from any pre-existing local state
+  useEffect(() => {
+    const seed = async () => {
+      const local = localStorage.getItem(LAST_READ_KEY(gameId));
+      if (!local) return;
+      const { data } = await supabase
+        .from("game_chat_reads")
+        .select("id")
+        .eq("game_id", gameId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!data) {
+        await supabase
+          .from("game_chat_reads")
+          .upsert(
+            { user_id: userId, game_id: gameId, last_read_at: local },
+            { onConflict: "user_id,game_id" }
+          );
+        requestBadgeRefresh();
+      }
+    };
+    seed();
+  }, [gameId, userId]);
+
   useEffect(() => {
     const loadMessages = async () => {
       const { data } = await supabase
@@ -112,6 +136,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     };
     loadMessages();
   }, [gameId, countUnread, markAsRead]);
+
 
   useEffect(() => {
     const channel = supabase
