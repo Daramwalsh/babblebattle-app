@@ -615,7 +615,7 @@ Deno.serve(async (req) => {
     const duplicateIds: string[] = [];
 
     // Parse payload once for Expo path (which expects structured fields, not encrypted blob)
-    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string } = {};
+    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string; game_id?: string | null; silent?: boolean; action?: string } = {};
     try {
       parsedPayload = JSON.parse(notificationPayload);
     } catch {
