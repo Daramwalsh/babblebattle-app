@@ -33,7 +33,8 @@ export interface UseGameRealtimeParams {
   gazumpedWordIdsRef: React.MutableRefObject<Set<string>>;
 }
 
-export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmojiRain, onReconnected, gazumpedWordIdsRef }: UseGameRealtimeParams) {
+export function useGameRealtime(params: UseGameRealtimeParams) {
+  const { gameId, gazumpedWordIdsRef } = params;
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   /** Stores the gazumped delay timer so it can be cleared on unmount */
   const gazumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,14 +42,36 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
   const seenEmojiIds = useRef<Set<string>>(new Set());
 
   // Keep callback refs current to avoid stale closures in channel listeners
-  const onGazumpedRef = useRef(onGazumped);
-  onGazumpedRef.current = onGazumped;
-  const onEmojiRainRef = useRef(onEmojiRain);
-  onEmojiRainRef.current = onEmojiRain;
-  const onReconnectedRef = useRef(onReconnected);
-  onReconnectedRef.current = onReconnected;
+  const onGazumpedRef = useRef(params.onGazumped);
+  onGazumpedRef.current = params.onGazumped;
+  const onEmojiRainRef = useRef(params.onEmojiRain);
+  onEmojiRainRef.current = params.onEmojiRain;
+  const onReconnectedRef = useRef(params.onReconnected);
+  onReconnectedRef.current = params.onReconnected;
 
-  const { setGame, setWords, updateSolvedCells, setActiveWordIdSafe } = loader;
+  // ─── Stable proxies over the per-render loader/guessState objects ───
+  // These objects are recreated on every render. Depending on them directly
+  // would tear down and re-create the realtime channel on every keystroke,
+  // so we read them through refs instead and keep the effect keyed on gameId.
+  const loaderRef = useRef(params.loader);
+  loaderRef.current = params.loader;
+  const guessStateRef = useRef(params.guessState);
+  guessStateRef.current = params.guessState;
+
+  const guessState = useRef(
+    new Proxy({} as ReturnType<typeof useGameGuessState>, {
+      get: (_t, prop) => (guessStateRef.current as any)[prop],
+    }),
+  ).current;
+
+  const setGame: ReturnType<typeof useGameLoader>['setGame'] = useRef(
+    ((v: any) => loaderRef.current.setGame(v)) as any,
+  ).current;
+  const setWords: ReturnType<typeof useGameLoader>['setWords'] = useRef(
+    ((v: any) => loaderRef.current.setWords(v)) as any,
+  ).current;
+  const updateSolvedCells = useRef((w: GameWord[]) => loaderRef.current.updateSolvedCells(w)).current;
+  const setActiveWordIdSafe = useRef((id: string | null) => loaderRef.current.setActiveWordIdSafe(id)).current;
 
   // Create sync callbacks object for syncBoardFromServer
   const syncCallbacks = useRef({
@@ -57,8 +80,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
     updateSolvedCells,
     setActiveWordIdSafe,
   });
-  // Keep callbacks ref current
-  syncCallbacks.current = { setGame, setWords: (w: GameWord[]) => setWords(w), updateSolvedCells, setActiveWordIdSafe };
+
 
   /** Exposed by the realtime effect so the visibility effect can force a fresh socket on resume (iOS PWA zombie-socket fix). */
   const forceResubscribeRef = useRef<(() => void) | null>(null);
