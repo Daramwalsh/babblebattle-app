@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { setNativeBadgeCount } from "@/lib/nativeBridge";
+
 
 /**
  * Invisible component that keeps the PWA app-icon badge count in sync.
