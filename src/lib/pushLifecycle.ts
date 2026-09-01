@@ -57,3 +57,27 @@ export async function applyBadgeCount(count: number): Promise<void> {
   if (!registration?.active) return;
   registration.active.postMessage({ type: 'SET_BADGE', count });
 }
+
+/**
+ * Native shells (Expo iOS/Android) cannot set the app-icon badge from the web
+ * layer, so after the user acts we ask the server to deliver a silent,
+ * data-only push carrying the authoritative badge count for this device.
+ */
+export async function syncNativeBadge(gameId?: string): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ type: 'badge_sync', game_id: gameId ?? null }),
+    });
+  } catch (e) {
+    console.warn('[Push] badge sync failed', e);
+  }
+}
+
