@@ -4,6 +4,7 @@
  * These are used to clear stale notifications when the user has already
  * seen or acted on an event (e.g. opened a game, submitted a guess).
  */
+import { clearNativeNotifications, setNativeBadgeCount } from '@/lib/nativeBridge';
 
 export const GAME_NOTIFICATION_TAG_PREFIX = 'game-';
 export const GENERAL_NOTIFICATION_TAG = 'babble-general';
@@ -15,28 +16,32 @@ function gameTag(gameId: string): string {
 
 /** Ask the service worker to close all notifications for a specific game. */
 export async function clearGameNotifications(gameId: string): Promise<void> {
+  // Native shell (Expo) manages its own notification tray.
+  clearNativeNotifications(gameId);
+
   const registration = await navigator.serviceWorker?.ready;
   if (!registration) return;
 
-  // Close everything tagged for this game. The edge function uses a single
-  // consistent tag `game-{gameId}` for all game-related notifications.
-  const tagged = await registration.getNotifications({ tag: gameTag(gameId) });
-  tagged.forEach((n) => n.close());
-
-  // Backwards compatibility: older notifications may still carry the legacy
-  // generic tag. Filter by URL to avoid closing unrelated alerts.
   try {
-    const legacy = await registration.getNotifications({ tag: LEGACY_NOTIFICATION_TAG });
-    legacy.forEach((n) => {
-      const url = n.data?.url ?? n.data?.gameUrl;
-      if (typeof url === 'string' && url.includes(`/game/${gameId}`)) {
-        n.close();
-      }
+    // Close everything tagged for this game plus anything whose payload points
+    // at this game (covers legacy/generic tags from older releases).
+    const all = await registration.getNotifications();
+    const tag = gameTag(gameId);
+    all.forEach((n) => {
+      const data: any = n.data ?? {};
+      const url = data.url ?? data.gameUrl;
+      const matches =
+        n.tag === tag ||
+        data.gameId === gameId ||
+        data.game_id === gameId ||
+        (typeof url === 'string' && url.includes(`/game/${gameId}`));
+      if (matches) n.close();
     });
   } catch {
     /* getNotifications may be unsupported in some browsers */
   }
 }
+
 
 /** Trigger an immediate badge refresh across the app. */
 export function requestBadgeRefresh(): void {
