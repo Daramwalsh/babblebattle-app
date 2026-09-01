@@ -54,6 +54,7 @@ self.addEventListener("push", (event) => {
   // Extract a game id from the payload if present so the notification can be
   // cleared as a group later.
   const gameId = data.game_id || data.gameId;
+  const isSilent = data.silent === true || data.action === "clear";
 
   const options: any = {
     body: data.body,
@@ -66,18 +67,29 @@ self.addEventListener("push", (event) => {
     requireInteraction: true,
   };
 
+  // Silent/data-only push: just refresh the badge and dismiss stale alerts.
+  const closeStale = async () => {
+    if (!gameId) return;
+    const existing = await self.registration.getNotifications();
+    existing.forEach((n) => {
+      const d: any = n.data ?? {};
+      if (n.tag === `game-${gameId}` || d.gameId === gameId) n.close();
+    });
+  };
+
   // Also notify any open client tabs so they can refresh game state immediately
   event.waitUntil(
     Promise.all([
-      self.registration.showNotification(data.title, options),
+      isSilent ? closeStale() : self.registration.showNotification(data.title, options),
       applyBadge(data.badge),
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
         for (const client of clients) {
-          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag, badge: data.badge, gameId });
+          client.postMessage({ type: 'PUSH_RECEIVED', url: data.url, tag: data.tag, badge: data.badge, gameId, silent: isSilent });
         }
       }),
     ])
   );
+
 });
 
 self.addEventListener("notificationclick", (event) => {
