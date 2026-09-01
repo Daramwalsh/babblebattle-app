@@ -682,10 +682,20 @@ Deno.serve(async (req) => {
           const platform: string = typeof subData?.platform === "string" ? subData.platform : "unknown";
           const isSilent = parsedPayload.silent === true;
           const collapseId = parsedPayload.tag || "babble-general";
+
+          // Android has no silent-push equivalent: Expo/FCM renders every push
+          // it delivers, so a data-only badge sync surfaces as a blank
+          // notification. Skip it — the shell updates the badge in-app.
+          if (isSilent && platform !== "ios") {
+            console.log(`[notify] Skipping silent push for non-iOS subscription ${sub.id}`);
+            continue;
+          }
+
           // Android requires a notification channel registered by the native shell
           // with the same channelId for the notification to surface. The Expo shell
           // must register a channel with ID "default".
           const expoMessage: Record<string, unknown> = {
+
             to: token,
             badge: badgeCount,
             // Collapse/replace: a newer alert for the same game supersedes the old
