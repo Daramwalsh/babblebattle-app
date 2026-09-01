@@ -144,12 +144,10 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   useEffect(() => {
     wasOpenRef.current = isOpen;
     if (isOpen && messages.length > 0) {
-      const latest = messages[messages.length - 1].created_at;
-      lastReadRef.current = latest;
-      localStorage.setItem(LAST_READ_KEY(gameId), latest);
-      setUnreadCount(0);
+      markAsRead(messages);
       scrollToBottom();
     }
+
   }, [isOpen, scrollToBottom, messages, gameId]);
 
   useEffect(() => {
