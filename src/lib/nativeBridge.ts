@@ -137,3 +137,25 @@ export function requestNativePushToken(reason = "sync"): boolean {
     return false;
   }
 }
+
+/** Post an arbitrary message to the native shell (no-op on web). */
+function postToNative(payload: Record<string, unknown>): boolean {
+  if (!isNativeApp()) return false;
+  try {
+    (window as any).ReactNativeWebView?.postMessage(JSON.stringify(payload));
+    return true;
+  } catch (e) {
+    console.warn("[Native] postMessage failed", e);
+    return false;
+  }
+}
+
+/** Ask the native shell to dismiss notifications (optionally only for one game). */
+export function clearNativeNotifications(gameId?: string): boolean {
+  return postToNative({ type: "CLEAR_NOTIFICATIONS", gameId: gameId ?? null });
+}
+
+/** Ask the native shell to set the app icon badge count. */
+export function setNativeBadgeCount(count: number): boolean {
+  return postToNative({ type: "SET_BADGE", count });
+}
