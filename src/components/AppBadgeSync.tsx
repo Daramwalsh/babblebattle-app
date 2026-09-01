@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { setNativeBadgeCount } from "@/lib/nativeBridge";
+
 
 /**
  * Invisible component that keeps the PWA app-icon badge count in sync.
@@ -27,6 +29,8 @@ const AppBadgeSync = () => {
 
   const setBadge = (count: number) => {
     badgeRef.current = count;
+    // Mirror to the native shell (Expo iOS/Android) when running inside it
+    setNativeBadgeCount(count);
     if (!("setAppBadge" in navigator)) return;
     if (count > 0) {
       (navigator as any).setAppBadge(count).catch(() => {});
@@ -34,6 +38,7 @@ const AppBadgeSync = () => {
       (navigator as any).clearAppBadge().catch(() => {});
     }
   };
+
 
   const refreshBadge = async (uid: string) => {
     try {

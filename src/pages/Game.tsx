@@ -223,9 +223,31 @@ const Game = () => {
         requestBadgeRefresh();
       }
     };
+    const onResume = () => {
+      checkUnseenReactions();
+      clearGameNotifications(gameId);
+      requestBadgeRefresh();
+    };
+    // A push arriving while the game is open must not leave a stale alert/badge
+    const onSwMessage = (event: MessageEvent) => {
+      const type = event.data?.type;
+      if (type === 'PUSH_RECEIVED' || type === 'NOTIFICATION_CLICKED') {
+        clearGameNotifications(gameId);
+        requestBadgeRefresh();
+      }
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('pageshow', onResume);
+    navigator.serviceWorker?.addEventListener('message', onSwMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('pageshow', onResume);
+      navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+    };
   }, [gameId, userId, loading, checkUnseenReactions]);
+
 
   // Keep refs synced
   const dictionaryRef = useRef<Set<string>>(dictionary);
