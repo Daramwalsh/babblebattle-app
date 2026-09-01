@@ -304,7 +304,8 @@ Deno.serve(async (req) => {
 
     // Auth: poke type uses Bearer token; everything else uses x-notify-secret
     let authenticatedUserId: string | null = null;
-    if (type === "poke") {
+    if (type === "poke" || type === "badge_sync") {
+
       const authHeader = req.headers.get("Authorization");
       if (!authHeader?.startsWith("Bearer ")) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -340,7 +341,22 @@ Deno.serve(async (req) => {
     let targetUserId: string;
     let notificationPayload: string;
 
-    if (type === "game_accepted") {
+    if (type === "badge_sync") {
+      // Silent, data-only push used to refresh the app-icon badge (and dismiss
+      // notifications for a game) on native shells after the user has acted.
+      targetUserId = authenticatedUserId!;
+      const gameId = body.game_id ?? null;
+      notificationPayload = JSON.stringify({
+        silent: true,
+        title: "",
+        body: "",
+        url: gameId ? `/game/${gameId}` : "/dashboard",
+        tag: gameId ? `game-${gameId}` : "babble-general",
+        game_id: gameId,
+        action: "clear",
+      });
+    } else if (type === "game_accepted") {
+
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
@@ -599,7 +615,7 @@ Deno.serve(async (req) => {
     const duplicateIds: string[] = [];
 
     // Parse payload once for Expo path (which expects structured fields, not encrypted blob)
-    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string } = {};
+    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string; game_id?: string | null; silent?: boolean; action?: string } = {};
     try {
       parsedPayload = JSON.parse(notificationPayload);
     } catch {
@@ -664,24 +680,45 @@ Deno.serve(async (req) => {
           }
 
           const platform: string = typeof subData?.platform === "string" ? subData.platform : "unknown";
+          const isSilent = parsedPayload.silent === true;
+          const collapseId = parsedPayload.tag || "babble-general";
           // Android requires a notification channel registered by the native shell
           // with the same channelId for the notification to surface. The Expo shell
           // must register a channel with ID "default".
           const expoMessage: Record<string, unknown> = {
             to: token,
-            title: parsedPayload.title || "BabbleBattle",
-            body: parsedPayload.body || "",
-            sound: "default",
-            priority: "high",
-            channelId: "default",
             badge: badgeCount,
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount, game_id: parsedPayload.game_id },
+            // Collapse/replace: a newer alert for the same game supersedes the old
+            // one instead of stacking in the tray.
+            collapseKey: collapseId,
+            categoryId: collapseId,
+            data: {
+              url: parsedPayload.url || "/dashboard",
+              tag: parsedPayload.tag,
+              badge: badgeCount,
+              game_id: parsedPayload.game_id,
+              action: parsedPayload.action ?? (isSilent ? "clear" : "show"),
+              silent: isSilent,
+            },
           };
 
-          if (platform === "android") {
-            // Helps Android render the notification with a stable group/icon color
-            expoMessage.icon = "/pwa-192x192.png";
+          if (isSilent) {
+            // Data-only: wake the shell so it can update the badge / dismiss
+            // notifications without showing anything to the user.
+            expoMessage.priority = "normal";
+            expoMessage._contentAvailable = true;
+          } else {
+            expoMessage.title = parsedPayload.title || "BabbleBattle";
+            expoMessage.body = parsedPayload.body || "";
+            expoMessage.sound = "default";
+            expoMessage.priority = "high";
+            expoMessage.channelId = "default";
+            if (platform === "android") {
+              // Helps Android render the notification with a stable group/icon color
+              expoMessage.icon = "/pwa-192x192.png";
+            }
           }
+
 
           const expoResp = await fetch("https://exp.host/--/api/v2/push/send", {
             method: "POST",
