@@ -680,24 +680,45 @@ Deno.serve(async (req) => {
           }
 
           const platform: string = typeof subData?.platform === "string" ? subData.platform : "unknown";
+          const isSilent = parsedPayload.silent === true;
+          const collapseId = parsedPayload.tag || "babble-general";
           // Android requires a notification channel registered by the native shell
           // with the same channelId for the notification to surface. The Expo shell
           // must register a channel with ID "default".
           const expoMessage: Record<string, unknown> = {
             to: token,
-            title: parsedPayload.title || "BabbleBattle",
-            body: parsedPayload.body || "",
-            sound: "default",
-            priority: "high",
-            channelId: "default",
             badge: badgeCount,
-            data: { url: parsedPayload.url || "/dashboard", tag: parsedPayload.tag, badge: badgeCount, game_id: parsedPayload.game_id },
+            // Collapse/replace: a newer alert for the same game supersedes the old
+            // one instead of stacking in the tray.
+            collapseKey: collapseId,
+            categoryId: collapseId,
+            data: {
+              url: parsedPayload.url || "/dashboard",
+              tag: parsedPayload.tag,
+              badge: badgeCount,
+              game_id: parsedPayload.game_id,
+              action: parsedPayload.action ?? (isSilent ? "clear" : "show"),
+              silent: isSilent,
+            },
           };
 
-          if (platform === "android") {
-            // Helps Android render the notification with a stable group/icon color
-            expoMessage.icon = "/pwa-192x192.png";
+          if (isSilent) {
+            // Data-only: wake the shell so it can update the badge / dismiss
+            // notifications without showing anything to the user.
+            expoMessage.priority = "normal";
+            expoMessage._contentAvailable = true;
+          } else {
+            expoMessage.title = parsedPayload.title || "BabbleBattle";
+            expoMessage.body = parsedPayload.body || "";
+            expoMessage.sound = "default";
+            expoMessage.priority = "high";
+            expoMessage.channelId = "default";
+            if (platform === "android") {
+              // Helps Android render the notification with a stable group/icon color
+              expoMessage.icon = "/pwa-192x192.png";
+            }
           }
+
 
           const expoResp = await fetch("https://exp.host/--/api/v2/push/send", {
             method: "POST",
