@@ -340,7 +340,22 @@ Deno.serve(async (req) => {
     let targetUserId: string;
     let notificationPayload: string;
 
-    if (type === "game_accepted") {
+    if (type === "badge_sync") {
+      // Silent, data-only push used to refresh the app-icon badge (and dismiss
+      // notifications for a game) on native shells after the user has acted.
+      targetUserId = authenticatedUserId!;
+      const gameId = body.game_id ?? null;
+      notificationPayload = JSON.stringify({
+        silent: true,
+        title: "",
+        body: "",
+        url: gameId ? `/game/${gameId}` : "/dashboard",
+        tag: gameId ? `game-${gameId}` : "babble-general",
+        game_id: gameId,
+        action: "clear",
+      });
+    } else if (type === "game_accepted") {
+
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
