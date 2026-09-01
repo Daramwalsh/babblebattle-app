@@ -304,7 +304,8 @@ Deno.serve(async (req) => {
 
     // Auth: poke type uses Bearer token; everything else uses x-notify-secret
     let authenticatedUserId: string | null = null;
-    if (type === "poke") {
+    if (type === "poke" || type === "badge_sync") {
+
       const authHeader = req.headers.get("Authorization");
       if (!authHeader?.startsWith("Bearer ")) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
