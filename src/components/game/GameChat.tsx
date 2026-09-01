@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { MessagesSquare, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
+
 
 interface ChatMessage {
   id: string;
@@ -60,19 +62,61 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     return msgs.filter(m => m.user_id !== userId && (!lastRead || m.created_at > lastRead)).length;
   }, [userId]);
 
+  const persistRead = useCallback(async (timestamp: string) => {
+    try {
+      await supabase
+        .from("game_chat_reads")
+        .upsert(
+          { user_id: userId, game_id: gameId, last_read_at: timestamp },
+          { onConflict: "user_id,game_id" }
+        );
+    } catch (e) {
+      console.warn("[Chat] failed to persist read state", e);
+    }
+    requestBadgeRefresh();
+    syncNativeBadge(gameId);
+  }, [gameId, userId]);
+
   const markAsRead = useCallback((msgs: ChatMessage[]) => {
     if (msgs.length === 0) return;
     const latest = msgs[msgs.length - 1].created_at;
+    if (latest <= lastReadRef.current) return;
     lastReadRef.current = latest;
     localStorage.setItem(LAST_READ_KEY(gameId), latest);
     setUnreadCount(0);
-  }, [gameId]);
+    persistRead(latest);
+  }, [gameId, persistRead]);
+
 
   const scrollToBottom = useCallback(() => {
     setTimeout(() => {
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
     }, 50);
   }, []);
+
+  // Seed the server-side read marker from any pre-existing local state
+  useEffect(() => {
+    const seed = async () => {
+      const local = localStorage.getItem(LAST_READ_KEY(gameId));
+      if (!local) return;
+      const { data } = await supabase
+        .from("game_chat_reads")
+        .select("id")
+        .eq("game_id", gameId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!data) {
+        await supabase
+          .from("game_chat_reads")
+          .upsert(
+            { user_id: userId, game_id: gameId, last_read_at: local },
+            { onConflict: "user_id,game_id" }
+          );
+        requestBadgeRefresh();
+      }
+    };
+    seed();
+  }, [gameId, userId]);
 
   useEffect(() => {
     const loadMessages = async () => {
@@ -92,6 +136,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     };
     loadMessages();
   }, [gameId, countUnread, markAsRead]);
+
 
   useEffect(() => {
     const channel = supabase
@@ -124,12 +169,10 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   useEffect(() => {
     wasOpenRef.current = isOpen;
     if (isOpen && messages.length > 0) {
-      const latest = messages[messages.length - 1].created_at;
-      lastReadRef.current = latest;
-      localStorage.setItem(LAST_READ_KEY(gameId), latest);
-      setUnreadCount(0);
+      markAsRead(messages);
       scrollToBottom();
     }
+
   }, [isOpen, scrollToBottom, messages, gameId]);
 
   useEffect(() => {
