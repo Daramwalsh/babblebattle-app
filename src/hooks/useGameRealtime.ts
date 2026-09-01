@@ -468,7 +468,9 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
       channelRef.current = null;
       forceResubscribeRef.current = null;
     };
-  }, [gameId, guessState, setGame, setWords, updateSolvedCells, setActiveWordIdSafe, loader]);
+    // Keyed on gameId only — all other dependencies are accessed through stable refs/proxies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameId]);
 
   // ─── Foreground refetch + force re-subscribe (fixes iOS PWA zombie sockets) ───
   useEffect(() => {
