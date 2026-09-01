@@ -4,7 +4,9 @@
  * These are used to clear stale notifications when the user has already
  * seen or acted on an event (e.g. opened a game, submitted a guess).
  */
-import { clearNativeNotifications, setNativeBadgeCount } from '@/lib/nativeBridge';
+import { clearNativeNotifications, setNativeBadgeCount, isNativeApp } from '@/lib/nativeBridge';
+import { supabase } from '@/integrations/supabase/client';
+
 
 export const GAME_NOTIFICATION_TAG_PREFIX = 'game-';
 export const GENERAL_NOTIFICATION_TAG = 'babble-general';
