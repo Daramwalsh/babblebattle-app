@@ -42,6 +42,25 @@ const Dashboard = () => {
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState<Array<{ id: string; user_id: string; friend_id: string; status: string; sender_profile?: { display_name: string | null; username: string; avatar_url: string | null } | null }>>([]);
+  const [gameOverDismissedAt, setGameOverDismissedAt] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem("babble_game_over_dismissed") || "{}"); } catch { return {}; }
+  });
+
+  // Finished games that ended within the last 24h and haven't been viewed yet
+  const gameOverBanners = finishedGames.filter((g) => {
+    if (g.status !== "completed" && g.status !== "resigned") return false;
+    const endedAt = new Date(g.updated_at).getTime();
+    if (Date.now() - endedAt > 24 * 60 * 60 * 1000) return false;
+    const dismissed = gameOverDismissedAt[g.id];
+    return !dismissed || dismissed < endedAt;
+  });
+
+  const handleViewGameOver = (game: Game) => {
+    const next = { ...gameOverDismissedAt, [game.id]: Date.now() };
+    setGameOverDismissedAt(next);
+    localStorage.setItem("babble_game_over_dismissed", JSON.stringify(next));
+    navigate(`/game/${game.id}`);
+  };
 
   const handleDeleteFinishedGame = async (game: Game) => {
     try {
