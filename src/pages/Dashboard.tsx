@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GamesList, Game, SwipeableGameCard } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X, Flag } from "lucide-react";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -42,6 +42,25 @@ const Dashboard = () => {
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState<Array<{ id: string; user_id: string; friend_id: string; status: string; sender_profile?: { display_name: string | null; username: string; avatar_url: string | null } | null }>>([]);
+  const [gameOverDismissedAt, setGameOverDismissedAt] = useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem("babble_game_over_dismissed") || "{}"); } catch { return {}; }
+  });
+
+  // Finished games that ended within the last 24h and haven't been viewed yet
+  const gameOverBanners = finishedGames.filter((g) => {
+    if (g.status !== "completed" && g.status !== "resigned") return false;
+    const endedAt = new Date(g.updated_at).getTime();
+    if (Date.now() - endedAt > 24 * 60 * 60 * 1000) return false;
+    const dismissed = gameOverDismissedAt[g.id];
+    return !dismissed || dismissed < endedAt;
+  });
+
+  const handleViewGameOver = (game: Game) => {
+    const next = { ...gameOverDismissedAt, [game.id]: Date.now() };
+    setGameOverDismissedAt(next);
+    localStorage.setItem("babble_game_over_dismissed", JSON.stringify(next));
+    navigate(`/game/${game.id}`);
+  };
 
   const handleDeleteFinishedGame = async (game: Game) => {
     try {
@@ -192,6 +211,24 @@ const Dashboard = () => {
             </button>
           </div>
         )}
+
+        {gameOverBanners.map((g) => {
+          const players = g.participants.filter(p => p.status === "accepted");
+          const names = players.map(p => p.profiles.display_name).join(" v ") || "Game";
+          return (
+            <button
+              key={g.id}
+              onClick={() => handleViewGameOver(g)}
+              className="w-full flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-left hover:bg-destructive/20 transition-colors"
+            >
+              <Flag className="h-5 w-5 shrink-0 text-destructive" />
+              <p className="flex-1 text-sm text-foreground">
+                <span className="font-semibold">Game Over:</span> {names}
+              </p>
+              <span className="text-xs font-medium text-destructive">View Game</span>
+            </button>
+          );
+        })}
 
         <Tabs defaultValue="games" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
