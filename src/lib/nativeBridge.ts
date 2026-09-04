@@ -93,6 +93,10 @@ if (typeof window !== "undefined") {
         deliver(parsed.token, normalizePlatform(parsed.platform));
       } else if (parsed?.type === "EXPO_PUSH_TOKEN") {
         maybeDeliverTokenPayload(parsed);
+      } else if (typeof parsed?.type === "string") {
+        // Re-broadcast every other native message so app code can react to it
+        // (e.g. PUSH_RECEIVED / NOTIFICATION_CLICKED while a game is open).
+        window.dispatchEvent(new CustomEvent("babble:native-message", { detail: parsed }));
       }
     } catch {
       /* ignore non-JSON messages */
@@ -101,6 +105,13 @@ if (typeof window !== "undefined") {
   window.addEventListener("message", handleMessage);
   // RN WebView on Android dispatches on `document`
   document.addEventListener("message", handleMessage as EventListener);
+
+  // Allow native to push a notification event at any time via a global function
+  (window as any).babbleNativeEvent = (payload: unknown) => {
+    const detail = typeof payload === "string" ? { type: payload } : payload;
+    window.dispatchEvent(new CustomEvent("babble:native-message", { detail }));
+  };
+
 
   // Allow native to push the token at any time via a global function
   (window as any).setExpoPushToken = (tokenOrPayload: unknown, platform?: unknown) => {
