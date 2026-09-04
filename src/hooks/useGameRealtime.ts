@@ -16,8 +16,10 @@ import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, mergeKeyboardFeedback, applyCrossoverUpdates } from '@/lib/feedbackEngine';
 import type { FeedbackStatus } from '@/lib/feedbackEngine';
+import { onNativeMessage } from '@/lib/nativeBridge';
 import type { useGameGuessState } from './useGameGuessState';
 import type { useGameLoader } from './useGameLoader';
+
 
 export interface UseGameRealtimeParams {
   gameId: string | undefined;
