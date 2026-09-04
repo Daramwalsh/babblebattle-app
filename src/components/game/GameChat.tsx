@@ -118,24 +118,54 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     seed();
   }, [gameId, userId]);
 
-  useEffect(() => {
-    const loadMessages = async () => {
-      const { data } = await supabase
-        .from("game_messages")
-        .select("id, user_id, message, created_at")
-        .eq("game_id", gameId)
-        .order("created_at", { ascending: true });
-      if (data) {
-        setMessages(data);
-        if (wasOpenRef.current) {
-          markAsRead(data);
-        } else {
-          setUnreadCount(countUnread(data));
-        }
+  const loadMessages = useCallback(async () => {
+    const { data } = await supabase
+      .from("game_messages")
+      .select("id, user_id, message, created_at")
+      .eq("game_id", gameId)
+      .order("created_at", { ascending: true });
+    if (data) {
+      setMessages((prev) => (prev.length === data.length && prev[prev.length - 1]?.id === data[data.length - 1]?.id ? prev : data));
+      if (wasOpenRef.current) {
+        markAsRead(data);
+      } else {
+        setUnreadCount(countUnread(data));
       }
-    };
-    loadMessages();
+    }
   }, [gameId, countUnread, markAsRead]);
+
+  useEffect(() => {
+    loadMessages();
+  }, [loadMessages]);
+
+  // Realtime can silently die (backgrounded tab, native WebView, zombie socket).
+  // Refetch whenever the app resumes, a push arrives, or on a periodic poll.
+  useEffect(() => {
+    const refresh = () => loadMessages();
+    const onVisibility = () => { if (document.visibilityState === "visible") refresh(); };
+    const onSwMessage = (e: MessageEvent) => {
+      if (e.data?.type === "PUSH_RECEIVED" || e.data?.type === "NOTIFICATION_CLICKED") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    navigator.serviceWorker?.addEventListener("message", onSwMessage);
+    const offNative = onNativeMessage((msg) => {
+      if (msg.type === "PUSH_RECEIVED" || msg.type === "NOTIFICATION_CLICKED" || msg.type === "APP_RESUMED") refresh();
+    });
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 20000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+      offNative();
+      clearInterval(interval);
+    };
+  }, [loadMessages]);
+
 
 
   useEffect(() => {
