@@ -16,8 +16,10 @@ import type { GameData, GameWord } from '@/types/game';
 import { getWordLen, wordOrLen } from '@/types/game';
 import { enrichBannerFeedbackWithPurple, mergeKeyboardFeedback, applyCrossoverUpdates } from '@/lib/feedbackEngine';
 import type { FeedbackStatus } from '@/lib/feedbackEngine';
+import { onNativeMessage } from '@/lib/nativeBridge';
 import type { useGameGuessState } from './useGameGuessState';
 import type { useGameLoader } from './useGameLoader';
+
 
 export interface UseGameRealtimeParams {
   gameId: string | undefined;
@@ -515,12 +517,39 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
       guessState.syncBoardFromServer('push_received', syncCallbacks.current);
     };
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
+
+    // Native shell (Expo WebView) has no service worker — it relays push events
+    // through the native bridge instead.
+    const offNative = onNativeMessage((msg) => {
+      if (msg.type !== 'PUSH_RECEIVED' && msg.type !== 'NOTIFICATION_CLICKED' && msg.type !== 'APP_RESUMED') return;
+      const msgGameId = (msg.gameId ?? msg.game_id) as string | undefined;
+      if (msgGameId && msgGameId !== gameId) return;
+      console.log('[sync] Native push/resume received — force re-subscribing channel and syncing');
+      handleResume('native');
+    });
+
+    // Health check: a half-open socket never emits CLOSED, so the reconnect path
+    // never fires and live events silently stop arriving. Poll the channel state
+    // while the game is visible and rebuild it if it isn't joined.
+    const healthInterval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const state = (channelRef.current as any)?.state;
+      if (state && state !== 'joined') {
+        console.warn('[sync] Channel not joined (state:', state, ') — rebuilding');
+        forceResubscribeRef.current?.();
+      }
+      guessState.syncBoardFromServer('health_poll', syncCallbacks.current);
+    }, 20000);
+
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
       navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+      offNative();
+      clearInterval(healthInterval);
     };
   }, [gameId, guessState]);
+
 
   return { channelRef };
 }
