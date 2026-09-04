@@ -170,3 +170,14 @@ export function clearNativeNotifications(gameId?: string): boolean {
 export function setNativeBadgeCount(count: number): boolean {
   return postToNative({ type: "SET_BADGE", count });
 }
+
+/** Subscribe to arbitrary messages posted by the native shell. */
+export function onNativeMessage(cb: (msg: { type: string; [k: string]: unknown }) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = (e: Event) => {
+    const detail = (e as CustomEvent).detail;
+    if (detail && typeof detail.type === "string") cb(detail);
+  };
+  window.addEventListener("babble:native-message", handler);
+  return () => window.removeEventListener("babble:native-message", handler);
+}
