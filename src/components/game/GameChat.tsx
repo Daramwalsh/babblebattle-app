@@ -4,6 +4,8 @@ import { MessagesSquare, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
+import { onNativeMessage } from "@/lib/nativeBridge";
+
 
 
 interface ChatMessage {
