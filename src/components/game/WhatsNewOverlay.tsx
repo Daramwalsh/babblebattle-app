@@ -96,7 +96,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                 <h3 className="text-sm font-bold text-foreground">Fair Turn Rotation</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Play order is shuffled at the start and rotates after each turn. If someone resigns, the rest carry on — the game only ends when one player is left.
+                Play order is shuffled at the start and rotates after each turn. If someone resigns, the rest carry on — the game only ends if all other players resign or someone wins the game!
               </p>
             </div>
           </div>
