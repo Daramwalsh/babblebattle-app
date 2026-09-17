@@ -25,6 +25,8 @@ import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
+import PlayerCardsCompact from '@/components/game/PlayerCardsCompact';
+import { nextPlayer, orderedActivePlayers } from '@/lib/turnOrder';
 import WhatsNewOverlay, { useWhatsNewOverlay } from '@/components/game/WhatsNewOverlay';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
@@ -637,8 +639,8 @@ const Game = () => {
 
 
         if (currentIsMultiplayer) {
-          const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
-          if (opponent) setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+          const upNext = nextPlayer(currentAccepted, currentUserId);
+          if (upNext) setGame(prev => prev ? { ...prev, current_turn_user_id: upNext.user_id } : prev);
           channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
         }
         return;
@@ -766,8 +768,8 @@ const Game = () => {
       setActiveWordIdSafe(null);
 
       if (currentIsMultiplayer) {
-        const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
-        if (opponent) setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+        const upNext = nextPlayer(currentAccepted, currentUserId);
+        if (upNext) setGame(prev => prev ? { ...prev, current_turn_user_id: upNext.user_id } : prev);
         channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
       }
     } finally {
