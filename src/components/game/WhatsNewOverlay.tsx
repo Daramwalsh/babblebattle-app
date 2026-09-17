@@ -68,29 +68,29 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             </div>
           </div>
 
-          {/* Exhausted key */}
+          {/* Multiplayer mode */}
           <div className="px-6 pb-3">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-1">Exhausted Letters</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                A diagonal line through a key means every instance of that letter on the board has already been guessed — no more uses remain.
-              </p>
-              <div className="flex items-center gap-3">
-                <ExhaustedKeyPreview />
-                <span className="text-xs text-muted-foreground">All E's are accounted for</span>
+              <div className="flex items-center gap-2 mb-1">
+                <Users className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Up to 4 Players</h3>
               </div>
+              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                Battles are no longer just one-on-one — invite up to 3 friends and take turns in a 2, 3 or 4 player game.
+              </p>
+              <MultiplayerPreview />
             </div>
           </div>
 
-          {/* Dictionary update */}
+          {/* Turn rotation */}
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
-                <BookOpen className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Updated Dictionary</h3>
+                <Swords className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Fair Turn Rotation</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Definitions now come from our own built-in dictionary — faster lookups and broader coverage for every solved word.
+                Play order is shuffled at the start and rotates after each turn. If someone resigns, the rest carry on — the game only ends when one player is left.
               </p>
             </div>
           </div>
