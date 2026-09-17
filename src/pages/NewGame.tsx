@@ -198,7 +198,12 @@ const NewGame = () => {
       if (participantsError) throw participantsError;
 
       if (isMultiplayer) {
-        toast({ title: "Game created!", description: "Invite sent — waiting for your opponent to accept." });
+        toast({
+          title: "Game created!",
+          description: selectedFriends.length > 1
+            ? "Invites sent — the game starts once everyone accepts."
+            : "Invite sent — waiting for your opponent to accept.",
+        });
         navigate("/dashboard");
       } else {
         navigate(`/game/${gameData.id}`);
@@ -220,9 +225,18 @@ const NewGame = () => {
 
   // If coming from friends list invite, skip the friend picker
   const showFriendPicker = !inviteFriendId;
-  const selectedFriendProfile = selectedFriend
-    ? friends.find((f) => f.friend_id === selectedFriend)?.friend_profile
+  const selectedFriendProfile = selectedFriends.length === 1
+    ? friends.find((f) => f.friend_id === selectedFriends[0])?.friend_profile
     : null;
+
+  const friendsNeeded = playerCount - 1;
+  const toggleFriend = (friendId: string) => {
+    setSelectedFriends((prev) => {
+      if (prev.includes(friendId)) return prev.filter((id) => id !== friendId);
+      if (prev.length >= friendsNeeded) return [...prev.slice(1), friendId];
+      return [...prev, friendId];
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
