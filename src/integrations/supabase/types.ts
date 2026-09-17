@@ -301,24 +301,30 @@ export type Database = {
           game_id: string
           id: string
           joined_at: string
+          resigned: boolean
           score: number
           status: string
+          turn_order: number | null
           user_id: string
         }
         Insert: {
           game_id: string
           id?: string
           joined_at?: string
+          resigned?: boolean
           score?: number
           status?: string
+          turn_order?: number | null
           user_id: string
         }
         Update: {
           game_id?: string
           id?: string
           joined_at?: string
+          resigned?: boolean
           score?: number
           status?: string
+          turn_order?: number | null
           user_id?: string
         }
         Relationships: [
@@ -401,6 +407,7 @@ export type Database = {
           dictionary: string
           id: string
           last_expiry_warning_at: string | null
+          max_players: number
           stats_recorded: boolean
           status: string
           updated_at: string
@@ -413,6 +420,7 @@ export type Database = {
           dictionary?: string
           id?: string
           last_expiry_warning_at?: string | null
+          max_players?: number
           stats_recorded?: boolean
           status: string
           updated_at?: string
@@ -425,6 +433,7 @@ export type Database = {
           dictionary?: string
           id?: string
           last_expiry_warning_at?: string | null
+          max_players?: number
           stats_recorded?: boolean
           status?: string
           updated_at?: string
@@ -695,6 +704,10 @@ export type Database = {
         Returns: boolean
       }
       lookup_user_by_username: { Args: { p_username: string }; Returns: string }
+      next_turn_user_id: {
+        Args: { p_current: string; p_game_id: string }
+        Returns: string
+      }
       pass_turn: { Args: { p_game_id: string }; Returns: Json }
       record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
       resign_game: { Args: { p_game_id: string }; Returns: Json }
