@@ -287,7 +287,7 @@ const NewGame = () => {
                     <span className="text-xs text-muted-foreground text-center">Challenge a friend</span>
                   </button>
                   <button
-                    onClick={() => { setGameMode("solo"); setSelectedFriend(null); }}
+                    onClick={() => { setGameMode("solo"); setSelectedFriends([]); }}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "solo"
                         ? "border-primary bg-primary/10"
@@ -325,36 +325,74 @@ const NewGame = () => {
               </RadioGroup>
             </div>
 
+            {/* Number of players */}
+            {gameMode === "multiplayer" && showFriendPicker && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Users className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Players</h3>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {[2, 3, 4].map((count) => (
+                    <button
+                      key={count}
+                      onClick={() => {
+                        setPlayerCount(count);
+                        setSelectedFriends((prev) => prev.slice(0, count - 1));
+                      }}
+                      className={`p-3 rounded-lg border-2 transition-colors font-semibold ${
+                        playerCount === count
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-muted text-foreground hover:border-muted-foreground/50"
+                      }`}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Friend Picker - only for multiplayer mode */}
             {gameMode === "multiplayer" && showFriendPicker && friends.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Users className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Choose Opponent</h3>
+                  <h3 className="font-semibold">
+                    {friendsNeeded > 1 ? `Choose ${friendsNeeded} Opponents` : "Choose Opponent"}
+                  </h3>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {selectedFriends.length}/{friendsNeeded} selected
+                  </span>
                 </div>
-                <RadioGroup
-                  value={selectedFriend || ""}
-                  onValueChange={(value) => setSelectedFriend(value || null)}
-                  className="space-y-3"
-                >
-                  {friends.map((friend) => (
-                    <div
-                      key={friend.id}
-                      className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors"
-                    >
-                      <RadioGroupItem value={friend.friend_id} id={`friend-${friend.id}`} />
-                      <Label
-                        htmlFor={`friend-${friend.id}`}
-                        className="flex-1 cursor-pointer"
+                <div className="space-y-3">
+                  {friends.map((friend) => {
+                    const checked = selectedFriends.includes(friend.friend_id);
+                    return (
+                      <button
+                        key={friend.id}
+                        onClick={() => toggleFriend(friend.friend_id)}
+                        className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${
+                          checked ? "border-primary bg-primary/10" : "bg-muted hover:bg-accent/5"
+                        }`}
                       >
-                        <p className="font-medium">{friend.friend_profile.display_name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          @{friend.friend_profile.username}
-                        </p>
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
+                        <span
+                          className={`h-5 w-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ${
+                            checked ? "border-primary bg-primary" : "border-muted-foreground/50"
+                          }`}
+                        >
+                          {checked && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{friend.friend_profile.display_name}</p>
+                          <p className="text-sm text-muted-foreground truncate">
+                            @{friend.friend_profile.username}
+                          </p>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
