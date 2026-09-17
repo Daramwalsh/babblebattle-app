@@ -135,7 +135,14 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                 </button>
               )}
 
-              {isActive && (
+              {isActive && hasResigned && (
+                <div className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-border text-muted-foreground text-lg font-medium">
+                  <CircleMinus className="h-6 w-6" />
+                  You resigned
+                </div>
+              )}
+
+              {isActive && !hasResigned && (
                 <button
                   onClick={() => { setOpen(false); setResignConfirm(true); }}
                   className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground text-lg font-medium transition-colors hover:bg-destructive/10"
