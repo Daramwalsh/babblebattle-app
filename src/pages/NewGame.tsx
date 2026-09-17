@@ -160,7 +160,7 @@ const NewGame = () => {
   }, [navigate, inviteFriendId]);
 
   const handleCreateGame = async () => {
-    const isMultiplayer = gameMode === "multiplayer" && selectedFriend;
+    const isMultiplayer = gameMode === "multiplayer" && selectedFriends.length > 0;
     setCreating(true);
     try {
       // Create game
@@ -172,6 +172,7 @@ const NewGame = () => {
           current_turn_user_id: isMultiplayer ? null : userId,
           created_by: userId,
           dictionary,
+          max_players: isMultiplayer ? selectedFriends.length + 1 : 1,
         } as any)
         .select()
         .single();
@@ -183,9 +184,11 @@ const NewGame = () => {
         { game_id: gameData.id, user_id: userId, status: "accepted" },
       ];
 
-      // Add selected friend as pending participant
+      // Add selected friends as pending participants
       if (isMultiplayer) {
-        participants.push({ game_id: gameData.id, user_id: selectedFriend, status: "pending" });
+        selectedFriends.forEach((friendId) => {
+          participants.push({ game_id: gameData.id, user_id: friendId, status: "pending" });
+        });
       }
 
       const { error: participantsError } = await supabase
