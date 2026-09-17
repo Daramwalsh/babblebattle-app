@@ -52,10 +52,10 @@
     --warning-foreground: 0 0% 10%;
 
     /* Distinct participant shades drawn from the BabbleBattle pink/crimson palette */
-    --chat-player-1: 340 82% 46%;
-    --chat-player-2: 354 72% 40%;
-    --chat-player-3: 326 64% 39%;
-    --chat-player-4: 8 72% 43%;
+    --chat-player-1: 338 85% 48%;
+    --chat-player-2: 358 78% 38%;
+    --chat-player-3: 296 58% 46%;
+    --chat-player-4: 22 88% 46%;
     --chat-player-foreground: 0 0% 100%;
     --chat-player-border: 0 0% 100%;
   }
