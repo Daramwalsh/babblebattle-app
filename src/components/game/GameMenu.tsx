@@ -24,7 +24,8 @@ interface GameMenuProps {
   isMultiplayer: boolean;
   isMyTurn: boolean;
   gameStatus: string;
-  onResigned?: () => void;
+  onResigned?: (gameContinues: boolean) => void;
+  activePlayerCount?: number;
   activeWordId?: string | null;
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
