@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { X, Sparkles, BookOpen } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
-const WHATS_NEW_VERSION = "v5";
+const WHATS_NEW_VERSION = "v6";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
