@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { X, Sparkles, BookOpen } from "lucide-react";
+import { X, Sparkles, Users, Swords } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
-const WHATS_NEW_VERSION = "v5";
+const WHATS_NEW_VERSION = "v6";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
@@ -21,28 +21,34 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
-const ExhaustedKeyPreview = () => (
-  <div
-    className="relative flex items-center justify-center font-bold text-black bg-white rounded-md border-2 border-t-white/90 border-l-white/80 border-b-gray-300 border-r-gray-300 overflow-hidden flex-shrink-0"
-    style={{
-      width: 44,
-      height: 44,
-      boxShadow: '0 2px 3px rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.3)',
-      opacity: 0.85,
-    }}
-    aria-hidden
-  >
-    <span className="text-lg">E</span>
-    <span className="absolute top-[2px] right-[2px] text-[11px] font-bold opacity-70 leading-none">1</span>
-    <span
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        background:
-          'linear-gradient(to top right, transparent calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% + 2px), transparent calc(50% + 2px))',
-      }}
-    />
-  </div>
-);
+const MultiplayerPreview = () => {
+  const players = [
+    { initial: "Y", label: "You", active: true },
+    { initial: "A", label: "Alex", active: false },
+    { initial: "S", label: "Sam", active: false },
+    { initial: "J", label: "Jo", active: false },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 max-w-[180px] mx-auto" aria-hidden>
+      {players.map((p) => (
+        <div
+          key={p.label}
+          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
+            p.active ? "border-primary bg-primary/10" : "border-border/50 bg-background/60"
+          }`}
+        >
+          <span
+            className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white flex-shrink-0"
+            style={{ background: p.active ? "var(--primary)" : "hsl(var(--muted-foreground))" }}
+          >
+            {p.initial}
+          </span>
+          <span className="text-xs font-semibold text-foreground truncate">{p.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
@@ -68,29 +74,29 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             </div>
           </div>
 
-          {/* Exhausted key */}
+          {/* Multiplayer mode */}
           <div className="px-6 pb-3">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
-              <h3 className="text-sm font-bold text-foreground mb-1">Exhausted Letters</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                A diagonal line through a key means every instance of that letter on the board has already been guessed — no more uses remain.
-              </p>
-              <div className="flex items-center gap-3">
-                <ExhaustedKeyPreview />
-                <span className="text-xs text-muted-foreground">All E's are accounted for</span>
+              <div className="flex items-center gap-2 mb-1">
+                <Users className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Up to 4 Players</h3>
               </div>
+              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                Battles are no longer just one-on-one — invite up to 3 friends and take turns in a 2, 3 or 4 player game.
+              </p>
+              <MultiplayerPreview />
             </div>
           </div>
 
-          {/* Dictionary update */}
+          {/* Turn rotation */}
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
-                <BookOpen className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Updated Dictionary</h3>
+                <Swords className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Fair Turn Rotation</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Definitions now come from our own built-in dictionary — faster lookups and broader coverage for every solved word.
+                Play order is shuffled at the start and rotates after each turn. If someone resigns, the rest carry on — the game only ends when one player is left.
               </p>
             </div>
           </div>
