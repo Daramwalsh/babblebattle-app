@@ -890,6 +890,7 @@ const Game = () => {
               gameStatus={game.status}
               onResigned={handleResigned}
               activePlayerCount={acceptedParticipants.filter(p => !p.resigned).length}
+              hasResigned={!!acceptedParticipants.find(p => p.user_id === userId)?.resigned}
               activeWordId={activeWordId}
               guessHistory={allGuessHistory}
               profiles={participantProfiles}
