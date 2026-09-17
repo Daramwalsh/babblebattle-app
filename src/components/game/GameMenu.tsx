@@ -81,9 +81,10 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
 
       // Broadcast instant signal to opponent
       channelRef?.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: user.id } });
+      const gameContinues = !!(data && typeof data === 'object' && (data as any).game_continues);
       // game resigned — no toast needed
       setOpen(false);
-      onResigned?.();
+      onResigned?.(gameContinues);
     } catch (err: any) {
       console.error("Error resigning:", err);
       toast({ title: "Error", description: err?.message || "Failed to resign.", variant: "destructive" });
@@ -310,7 +311,9 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
             <AlertDialogTitle>Resign Game?</AlertDialogTitle>
             <AlertDialogDescription>
               {isMultiplayer
-                ? "Resigning will end the game and your opponent will win all remaining points. This cannot be undone."
+                ? (activePlayerCount ?? 2) > 2
+                  ? "You will leave the game, but the remaining players will keep playing. This cannot be undone."
+                  : "Resigning will end the game and your opponent will win all remaining points. This cannot be undone."
                 : "Resigning will end the game. This cannot be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
