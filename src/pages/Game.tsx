@@ -889,7 +889,16 @@ const Game = () => {
           </div>
 
           {/* Player Cards */}
-          {isMultiplayer && sortedParticipants.length > 1 ? (
+          {isMultiplayer && acceptedParticipants.length > 2 ? (
+            <PlayerCardsCompact
+              participants={[...acceptedParticipants].sort((a, b) => (a.turn_order ?? 0) - (b.turn_order ?? 0))}
+              currentTurnUserId={game?.current_turn_user_id ?? null}
+              gameId={gameId!}
+              userId={userId}
+              profiles={participantProfiles}
+              onProfileClick={handleProfileClick}
+            />
+          ) : isMultiplayer && sortedParticipants.length > 1 ? (
             <PlayerCardsWithNotch
               sortedParticipants={sortedParticipants}
               currentTurnUserId={game?.current_turn_user_id ?? null}
