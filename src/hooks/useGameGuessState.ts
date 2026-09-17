@@ -187,10 +187,10 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
       const finalWords = isOver ? fetchedWords.map(w => ({ ...w, is_solved: true })) : fetchedWords;
 
       // Update game status + participants
+      let turnChanged = false;
       callbacks.setGame(prev => {
         if (!prev) return prev;
-        const turnChanged = prev.current_turn_user_id !== gd.current_turn_user_id;
-        const nowMyTurn = gd.current_turn_user_id === userIdRef.current;
+        turnChanged = prev.current_turn_user_id !== gd.current_turn_user_id;
         // turn change handled visually via player cards
         return {
           ...prev,
