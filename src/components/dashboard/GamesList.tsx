@@ -190,12 +190,16 @@ export const SwipeableGameCard = ({
             <div className="flex items-center gap-2 text-sm">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
-                {opponent 
-                  ? opponentPending
-                    ? `You vs ${opponent.profiles.display_name} (pending)`
+                {opponent
+                  ? pendingPlayers.length > 0
+                    ? isGroupGame
+                      ? `Waiting for ${pendingPlayers.length} player${pendingPlayers.length > 1 ? "s" : ""} to accept`
+                      : `You vs ${opponent.profiles.display_name} (pending)`
                     : opponent.status === "declined"
                       ? `${opponent.profiles.display_name} declined`
-                      : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
+                      : isGroupGame
+                        ? scoreLine
+                        : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
                   : (game.status === "waiting" || game.status === "pending")
                     ? "Waiting for opponent..."
                     : `You ${myScore} (Solo)`
