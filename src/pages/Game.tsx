@@ -25,6 +25,8 @@ import GazumpedOverlay from '@/components/game/GazumpedOverlay';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
+import PlayerCardsCompact from '@/components/game/PlayerCardsCompact';
+import { nextPlayer, orderedActivePlayers } from '@/lib/turnOrder';
 import WhatsNewOverlay, { useWhatsNewOverlay } from '@/components/game/WhatsNewOverlay';
 import { useToast } from '@/hooks/use-toast';
 import { getCellsForWord, type BoardCell } from '@/lib/wordSearchGenerator';
@@ -637,8 +639,8 @@ const Game = () => {
 
 
         if (currentIsMultiplayer) {
-          const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
-          if (opponent) setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+          const upNext = nextPlayer(currentAccepted, currentUserId);
+          if (upNext) setGame(prev => prev ? { ...prev, current_turn_user_id: upNext.user_id } : prev);
           channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
         }
         return;
@@ -766,8 +768,8 @@ const Game = () => {
       setActiveWordIdSafe(null);
 
       if (currentIsMultiplayer) {
-        const opponent = currentAccepted.find(p => p.user_id !== currentUserId);
-        if (opponent) setGame(prev => prev ? { ...prev, current_turn_user_id: opponent.user_id } : prev);
+        const upNext = nextPlayer(currentAccepted, currentUserId);
+        if (upNext) setGame(prev => prev ? { ...prev, current_turn_user_id: upNext.user_id } : prev);
         channelRef.current?.send({ type: 'broadcast', event: 'turn_taken', payload: { user_id: currentUserId } });
       }
     } finally {
@@ -818,7 +820,11 @@ const Game = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-lg font-medium text-foreground text-center">Waiting for your opponent to accept the invite...</p>
+        <p className="text-lg font-medium text-foreground text-center">
+          {game.game_participants.filter(p => p.status === 'pending').length > 1
+            ? 'Waiting for the other players to accept the invite...'
+            : 'Waiting for your opponent to accept the invite...'}
+        </p>
         <Button variant="outline" onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
       </div>
     );
@@ -887,7 +893,16 @@ const Game = () => {
           </div>
 
           {/* Player Cards */}
-          {isMultiplayer && sortedParticipants.length > 1 ? (
+          {isMultiplayer && acceptedParticipants.length > 2 ? (
+            <PlayerCardsCompact
+              participants={[...acceptedParticipants].sort((a, b) => (a.turn_order ?? 0) - (b.turn_order ?? 0))}
+              currentTurnUserId={game?.current_turn_user_id ?? null}
+              gameId={gameId!}
+              userId={userId}
+              profiles={participantProfiles}
+              onProfileClick={handleProfileClick}
+            />
+          ) : isMultiplayer && sortedParticipants.length > 1 ? (
             <PlayerCardsWithNotch
               sortedParticipants={sortedParticipants}
               currentTurnUserId={game?.current_turn_user_id ?? null}
@@ -1051,7 +1066,12 @@ const Game = () => {
         {!isGameOver && (
           <div className="relative flex justify-center min-h-[10rem]">
             {isMultiplayer && !isMyTurn && (
-              <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">Waiting for opponent's turn...</span></div>
+              <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">{(() => {
+                const turnPlayer = acceptedParticipants.find(p => p.user_id === game?.current_turn_user_id);
+                return turnPlayer && acceptedParticipants.length > 2
+                  ? `Waiting for ${turnPlayer.profiles.display_name}'s turn...`
+                  : "Waiting for opponent's turn...";
+              })()}</span></div>
             )}
             <Keyboard
               onKeyPress={handleKeyPress}

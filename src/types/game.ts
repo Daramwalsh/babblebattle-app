@@ -20,6 +20,10 @@ export interface GameParticipant {
   user_id: string;
   score: number;
   status: string;
+  /** Seat position used for turn rotation (1-based). */
+  turn_order?: number | null;
+  /** True once the player has resigned from a 3-4 player game. */
+  resigned?: boolean | null;
   profiles: {
     display_name: string;
     avatar_url: string | null;

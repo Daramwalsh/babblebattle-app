@@ -117,6 +117,24 @@ export const SwipeableGameCard = ({
   const opponentPending = opponent?.status === "pending";
   const isActive = game.status === "active";
 
+  const acceptedPlayers = game.participants.filter(p => p.status === "accepted");
+  const pendingPlayers = game.participants.filter(p => p.status === "pending");
+  const isGroupGame = game.participants.filter(p => p.status !== "declined").length > 2;
+  const scoreLine = [
+    `You ${myScore}`,
+    ...acceptedPlayers
+      .filter(p => p.user_id !== userId)
+      .sort((a, b) => b.score - a.score)
+      .map(p => `${p.profiles.display_name} ${p.score}`),
+  ].join(" · ");
+  const topScore = Math.max(...acceptedPlayers.map(p => p.score), 0);
+  const leaders = acceptedPlayers.filter(p => p.score === topScore);
+  const groupOutcome = leaders.length > 1
+    ? "It's a draw"
+    : leaders[0]?.user_id === userId
+      ? "You won!"
+      : `${leaders[0]?.profiles.display_name} won`;
+
   const lastActivityTime = lastGuess?.created_at || game.updated_at;
   const timeSince = getTimeSinceLastPlay(lastActivityTime);
   const timeColor = getTimeColor(timeSince.hours);
@@ -153,12 +171,14 @@ export const SwipeableGameCard = ({
             <div className="flex items-center gap-2 mb-1">
               <Badge variant={game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{game.status}</Badge>
               <span className="text-xs text-muted-foreground">
-                {!isActive && opponent && game.participants.filter(p => p.status === "accepted").length > 1
-                  ? myScore > opponentScore
-                    ? "You won!"
-                    : myScore < opponentScore
-                      ? `${opponent.profiles.display_name} won`
-                      : "It's a draw"
+                {!isActive && opponent && acceptedPlayers.length > 1
+                  ? isGroupGame
+                    ? groupOutcome
+                    : myScore > opponentScore
+                      ? "You won!"
+                      : myScore < opponentScore
+                        ? `${opponent.profiles.display_name} won`
+                        : "It's a draw"
                   : formatStartDate(game.created_at)}
               </span>
             </div>
@@ -170,12 +190,16 @@ export const SwipeableGameCard = ({
             <div className="flex items-center gap-2 text-sm">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
-                {opponent 
-                  ? opponentPending
-                    ? `You vs ${opponent.profiles.display_name} (pending)`
+                {opponent
+                  ? pendingPlayers.length > 0
+                    ? isGroupGame
+                      ? `Waiting for ${pendingPlayers.length} player${pendingPlayers.length > 1 ? "s" : ""} to accept`
+                      : `You vs ${opponent.profiles.display_name} (pending)`
                     : opponent.status === "declined"
                       ? `${opponent.profiles.display_name} declined`
-                      : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
+                      : isGroupGame
+                        ? scoreLine
+                        : `You ${myScore} - ${opponentScore} ${opponent.profiles.display_name}`
                   : (game.status === "waiting" || game.status === "pending")
                     ? "Waiting for opponent..."
                     : `You ${myScore} (Solo)`

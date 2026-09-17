@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2 } from "lucide-react";
+import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
@@ -26,7 +26,8 @@ const NewGame = () => {
   const inviteFriendId = searchParams.get("invite");
 
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
+  const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+  const [playerCount, setPlayerCount] = useState<number>(2);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
@@ -148,7 +149,7 @@ const NewGame = () => {
         if (inviteFriendId) {
           const found = normalized.some((f) => f.friend_id === inviteFriendId);
           if (found) {
-            setSelectedFriend(inviteFriendId);
+            setSelectedFriends([inviteFriendId]);
           }
         }
       }
@@ -159,7 +160,7 @@ const NewGame = () => {
   }, [navigate, inviteFriendId]);
 
   const handleCreateGame = async () => {
-    const isMultiplayer = gameMode === "multiplayer" && selectedFriend;
+    const isMultiplayer = gameMode === "multiplayer" && selectedFriends.length > 0;
     setCreating(true);
     try {
       // Create game
@@ -171,6 +172,7 @@ const NewGame = () => {
           current_turn_user_id: isMultiplayer ? null : userId,
           created_by: userId,
           dictionary,
+          max_players: isMultiplayer ? selectedFriends.length + 1 : 1,
         } as any)
         .select()
         .single();
@@ -182,9 +184,11 @@ const NewGame = () => {
         { game_id: gameData.id, user_id: userId, status: "accepted" },
       ];
 
-      // Add selected friend as pending participant
+      // Add selected friends as pending participants
       if (isMultiplayer) {
-        participants.push({ game_id: gameData.id, user_id: selectedFriend, status: "pending" });
+        selectedFriends.forEach((friendId) => {
+          participants.push({ game_id: gameData.id, user_id: friendId, status: "pending" });
+        });
       }
 
       const { error: participantsError } = await supabase
@@ -194,7 +198,12 @@ const NewGame = () => {
       if (participantsError) throw participantsError;
 
       if (isMultiplayer) {
-        toast({ title: "Game created!", description: "Invite sent — waiting for your opponent to accept." });
+        toast({
+          title: "Game created!",
+          description: selectedFriends.length > 1
+            ? "Invites sent — the game starts once everyone accepts."
+            : "Invite sent — waiting for your opponent to accept.",
+        });
         navigate("/dashboard");
       } else {
         navigate(`/game/${gameData.id}`);
@@ -216,9 +225,18 @@ const NewGame = () => {
 
   // If coming from friends list invite, skip the friend picker
   const showFriendPicker = !inviteFriendId;
-  const selectedFriendProfile = selectedFriend
-    ? friends.find((f) => f.friend_id === selectedFriend)?.friend_profile
+  const selectedFriendProfile = selectedFriends.length === 1
+    ? friends.find((f) => f.friend_id === selectedFriends[0])?.friend_profile
     : null;
+
+  const friendsNeeded = playerCount - 1;
+  const toggleFriend = (friendId: string) => {
+    setSelectedFriends((prev) => {
+      if (prev.includes(friendId)) return prev.filter((id) => id !== friendId);
+      if (prev.length >= friendsNeeded) return [...prev.slice(1), friendId];
+      return [...prev, friendId];
+    });
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
@@ -269,7 +287,7 @@ const NewGame = () => {
                     <span className="text-xs text-muted-foreground text-center">Challenge a friend</span>
                   </button>
                   <button
-                    onClick={() => { setGameMode("solo"); setSelectedFriend(null); }}
+                    onClick={() => { setGameMode("solo"); setSelectedFriends([]); }}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "solo"
                         ? "border-primary bg-primary/10"
@@ -307,36 +325,74 @@ const NewGame = () => {
               </RadioGroup>
             </div>
 
+            {/* Number of players */}
+            {gameMode === "multiplayer" && showFriendPicker && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Users className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Players</h3>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  {[2, 3, 4].map((count) => (
+                    <button
+                      key={count}
+                      onClick={() => {
+                        setPlayerCount(count);
+                        setSelectedFriends((prev) => prev.slice(0, count - 1));
+                      }}
+                      className={`p-3 rounded-lg border-2 transition-colors font-semibold ${
+                        playerCount === count
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-muted text-foreground hover:border-muted-foreground/50"
+                      }`}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Friend Picker - only for multiplayer mode */}
             {gameMode === "multiplayer" && showFriendPicker && friends.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-4">
                   <Users className="h-5 w-5 text-muted-foreground" />
-                  <h3 className="font-semibold">Choose Opponent</h3>
+                  <h3 className="font-semibold">
+                    {friendsNeeded > 1 ? `Choose ${friendsNeeded} Opponents` : "Choose Opponent"}
+                  </h3>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {selectedFriends.length}/{friendsNeeded} selected
+                  </span>
                 </div>
-                <RadioGroup
-                  value={selectedFriend || ""}
-                  onValueChange={(value) => setSelectedFriend(value || null)}
-                  className="space-y-3"
-                >
-                  {friends.map((friend) => (
-                    <div
-                      key={friend.id}
-                      className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors"
-                    >
-                      <RadioGroupItem value={friend.friend_id} id={`friend-${friend.id}`} />
-                      <Label
-                        htmlFor={`friend-${friend.id}`}
-                        className="flex-1 cursor-pointer"
+                <div className="space-y-3">
+                  {friends.map((friend) => {
+                    const checked = selectedFriends.includes(friend.friend_id);
+                    return (
+                      <button
+                        key={friend.id}
+                        onClick={() => toggleFriend(friend.friend_id)}
+                        className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${
+                          checked ? "border-primary bg-primary/10" : "bg-muted hover:bg-accent/5"
+                        }`}
                       >
-                        <p className="font-medium">{friend.friend_profile.display_name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          @{friend.friend_profile.username}
-                        </p>
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
+                        <span
+                          className={`h-5 w-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ${
+                            checked ? "border-primary bg-primary" : "border-muted-foreground/50"
+                          }`}
+                        >
+                          {checked && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{friend.friend_profile.display_name}</p>
+                          <p className="text-sm text-muted-foreground truncate">
+                            @{friend.friend_profile.username}
+                          </p>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -348,7 +404,7 @@ const NewGame = () => {
 
             <Button
               onClick={handleCreateGame}
-              disabled={creating || (gameMode === "multiplayer" && !selectedFriend && showFriendPicker)}
+              disabled={creating || (gameMode === "multiplayer" && showFriendPicker && selectedFriends.length !== friendsNeeded)}
               className="w-full"
               size="lg"
             >
