@@ -192,22 +192,27 @@ export function deriveGuessState(
     for (const entry of cf) {
       const targetWord = words.find(w => w.id === entry.word_id);
       if (!targetWord || targetWord.is_solved) continue;
-      // Skip stale feedback -- letter at this position was overwritten by a newer guess
+      // Stale = the letter at this position was overwritten by a newer guess.
+      // Stale entries must NOT colour the tile (it shows a different letter now),
+      // but the letter-level knowledge they carry is permanent: the letter was
+      // ruled in/out for this word, and a 'correct' result never expires.
       const currentPrevGuess = prevGuessMap.get(entry.word_id) || '';
       const currentLetter = currentPrevGuess[entry.index];
-      if (currentLetter && currentLetter !== ' ' &&
-        currentLetter.toUpperCase() !== entry.letter.toUpperCase()) {
-        continue;
+      const isStale = Boolean(currentLetter) && currentLetter !== ' ' &&
+        currentLetter.toUpperCase() !== entry.letter.toUpperCase();
+
+      if (!isStale) {
+        // Apply feedback to prevFbMap
+        const fb = prevFbMap.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
+        const fbCopy = new Map(fb);
+        const existingFb = fbCopy.get(entry.index);
+        if (existingFb !== 'correct') {
+          fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
+        }
+        prevFbMap.set(entry.word_id, fbCopy);
       }
-      // Apply feedback to prevFbMap
-      const fb = prevFbMap.get(entry.word_id) || new Map<number, 'correct' | 'present' | 'absent'>();
-      const fbCopy = new Map(fb);
-      const existingFb = fbCopy.get(entry.index);
-      if (existingFb !== 'correct') {
-        fbCopy.set(entry.index, entry.feedback as 'correct' | 'present' | 'absent');
-      }
-      prevFbMap.set(entry.word_id, fbCopy);
-      // If correct, also write to confirmedMap
+
+      // If correct, also write to confirmedMap (true regardless of staleness)
       if (entry.feedback === 'correct') {
         const wc = confirmedMap.get(entry.word_id) || new Map<number, string>();
         wc.set(entry.index, entry.letter);
