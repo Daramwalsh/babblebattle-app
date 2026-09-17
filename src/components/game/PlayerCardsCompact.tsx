@@ -23,6 +23,69 @@ const PlayerCardsCompact = ({
   profiles,
   onProfileClick,
 }: Props) => {
+  // 4 players: 2x2 grid with the chat button in the middle (like the 1v1 notch).
+  // Height stays within the 1v1 card height.
+  if (participants.length === 4) {
+    return (
+      <div className="relative rounded-lg bg-card p-1">
+        <div className="grid grid-cols-2 gap-0.5">
+          {participants.map((p, idx) => {
+            const isTurn = currentTurnUserId === p.user_id;
+            const hasResigned = !!p.resigned;
+            const isLeftCol = idx % 2 === 0;
+            return (
+              <button
+                key={p.user_id}
+                onClick={() => onProfileClick(p.user_id)}
+                className={`flex min-w-0 items-center gap-1 rounded-md px-1 py-0 transition-colors ${
+                  isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
+                } ${hasResigned ? "opacity-40" : ""} ${isLeftCol ? "pr-7" : "pl-7"}`}
+              >
+                <div className="flex-shrink-0 h-5 w-5 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary m-0.5">
+                  {p.profiles.avatar_url ? (
+                    <img src={p.profiles.avatar_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[9px] font-bold text-muted-foreground">
+                      {p.profiles.display_name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <p className="flex-1 min-w-0 text-left text-[10px] font-bold truncate leading-tight">
+                  {p.user_id === userId ? "You" : p.profiles.display_name}
+                </p>
+                <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${isTurn ? "text-primary-foreground" : "text-primary"}`}>
+                  {p.score}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Chat button centered between the four quadrants */}
+        <div
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="relative flex items-center justify-center">
+            <div
+              className="absolute rounded-full bg-background"
+              style={{
+                width: "38px",
+                height: "38px",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+              }}
+            />
+            <div className="relative">
+              <GameChat gameId={gameId} userId={userId} profiles={profiles} />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-stretch gap-1 rounded-lg bg-card p-1">
       {participants.map((p) => {
