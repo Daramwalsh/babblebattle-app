@@ -820,7 +820,11 @@ const Game = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-lg font-medium text-foreground text-center">Waiting for your opponent to accept the invite...</p>
+        <p className="text-lg font-medium text-foreground text-center">
+          {game.game_participants.filter(p => p.status === 'pending').length > 1
+            ? 'Waiting for the other players to accept the invite...'
+            : 'Waiting for your opponent to accept the invite...'}
+        </p>
         <Button variant="outline" onClick={() => navigate('/dashboard')}>Back to Dashboard</Button>
       </div>
     );
@@ -1062,7 +1066,12 @@ const Game = () => {
         {!isGameOver && (
           <div className="relative flex justify-center min-h-[10rem]">
             {isMultiplayer && !isMyTurn && (
-              <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">Waiting for opponent's turn...</span></div>
+              <div className="absolute -top-8 left-0 right-0 flex justify-center pointer-events-none"><span className="bg-black/60 text-primary text-sm font-medium px-3 py-1 rounded-md">{(() => {
+                const turnPlayer = acceptedParticipants.find(p => p.user_id === game?.current_turn_user_id);
+                return turnPlayer && acceptedParticipants.length > 2
+                  ? `Waiting for ${turnPlayer.profiles.display_name}'s turn...`
+                  : "Waiting for opponent's turn...";
+              })()}</span></div>
             )}
             <Keyboard
               onKeyPress={handleKeyPress}
