@@ -149,7 +149,7 @@ const NewGame = () => {
         if (inviteFriendId) {
           const found = normalized.some((f) => f.friend_id === inviteFriendId);
           if (found) {
-            setSelectedFriend(inviteFriendId);
+            setSelectedFriends([inviteFriendId]);
           }
         }
       }
