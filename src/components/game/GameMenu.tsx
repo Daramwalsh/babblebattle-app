@@ -124,7 +124,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
 
             {/* Menu items */}
             <div className="flex flex-col items-center gap-4 px-8 pt-2">
-              {isActive && isMultiplayer && (
+              {isActive && isMultiplayer && !hasResigned && (
                 <button
                   onClick={handlePass}
                   disabled={!isMyTurn}
