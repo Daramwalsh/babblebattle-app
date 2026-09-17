@@ -26,7 +26,8 @@ const NewGame = () => {
   const inviteFriendId = searchParams.get("invite");
 
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
+  const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
+  const [playerCount, setPlayerCount] = useState<number>(2);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
