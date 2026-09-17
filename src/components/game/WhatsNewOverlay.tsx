@@ -21,28 +21,34 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
-const ExhaustedKeyPreview = () => (
-  <div
-    className="relative flex items-center justify-center font-bold text-black bg-white rounded-md border-2 border-t-white/90 border-l-white/80 border-b-gray-300 border-r-gray-300 overflow-hidden flex-shrink-0"
-    style={{
-      width: 44,
-      height: 44,
-      boxShadow: '0 2px 3px rgba(0,0,0,0.3), 0 4px 6px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.3)',
-      opacity: 0.85,
-    }}
-    aria-hidden
-  >
-    <span className="text-lg">E</span>
-    <span className="absolute top-[2px] right-[2px] text-[11px] font-bold opacity-70 leading-none">1</span>
-    <span
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        background:
-          'linear-gradient(to top right, transparent calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% - 2px), rgba(107, 114, 128, 0.6) calc(50% + 2px), transparent calc(50% + 2px))',
-      }}
-    />
-  </div>
-);
+const MultiplayerPreview = () => {
+  const players = [
+    { initial: "Y", label: "You", active: true },
+    { initial: "A", label: "Alex", active: false },
+    { initial: "S", label: "Sam", active: false },
+    { initial: "J", label: "Jo", active: false },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2 max-w-[180px] mx-auto" aria-hidden>
+      {players.map((p) => (
+        <div
+          key={p.label}
+          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
+            p.active ? "border-primary bg-primary/10" : "border-border/50 bg-background/60"
+          }`}
+        >
+          <span
+            className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white flex-shrink-0"
+            style={{ background: p.active ? "var(--primary)" : "hsl(var(--muted-foreground))" }}
+          >
+            {p.initial}
+          </span>
+          <span className="text-xs font-semibold text-foreground truncate">{p.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
