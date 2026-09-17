@@ -26,6 +26,7 @@ interface GameMenuProps {
   gameStatus: string;
   onResigned?: (gameContinues: boolean) => void;
   activePlayerCount?: number;
+  hasResigned?: boolean;
   activeWordId?: string | null;
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
