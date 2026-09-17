@@ -30,7 +30,7 @@ export interface Game {
   created_by: string;
   current_turn_user_id: string | null;
   stats_recorded: boolean;
-  participants: { user_id: string; score: number; status: string; profiles: { display_name: string } }[];
+  participants: { user_id: string; score: number; status: string; resigned?: boolean | null; profiles: { display_name: string } }[];
   guesses: GameGuess[];
 }
 
@@ -64,7 +64,8 @@ export const SwipeableGameCard = ({
 }: {
   game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
 }) => {
-  const isSwipeResign = game.status === "active" && game.participants.filter(p => p.status === "accepted").length > 1;
+  const iResigned = !!game.participants.find(p => p.user_id === userId)?.resigned;
+  const isSwipeResign = game.status === "active" && !iResigned && game.participants.filter(p => p.status === "accepted").length > 1;
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Last guess info
@@ -169,7 +170,7 @@ export const SwipeableGameCard = ({
         <div className="flex items-center justify-between p-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant={game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{game.status}</Badge>
+              <Badge variant={iResigned ? "destructive" : game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
               <span className="text-xs text-muted-foreground">
                 {!isActive && opponent && acceptedPlayers.length > 1
                   ? isGroupGame
@@ -242,7 +243,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         status,
         games (
           id, status, created_at, updated_at, created_by, current_turn_user_id,
-          game_participants (user_id, score, status, profiles (display_name)),
+          game_participants (user_id, score, status, resigned, profiles (display_name)),
           game_guesses (guess, user_id, created_at)
         )
       `) as any)
@@ -331,7 +332,8 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
   }, [userId, fetchGames, debouncedFetchGames]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
-  const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned" || game.status === "declined";
+  const iResignedFrom = (game: Game) => !!game.participants.find(p => p.user_id === userId)?.resigned;
+  const isFinishedGame = (game: Game) => game.status === "completed" || game.status === "resigned" || game.status === "declined" || iResignedFrom(game);
 
   const handleDeleteGame = async (game: Game) => {
     try {
@@ -365,7 +367,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
   };
 
   const byRecent = (a: Game, b: Game) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-  const finishedGames = games.filter(g => g.status === "completed" || g.status === "resigned" || g.status === "declined").sort(byRecent);
+  const finishedGames = games.filter(isFinishedGame).sort(byRecent);
 
   // Report finished games to parent (must be before early returns)
   useEffect(() => {
@@ -383,9 +385,9 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
     );
   }
 
-  const yourTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id === userId).sort(byRecent);
-  const opponentTurnGames = games.filter(g => g.status === "active" && g.current_turn_user_id !== userId).sort(byRecent);
-  const pendingGames = games.filter(g => g.status === "waiting" || g.status === "pending").sort(byRecent);
+  const yourTurnGames = games.filter(g => g.status === "active" && !iResignedFrom(g) && g.current_turn_user_id === userId).sort(byRecent);
+  const opponentTurnGames = games.filter(g => g.status === "active" && !iResignedFrom(g) && g.current_turn_user_id !== userId).sort(byRecent);
+  const pendingGames = games.filter(g => (g.status === "waiting" || g.status === "pending") && !iResignedFrom(g)).sort(byRecent);
   const hasNoGames = yourTurnGames.length === 0 && opponentTurnGames.length === 0 && pendingGames.length === 0 && finishedGames.length === 0;
 
   return (
