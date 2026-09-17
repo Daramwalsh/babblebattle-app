@@ -39,7 +39,7 @@ const PlayerCardsCompact = ({
                 onClick={() => onProfileClick(p.user_id)}
                 className={`flex min-w-0 items-center gap-1 rounded-md px-1 py-0 transition-colors ${
                   isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
-                } ${hasResigned ? "opacity-40" : ""} ${isLeftCol ? "pr-7" : "pl-7"}`}
+                } ${hasResigned ? "opacity-60 grayscale" : ""} ${isLeftCol ? "pr-7" : "pl-7"}`}
               >
                 <div className="flex-shrink-0 h-5 w-5 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary m-0.5">
                   {p.profiles.avatar_url ? (
@@ -50,10 +50,10 @@ const PlayerCardsCompact = ({
                     </span>
                   )}
                 </div>
-                <p className="flex-1 min-w-0 text-left text-[10px] font-bold truncate leading-tight">
+                <p className={`flex-1 min-w-0 text-left text-[10px] font-bold truncate leading-tight ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                   {p.user_id === userId ? "You" : p.profiles.display_name}
                 </p>
-                <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${isTurn ? "text-primary-foreground" : "text-primary"}`}>
+                <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                   {p.score}
                 </p>
               </button>
@@ -97,7 +97,7 @@ const PlayerCardsCompact = ({
             onClick={() => onProfileClick(p.user_id)}
             className={`flex-1 min-w-0 flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors ${
               isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
-            } ${hasResigned ? "opacity-40" : ""}`}
+            } ${hasResigned ? "opacity-60 grayscale" : ""}`}
           >
             <div className="flex-shrink-0 h-7 w-7 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary">
               {p.profiles.avatar_url ? (
@@ -109,10 +109,10 @@ const PlayerCardsCompact = ({
               )}
             </div>
             <div className="min-w-0 text-left leading-tight">
-              <p className="text-[10px] font-bold truncate">
+              <p className={`text-[10px] font-bold truncate ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                 {p.user_id === userId ? "You" : p.profiles.display_name}
               </p>
-              <p className={`text-xs font-bold ${isTurn ? "text-primary-foreground" : "text-primary"}`}>
+              <p className={`text-xs font-bold ${hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                 {p.score}
               </p>
             </div>

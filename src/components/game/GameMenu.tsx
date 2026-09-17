@@ -26,6 +26,7 @@ interface GameMenuProps {
   gameStatus: string;
   onResigned?: (gameContinues: boolean) => void;
   activePlayerCount?: number;
+  hasResigned?: boolean;
   activeWordId?: string | null;
   guessHistory?: Map<string, Array<import('@/types/game').GuessHistoryEntry>>;
   profiles?: Record<string, { displayName: string; avatarUrl: string | null }>;
@@ -33,7 +34,7 @@ interface GameMenuProps {
   onShowWhatsNew?: () => void;
 }
 
-const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activePlayerCount, activeWordId, guessHistory, profiles, channelRef, onShowWhatsNew }: GameMenuProps) => {
+const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, activePlayerCount, hasResigned, activeWordId, guessHistory, profiles, channelRef, onShowWhatsNew }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
@@ -123,7 +124,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
 
             {/* Menu items */}
             <div className="flex flex-col items-center gap-4 px-8 pt-2">
-              {isActive && isMultiplayer && (
+              {isActive && isMultiplayer && !hasResigned && (
                 <button
                   onClick={handlePass}
                   disabled={!isMyTurn}
@@ -134,7 +135,14 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
                 </button>
               )}
 
-              {isActive && (
+              {isActive && hasResigned && (
+                <div className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-border text-muted-foreground text-lg font-medium">
+                  <CircleMinus className="h-6 w-6" />
+                  You resigned
+                </div>
+              )}
+
+              {isActive && !hasResigned && (
                 <button
                   onClick={() => { setOpen(false); setResignConfirm(true); }}
                   className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-destructive/50 text-foreground text-lg font-medium transition-colors hover:bg-destructive/10"
