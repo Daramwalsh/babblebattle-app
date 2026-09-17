@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { X, Sparkles, BookOpen } from "lucide-react";
+import { X, Sparkles, Users, Swords } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v6";
