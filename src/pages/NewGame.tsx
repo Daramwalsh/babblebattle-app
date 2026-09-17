@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2 } from "lucide-react";
+import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
@@ -404,7 +404,7 @@ const NewGame = () => {
 
             <Button
               onClick={handleCreateGame}
-              disabled={creating || (gameMode === "multiplayer" && !selectedFriend && showFriendPicker)}
+              disabled={creating || (gameMode === "multiplayer" && showFriendPicker && selectedFriends.length !== friendsNeeded)}
               className="w-full"
               size="lg"
             >
