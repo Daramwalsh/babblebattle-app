@@ -832,7 +832,12 @@ const Game = () => {
 
   const isGameOver = game.status === 'resigned' || game.status === 'completed';
 
-  const handleResigned = () => {
+  const handleResigned = (gameContinues: boolean) => {
+    if (gameContinues) {
+      // Group game: you left, others keep playing — leave the board
+      navigate('/dashboard', { replace: true });
+      return;
+    }
     setWords(prev => {
       const revealed = prev.map(w => ({ ...w, is_solved: true }));
       updateSolvedCells(revealed);
@@ -884,6 +889,7 @@ const Game = () => {
               isMyTurn={isMyTurn}
               gameStatus={game.status}
               onResigned={handleResigned}
+              activePlayerCount={acceptedParticipants.filter(p => !p.resigned).length}
               activeWordId={activeWordId}
               guessHistory={allGuessHistory}
               profiles={participantProfiles}
