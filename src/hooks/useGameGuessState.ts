@@ -293,8 +293,12 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
         setLastPlayedWordId(banner.lastPlayedWordId);
       }
 
-      // Clear stale local typing buffer on turn handoff
-      if (reason === 'turn_to_me' || reason === 'subscribed' || reason === 'broadcast_turn') {
+      // Clear stale local typing buffer ONLY on a real turn handoff.
+      // A plain (re)subscribe or background resync must never wipe the player's
+      // current selection/typing — that caused the "word deselects itself" bug.
+      const isTurnHandoff = reason === 'turn_to_me' || reason === 'broadcast_turn' ||
+        ((reason === 'subscribed' || reason === 'visibility') && turnChanged);
+      if (isTurnHandoff) {
         setGuesses(new Map());
         guessesRef.current = new Map();
         setLetterFeedback(new Map());
