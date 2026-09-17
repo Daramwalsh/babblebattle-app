@@ -44,6 +44,13 @@ function sanitizeInput(text: string): string {
 
 const LAST_READ_KEY = (gameId: string) => `chat-last-read-${gameId}`;
 
+const CHAT_PLAYER_STYLES = [
+  "chat-player-1",
+  "chat-player-2",
+  "chat-player-3",
+  "chat-player-4",
+] as const;
+
 const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -395,6 +402,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               {messages.map((msg, i) => {
                 const isMe = msg.user_id === userId;
                 const profile = profiles[msg.user_id];
+                const playerIds = Object.keys(profiles).sort();
+                const playerIndex = Math.max(0, playerIds.indexOf(msg.user_id));
+                const playerStyle = CHAT_PLAYER_STYLES[playerIndex % CHAT_PLAYER_STYLES.length];
                 const showAvatar = !isMe && (i === 0 || messages[i - 1]?.user_id !== msg.user_id);
                 const isLastInGroup = i === messages.length - 1 || messages[i + 1]?.user_id !== msg.user_id;
                 const isFirstInGroup = i === 0 || messages[i - 1]?.user_id !== msg.user_id;
@@ -404,9 +414,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
                 return (
                   <div key={msg.id} className={`flex items-end gap-1.5 ${isMe ? "flex-row-reverse" : "flex-row"}`}>
-                    <div className="w-6 flex-shrink-0">
+                    <div className="w-6 flex-shrink-0 sm:w-8">
                       {showAvatar && !isMe && (
-                        <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary/30">
+                        <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary/30 sm:h-8 sm:w-8">
                           {profile?.avatarUrl ? (
                             <img src={profile.avatarUrl} alt="" className="w-full h-full object-cover" />
                           ) : (
@@ -418,23 +428,23 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                       )}
                     </div>
 
-                    <div className={`flex flex-col max-w-[75%] ${isMe ? "items-end" : "items-start"}`}>
+                    <div className={`flex max-w-[82%] flex-col sm:max-w-[72%] lg:max-w-[64%] ${isMe ? "items-end" : "items-start"}`}>
                       {isFirstInGroup && (
-                        <span className="text-[11px] font-semibold text-muted-foreground px-1 mb-0.5">
+                        <span className="mb-0.5 px-1 text-[11px] font-semibold text-muted-foreground sm:text-xs">
                           {senderName}
                         </span>
                       )}
                       <div
-                        className={`px-3 py-1.5 text-sm break-words ${
-                          isMe
-                            ? `bg-primary text-primary-foreground ${isLastInGroup ? "rounded-2xl rounded-br-md" : "rounded-2xl"}`
-                            : `bg-secondary text-secondary-foreground ${isLastInGroup ? "rounded-2xl rounded-bl-md" : "rounded-2xl"}`
+                        className={`${playerStyle} break-words px-3 py-1.5 text-sm leading-relaxed shadow-sm sm:px-4 sm:py-2.5 sm:text-base lg:px-5 lg:py-3 lg:text-lg ${
+                          isLastInGroup
+                            ? `rounded-2xl ${isMe ? "rounded-br-md" : "rounded-bl-md"}`
+                            : "rounded-2xl"
                         }`}
                       >
                         {displayText}
                       </div>
                       {isLastInGroup && (
-                        <span className="text-[10px] text-muted-foreground px-1 mt-0.5">
+                        <span className="mt-0.5 px-1 text-[10px] text-muted-foreground sm:text-[11px]">
                           {msgTime}
                         </span>
                       )}
