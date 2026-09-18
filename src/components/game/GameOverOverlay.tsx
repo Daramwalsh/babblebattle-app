@@ -58,12 +58,14 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
     : "";
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
-  const opponent = participants.find(p => p.user_id !== userId);
-  const opponentScore = opponent?.score ?? 0;
+  const others = participants.filter(p => p.user_id !== userId);
+  const opponent = others[0]; // 1v1: the single opponent (rematch, reactions)
+  const maxScore = participants.reduce((max, p) => Math.max(max, p.score), 0);
+  const topScorers = participants.filter(p => p.score === maxScore).length;
 
-  const isWin = isMultiplayer && myScore > opponentScore;
-  const isLoss = isMultiplayer && myScore < opponentScore;
-  const isDraw = isMultiplayer && myScore === opponentScore;
+  const isWin = isMultiplayer && myScore === maxScore && topScorers === 1;
+  const isDraw = isMultiplayer && myScore === maxScore && topScorers > 1;
+  const isLoss = isMultiplayer && myScore < maxScore;
   const showConfetti = isWin || !isMultiplayer;
 
   useEffect(() => {
