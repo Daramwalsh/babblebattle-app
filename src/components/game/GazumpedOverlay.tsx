@@ -11,13 +11,25 @@ const REACTION_EMOJIS = [
 
 const GAZUMPED_LETTERS = "GAZUMPED!".split("");
 
+export interface GazumpedNotice {
+  victimName: string;
+  solverName: string;
+}
+
 interface GazumpedOverlayProps {
   visible: boolean;
-  onReaction: (emoji: string) => void;
+  /**
+   * When set, the overlay is shown in "spectator" mode: it tells players who
+   * were NOT involved in the near-miss that someone else was gazumped.
+   * Same full-screen style, different message, and no reaction bar.
+   */
+  notice?: GazumpedNotice | null;
+  onReaction?: (emoji: string) => void;
   onDismiss: () => void;
 }
 
-const GazumpedOverlay = ({ visible, onReaction, onDismiss }: GazumpedOverlayProps) => {
+const GazumpedOverlay = ({ visible, notice, onReaction, onDismiss }: GazumpedOverlayProps) => {
+  const isNotice = !!notice;
   return (
     <AnimatePresence>
       {visible && (
@@ -45,7 +57,7 @@ const GazumpedOverlay = ({ visible, onReaction, onDismiss }: GazumpedOverlayProp
               transition={{ type: "spring", damping: 12, delay: 0.2 }}
             >
               <p className="text-3xl sm:text-4xl font-black text-white drop-shadow-lg tracking-tight">
-                You've been
+                {isNotice ? `${notice!.victimName} was` : "You've been"}
               </p>
               <div className="flex justify-center mt-1">
                 {GAZUMPED_LETTERS.map((letter, i) => (
@@ -72,30 +84,37 @@ const GazumpedOverlay = ({ visible, onReaction, onDismiss }: GazumpedOverlayProp
                   </motion.span>
                 ))}
               </div>
+              {isNotice && (
+                <p className="text-2xl sm:text-3xl font-black text-white drop-shadow-lg tracking-tight mt-1">
+                  by {notice!.solverName}!
+                </p>
+              )}
             </motion.div>
 
-            {/* Reaction bar */}
-            <motion.div
-              className="flex flex-col items-center gap-2 mt-2"
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5 }}
-            >
-              <p className="text-sm font-medium text-white/70">Send a reaction</p>
-              <div className="flex gap-3 bg-black/50 backdrop-blur-sm rounded-full px-5 py-3">
-                {REACTION_EMOJIS.map(({ emoji, label }) => (
-                  <motion.button
-                    key={label}
-                    className="text-3xl sm:text-4xl bg-white/10 rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center active:bg-white/25 transition-colors"
-                    whileTap={{ scale: 0.8 }}
-                    onClick={() => onReaction(emoji)}
-                    aria-label={label}
-                  >
-                    {emoji}
-                  </motion.button>
-                ))}
-              </div>
-            </motion.div>
+            {/* Reaction bar — victim only */}
+            {!isNotice && (
+              <motion.div
+                className="flex flex-col items-center gap-2 mt-2"
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.5 }}
+              >
+                <p className="text-sm font-medium text-white/70">Send a reaction</p>
+                <div className="flex gap-3 bg-black/50 backdrop-blur-sm rounded-full px-5 py-3">
+                  {REACTION_EMOJIS.map(({ emoji, label }) => (
+                    <motion.button
+                      key={label}
+                      className="text-3xl sm:text-4xl bg-white/10 rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center active:bg-white/25 transition-colors"
+                      whileTap={{ scale: 0.8 }}
+                      onClick={() => onReaction?.(emoji)}
+                      aria-label={label}
+                    >
+                      {emoji}
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         </motion.div>
       )}

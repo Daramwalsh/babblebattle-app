@@ -22,7 +22,6 @@ import GameMenu from '@/components/game/GameMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
 import GazumpedOverlay from '@/components/game/GazumpedOverlay';
-import GazumpedNoticeBanner from '@/components/game/GazumpedNoticeBanner';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
@@ -1065,7 +1064,9 @@ const Game = () => {
           }}
           onDismiss={() => setShowGazumped(false)}
         />
-        <GazumpedNoticeBanner
+        {/* Spectator overlay: same style, different message, no reaction bar */}
+        <GazumpedOverlay
+          visible={!!gazumpedNotice}
           notice={gazumpedNotice}
           onDismiss={() => setGazumpedNotice(null)}
         />
