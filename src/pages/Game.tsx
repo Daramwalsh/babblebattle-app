@@ -22,6 +22,7 @@ import GameMenu from '@/components/game/GameMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
 import GazumpedOverlay from '@/components/game/GazumpedOverlay';
+import GazumpedNoticeBanner from '@/components/game/GazumpedNoticeBanner';
 import EmojiRain from '@/components/game/EmojiRain';
 import MultiplierFlash from '@/components/game/MultiplierFlash';
 import PlayerCardsWithNotch from '@/components/game/PlayerCardsWithNotch';
@@ -145,17 +146,42 @@ const Game = () => {
   // ─── Hook composition ───
   // Shared dedup set for gazumped detection — used by both realtime INSERT handler and catch-up sync
   const gazumpedWordIdsRef = useRef<Set<string>>(new Set());
-  const guessState = useGameGuessState({ gameId, onGazumped: () => setShowGazumped(true), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
+  // Ref indirection so the gazumped handler can use channelRef (declared after the hooks that consume it)
+  const handleGazumpedRef = useRef<(solverName?: string) => void>(() => {});
+  const [gazumpedNotice, setGazumpedNotice] = useState<{ victimName: string; solverName: string } | null>(null);
+  const gazumpedNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showGazumpedNotice = useCallback((info: { victimName: string; solverName: string }) => {
+    setGazumpedNotice(info);
+    if (gazumpedNoticeTimerRef.current) clearTimeout(gazumpedNoticeTimerRef.current);
+    gazumpedNoticeTimerRef.current = setTimeout(() => setGazumpedNotice(null), 5000);
+  }, []);
+  useEffect(() => () => {
+    if (gazumpedNoticeTimerRef.current) clearTimeout(gazumpedNoticeTimerRef.current);
+  }, []);
+  const guessState = useGameGuessState({ gameId, onGazumped: (solverName) => handleGazumpedRef.current(solverName), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
   const { channelRef } = useGameRealtime({
     gameId,
     loader,
     guessState,
-    onGazumped: () => setShowGazumped(true),
+    onGazumped: (solverName) => handleGazumpedRef.current(solverName),
+    onGazumpedNotice: showGazumpedNotice,
     onEmojiRain: (emoji) => setEmojiRainEmoji(emoji),
     onReconnected: () => checkUnseenReactionsRef.current(),
     gazumpedWordIdsRef,
   });
+
+  // Victim-side handler: show the full overlay and notify the other players
+  handleGazumpedRef.current = (solverName?: string) => {
+    setShowGazumped(true);
+    const myId = guessState.userIdRef.current;
+    const myName = guessState.gameRef.current?.game_participants.find(p => p.user_id === myId)?.profiles.display_name || 'Someone';
+    channelRef.current?.send({
+      type: 'broadcast',
+      event: 'gazumped',
+      payload: { victim_id: myId, victim_name: myName, solver_name: solverName || 'an opponent' },
+    });
+  };
 
   const {
     game, setGame, words, setWords, board, loading, userId,
@@ -1038,6 +1064,10 @@ const Game = () => {
             setShowGazumped(false);
           }}
           onDismiss={() => setShowGazumped(false)}
+        />
+        <GazumpedNoticeBanner
+          notice={gazumpedNotice}
+          onDismiss={() => setGazumpedNotice(null)}
         />
         <EmojiRain emoji={emojiRainEmoji} onComplete={clearEmojiRain} />
 

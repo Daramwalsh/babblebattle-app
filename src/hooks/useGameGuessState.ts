@@ -21,7 +21,7 @@ import type { ScoreAnimData } from '@/lib/scrabbleValues';
 export interface UseGameGuessStateParams {
   gameId: string | undefined;
   /** Optional callback for gazumped catch-up detection during board sync */
-  onGazumped?: () => void;
+  onGazumped?: (solverName?: string) => void;
   /** Dedup set from useGameRealtime — words already triggered via live INSERT handler */
   realtimeGazumpedIdsRef?: React.RefObject<Set<string>>;
 }
@@ -278,7 +278,9 @@ export function useGameGuessState({ gameId, onGazumped, realtimeGazumpedIdsRef }
             gazumpedCatchupIdsRef.current.add(wordId);
             realtimeGazumpedIdsRef?.current?.add(wordId);
             console.log(`[gazumped] Catch-up triggered for word ${wordId} during "${reason}" sync`);
-            setTimeout(() => onGazumpedRef.current?.(), 300);
+            const catchupParticipants = participantsRes.data || gameRef.current?.game_participants || [];
+            const catchupSolverName = catchupParticipants.find(p => p.user_id === word.solved_by_user_id)?.profiles?.display_name || 'Opponent';
+            setTimeout(() => onGazumpedRef.current?.(catchupSolverName), 300);
             break;
           }
         }

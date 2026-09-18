@@ -26,7 +26,9 @@ export interface UseGameRealtimeParams {
   loader: ReturnType<typeof useGameLoader>;
   guessState: ReturnType<typeof useGameGuessState>;
   /** Callback to trigger the "gazumped" overlay when opponent steals a near-miss word */
-  onGazumped: () => void;
+  onGazumped: (solverName?: string) => void;
+  /** Callback for other players: passive "X was gazumped by Z" notice (no reaction bar) */
+  onGazumpedNotice?: (info: { victimName: string; solverName: string }) => void;
   /** Callback to trigger emoji rain animation */
   onEmojiRain: (emoji: string) => void;
   /** Callback invoked after channel reconnects (used to check unseen emoji reactions) */
@@ -46,6 +48,8 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
   // Keep callback refs current to avoid stale closures in channel listeners
   const onGazumpedRef = useRef(params.onGazumped);
   onGazumpedRef.current = params.onGazumped;
+  const onGazumpedNoticeRef = useRef(params.onGazumpedNotice);
+  onGazumpedNoticeRef.current = params.onGazumpedNotice;
   const onEmojiRainRef = useRef(params.onEmojiRain);
   onEmojiRainRef.current = params.onEmojiRain;
   const onReconnectedRef = useRef(params.onReconnected);
@@ -170,7 +174,7 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
 
                   if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
                     gazumpedWordIdsRef.current.add(g.word_id);
-                    gazumpTimerRef.current = setTimeout(() => onGazumpedRef.current(), 300);
+                    gazumpTimerRef.current = setTimeout(() => onGazumpedRef.current(opponentName), 300);
                   }
                 }
               } else {
@@ -424,6 +428,17 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
               supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
             }
           })
+        // ─── Gazumped notice: passive banner for players not involved in the near-miss ───
+        .on('broadcast', { event: 'gazumped' }, (payload) => {
+          const p = payload.payload as { victim_id?: string; victim_name?: string; solver_name?: string } | undefined;
+          if (!p) return;
+          if (p.victim_id === guessState.userIdRef.current) return; // victim sees the full overlay instead
+          console.log('[RT] Broadcast gazumped notice received', p);
+          onGazumpedNoticeRef.current?.({
+            victimName: p.victim_name || 'A player',
+            solverName: p.solver_name || 'an opponent',
+          });
+        })
         .on('broadcast', { event: 'pass_turn' }, (payload) => {
           if (payload.payload?.user_id === guessState.userIdRef.current) return;
           console.log('[RT] Broadcast pass_turn received');
