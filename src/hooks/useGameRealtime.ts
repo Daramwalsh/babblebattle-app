@@ -172,7 +172,7 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
 
                   if (hadNearMiss && !isGameEnding && !gazumpedWordIdsRef.current.has(g.word_id)) {
                     gazumpedWordIdsRef.current.add(g.word_id);
-                    gazumpTimerRef.current = setTimeout(() => onGazumpedRef.current(), 300);
+                    gazumpTimerRef.current = setTimeout(() => onGazumpedRef.current(opponentName), 300);
                   }
                 }
               } else {
