@@ -58,12 +58,13 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
     : "";
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
-  const opponent = participants.find(p => p.user_id !== userId);
-  const opponentScore = opponent?.score ?? 0;
+  const others = participants.filter(p => p.user_id !== userId);
+  const maxScore = participants.reduce((max, p) => Math.max(max, p.score), 0);
+  const topScorers = participants.filter(p => p.score === maxScore).length;
 
-  const isWin = isMultiplayer && myScore > opponentScore;
-  const isLoss = isMultiplayer && myScore < opponentScore;
-  const isDraw = isMultiplayer && myScore === opponentScore;
+  const isWin = isMultiplayer && myScore === maxScore && topScorers === 1;
+  const isDraw = isMultiplayer && myScore === maxScore && topScorers > 1;
+  const isLoss = isMultiplayer && myScore < maxScore;
   const showConfetti = isWin || !isMultiplayer;
 
   useEffect(() => {
@@ -94,8 +95,10 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
   }, [showConfetti]);
 
   const handleRematch = () => {
-    if (opponent) {
-      navigate(`/new-game?invite=${opponent.user_id}`);
+    if (others.length === 1) {
+      navigate(`/new-game?invite=${others[0].user_id}`);
+    } else {
+      navigate("/new-game");
     }
   };
 
@@ -151,15 +154,15 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
             <p className="text-3xl font-black text-primary">{myScore}</p>
           </div>
 
-          {/* Opponent score */}
-          {isMultiplayer && opponent && (
-            <div className={`rounded-xl p-3 ${isLoss ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
+          {/* Other players' scores */}
+          {isMultiplayer && others.map((p) => (
+            <div key={p.user_id} className={`rounded-xl p-3 ${p.score === maxScore && topScorers === 1 ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
               <p className="text-xs text-muted-foreground mb-0.5 truncate">
-                {opponent.profiles.display_name}
+                {p.profiles.display_name}
               </p>
-              <p className="text-3xl font-black text-foreground">{opponentScore}</p>
+              <p className="text-3xl font-black text-foreground">{p.score}</p>
             </div>
-          )}
+          ))}
         </div>
 
         {/* Reaction bar — only when you lost */}
