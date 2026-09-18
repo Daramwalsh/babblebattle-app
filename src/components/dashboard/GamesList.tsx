@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown } from "lucide-react";
+import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -117,6 +117,7 @@ export const SwipeableGameCard = ({
   const opponentScore = opponent?.score || 0;
   const opponentPending = opponent?.status === "pending";
   const isActive = game.status === "active";
+  const isPendingGame = game.status === "waiting" || game.status === "pending";
 
   const acceptedPlayers = game.participants.filter(p => p.status === "accepted");
   const pendingPlayers = game.participants.filter(p => p.status === "pending");
@@ -172,15 +173,17 @@ export const SwipeableGameCard = ({
             <div className="flex items-center gap-2 mb-1">
               <Badge variant={iResigned ? "destructive" : game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
               <span className="text-xs text-muted-foreground">
-                {!isActive && opponent && acceptedPlayers.length > 1
-                  ? isGroupGame
-                    ? groupOutcome
-                    : myScore > opponentScore
-                      ? "You won!"
-                      : myScore < opponentScore
-                        ? `${opponent.profiles.display_name} won`
-                        : "It's a draw"
-                  : formatStartDate(game.created_at)}
+                {isPendingGame
+                  ? "Get ready!"
+                  : !isActive && opponent && acceptedPlayers.length > 1
+                    ? isGroupGame
+                      ? groupOutcome
+                      : myScore > opponentScore
+                        ? "You won!"
+                        : myScore < opponentScore
+                          ? `${opponent.profiles.display_name} won`
+                          : "It's a draw"
+                    : formatStartDate(game.created_at)}
               </span>
             </div>
             {isActive && lastGuess && (
@@ -207,6 +210,27 @@ export const SwipeableGameCard = ({
                 }
               </span>
             </div>
+            {isPendingGame && (
+              <div className="mt-2 space-y-1">
+                {game.participants.map((p) => (
+                  <div key={p.user_id} className="flex items-center gap-1.5 text-xs">
+                    {p.status === "accepted" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-green-500" />
+                    ) : p.status === "declined" ? (
+                      <XCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                    <span className={p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}>
+                      {p.user_id === userId ? "You" : p.profiles.display_name}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {p.status === "accepted" ? "accepted" : p.status === "declined" ? "declined" : "waiting"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           {isActive && (
             <div className="flex items-center gap-1.5">
