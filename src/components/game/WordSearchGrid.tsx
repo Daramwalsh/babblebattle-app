@@ -394,9 +394,12 @@ export const WordSearchGrid = ({
     }
 
     // Second priority: Check if any SOLVED word contains this cell
-    const solvedEntry = cellEntries.find(e => e.word.is_solved);
+    const solvedEntry = cellEntries.find(e => e.word.is_solved && !!e.word.word);
     if (solvedEntry) {
-      return { letter: solvedEntry.word.word![solvedEntry.cellIndex], feedback: 'correct' as const, isPrevious: false };
+      const solvedLetter = solvedEntry.word.word?.[solvedEntry.cellIndex];
+      if (solvedLetter) {
+        return { letter: solvedLetter, feedback: 'correct' as const, isPrevious: false };
+      }
     }
 
     // Third priority: Check unsolved words for previous guesses
