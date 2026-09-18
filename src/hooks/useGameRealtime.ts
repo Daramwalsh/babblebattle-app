@@ -26,7 +26,9 @@ export interface UseGameRealtimeParams {
   loader: ReturnType<typeof useGameLoader>;
   guessState: ReturnType<typeof useGameGuessState>;
   /** Callback to trigger the "gazumped" overlay when opponent steals a near-miss word */
-  onGazumped: () => void;
+  onGazumped: (solverName?: string) => void;
+  /** Callback for other players: passive "X was gazumped by Z" notice (no reaction bar) */
+  onGazumpedNotice?: (info: { victimName: string; solverName: string }) => void;
   /** Callback to trigger emoji rain animation */
   onEmojiRain: (emoji: string) => void;
   /** Callback invoked after channel reconnects (used to check unseen emoji reactions) */
