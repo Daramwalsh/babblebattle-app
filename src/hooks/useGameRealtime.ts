@@ -48,6 +48,8 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
   // Keep callback refs current to avoid stale closures in channel listeners
   const onGazumpedRef = useRef(params.onGazumped);
   onGazumpedRef.current = params.onGazumped;
+  const onGazumpedNoticeRef = useRef(params.onGazumpedNotice);
+  onGazumpedNoticeRef.current = params.onGazumpedNotice;
   const onEmojiRainRef = useRef(params.onEmojiRain);
   onEmojiRainRef.current = params.onEmojiRain;
   const onReconnectedRef = useRef(params.onReconnected);
@@ -426,6 +428,17 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
               supabase.from('emoji_reactions').update({ seen: true }).eq('id', reaction.id).then(() => {});
             }
           })
+        // ─── Gazumped notice: passive banner for players not involved in the near-miss ───
+        .on('broadcast', { event: 'gazumped' }, (payload) => {
+          const p = payload.payload as { victim_id?: string; victim_name?: string; solver_name?: string } | undefined;
+          if (!p) return;
+          if (p.victim_id === guessState.userIdRef.current) return; // victim sees the full overlay instead
+          console.log('[RT] Broadcast gazumped notice received', p);
+          onGazumpedNoticeRef.current?.({
+            victimName: p.victim_name || 'A player',
+            solverName: p.solver_name || 'an opponent',
+          });
+        })
         .on('broadcast', { event: 'pass_turn' }, (payload) => {
           if (payload.payload?.user_id === guessState.userIdRef.current) return;
           console.log('[RT] Broadcast pass_turn received');
