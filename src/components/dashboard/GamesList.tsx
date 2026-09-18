@@ -73,10 +73,13 @@ export const SwipeableGameCard = ({
     ? game.guesses.reduce((a, b) => new Date(a.created_at) > new Date(b.created_at) ? a : b)
     : null;
   const opponent = game.participants.find(p => p.user_id !== userId && (p.status === "accepted" || p.status === "pending" || p.status === "declined"));
+  const lastGuesser = lastGuess
+    ? game.participants.find(p => p.user_id === lastGuess.user_id)
+    : undefined;
   const lastGuessPlayerName = lastGuess
     ? lastGuess.user_id === userId
       ? "You"
-      : opponent?.profiles.display_name || "Opponent"
+      : lastGuesser?.profiles.display_name || opponent?.profiles.display_name || "Opponent"
     : null;
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
