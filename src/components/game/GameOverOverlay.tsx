@@ -153,15 +153,15 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
             <p className="text-3xl font-black text-primary">{myScore}</p>
           </div>
 
-          {/* Opponent score */}
-          {isMultiplayer && opponent && (
-            <div className={`rounded-xl p-3 ${isLoss ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
+          {/* Other players' scores */}
+          {isMultiplayer && others.map((p) => (
+            <div key={p.user_id} className={`rounded-xl p-3 ${p.score === maxScore && topScorers === 1 ? "bg-primary/15 ring-2 ring-primary" : "bg-muted"}`}>
               <p className="text-xs text-muted-foreground mb-0.5 truncate">
-                {opponent.profiles.display_name}
+                {p.profiles.display_name}
               </p>
-              <p className="text-3xl font-black text-foreground">{opponentScore}</p>
+              <p className="text-3xl font-black text-foreground">{p.score}</p>
             </div>
-          )}
+          ))}
         </div>
 
         {/* Reaction bar — only when you lost */}
