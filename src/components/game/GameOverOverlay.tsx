@@ -96,8 +96,10 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
   }, [showConfetti]);
 
   const handleRematch = () => {
-    if (opponent) {
-      navigate(`/new-game?invite=${opponent.user_id}`);
+    if (others.length === 1) {
+      navigate(`/new-game?invite=${others[0].user_id}`);
+    } else {
+      navigate("/new-game");
     }
   };
 
