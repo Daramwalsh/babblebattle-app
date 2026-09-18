@@ -155,6 +155,9 @@ const Game = () => {
     if (gazumpedNoticeTimerRef.current) clearTimeout(gazumpedNoticeTimerRef.current);
     gazumpedNoticeTimerRef.current = setTimeout(() => setGazumpedNotice(null), 5000);
   }, []);
+  useEffect(() => () => {
+    if (gazumpedNoticeTimerRef.current) clearTimeout(gazumpedNoticeTimerRef.current);
+  }, []);
   const guessState = useGameGuessState({ gameId, onGazumped: (solverName) => handleGazumpedRef.current(solverName), realtimeGazumpedIdsRef: gazumpedWordIdsRef });
   const loader = useGameLoader({ gameId, guessState });
   const { channelRef } = useGameRealtime({
