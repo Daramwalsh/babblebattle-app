@@ -59,7 +59,6 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
   const myScore = participants.find(p => p.user_id === userId)?.score ?? 0;
   const others = participants.filter(p => p.user_id !== userId);
-  const opponent = others[0]; // 1v1: the single opponent (rematch, reactions)
   const maxScore = participants.reduce((max, p) => Math.max(max, p.score), 0);
   const topScorers = participants.filter(p => p.score === maxScore).length;
 
