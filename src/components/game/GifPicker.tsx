@@ -12,10 +12,11 @@ interface GifItem {
 interface GifPickerProps {
   onSelect: (url: string) => void;
   onClose: () => void;
+  initialQuery?: string;
 }
 
-const GifPicker = ({ onSelect, onClose }: GifPickerProps) => {
-  const [query, setQuery] = useState("");
+const GifPicker = ({ onSelect, onClose, initialQuery }: GifPickerProps) => {
+  const [query, setQuery] = useState(initialQuery ?? "");
   const [items, setItems] = useState<GifItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
