@@ -115,11 +115,12 @@ const PlayerCardsCompact = ({
       {participants.map((p) => {
         const isTurn = currentTurnUserId === p.user_id;
         const hasResigned = !!p.resigned;
+        const showPoke = !!poke && poke.targetId === p.user_id;
         return (
-          <button
+          <div
             key={p.user_id}
             onClick={() => onProfileClick(p.user_id)}
-            className={`flex-1 min-w-0 flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors ${
+            className={`flex-1 min-w-0 flex items-center gap-1 rounded-md px-1 py-0.5 cursor-pointer transition-colors ${
               isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
             } ${hasResigned ? "opacity-60 grayscale" : ""}`}
           >
@@ -132,7 +133,7 @@ const PlayerCardsCompact = ({
                 </span>
               )}
             </div>
-            <div className="min-w-0 text-left leading-tight">
+            <div className="min-w-0 flex-1 text-left leading-tight">
               <p className={`text-[10px] font-bold truncate ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                 {p.user_id === userId ? "You" : p.profiles.display_name}
               </p>
@@ -140,22 +141,22 @@ const PlayerCardsCompact = ({
                 {p.score}
               </p>
             </div>
-          </button>
+            {showPoke && (
+              <PokeButton
+                gameId={gameId}
+                targetUserId={poke.targetId}
+                actorName={actorName}
+                onPoked={poke.handlePoked}
+              />
+            )}
+          </div>
         );
       })}
 
       <div
-        className="flex-shrink-0 flex items-center justify-center gap-1 pl-0.5"
+        className="flex-shrink-0 flex items-center justify-center pl-0.5"
         onClick={(e) => e.stopPropagation()}
       >
-        {poke && (
-          <PokeButton
-            gameId={gameId}
-            targetUserId={poke.targetId}
-            actorName={actorName}
-            onPoked={poke.handlePoked}
-          />
-        )}
         <GameChat gameId={gameId} userId={userId} profiles={profiles} />
       </div>
     </div>
