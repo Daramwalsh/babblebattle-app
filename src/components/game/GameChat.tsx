@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { MessagesSquare, Send, X } from "lucide-react";
+import { MessagesSquare, Send, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import GifPicker from "./GifPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
 import { onNativeMessage } from "@/lib/nativeBridge";
