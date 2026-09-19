@@ -266,6 +266,25 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
   const gameIdsRef = useRef<string[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const [showAllFinished, setShowAllFinished] = useState(false);
+  const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
+
+  const fetchUnreadCounts = useCallback(async (gameIds: string[]) => {
+    if (gameIds.length === 0) { setUnreadByGame({}); return; }
+    const [readsRes, msgsRes] = await Promise.all([
+      (supabase.from("game_chat_reads").select("game_id, last_read_at") as any)
+        .eq("user_id", userId).in("game_id", gameIds),
+      (supabase.from("game_messages").select("game_id, user_id, created_at") as any)
+        .in("game_id", gameIds).neq("user_id", userId),
+    ]);
+    const lastRead: Record<string, string> = {};
+    (readsRes.data || []).forEach((r: any) => { lastRead[r.game_id] = r.last_read_at; });
+    const counts: Record<string, number> = {};
+    (msgsRes.data || []).forEach((m: any) => {
+      const lr = lastRead[m.game_id];
+      if (!lr || m.created_at > lr) counts[m.game_id] = (counts[m.game_id] || 0) + 1;
+    });
+    setUnreadByGame(counts);
+  }, [userId]);
 
   const fetchGames = useCallback(async () => {
     const { data, error } = await (supabase
