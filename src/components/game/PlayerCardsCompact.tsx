@@ -48,13 +48,14 @@ const PlayerCardsCompact = ({
             const isTurn = currentTurnUserId === p.user_id;
             const hasResigned = !!p.resigned;
             const isLeftCol = idx % 2 === 0;
+            const showPoke = !!poke && poke.targetId === p.user_id;
             return (
-              <button
+              <div
                 key={p.user_id}
                 onClick={() => onProfileClick(p.user_id)}
-                className={`flex min-w-0 items-center gap-1 rounded-md px-1 py-0 transition-colors ${
+                className={`flex min-w-0 items-center gap-1 rounded-md px-1 py-0 cursor-pointer transition-colors ${
                   isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
-                } ${hasResigned ? "opacity-60 grayscale" : ""} ${isLeftCol ? "pr-7" : "pl-7"}`}
+                } ${hasResigned ? "opacity-60 grayscale" : ""} ${isLeftCol ? "pr-6" : "pl-6"}`}
               >
                 <div className="flex-shrink-0 h-5 w-5 rounded-full bg-muted flex items-center justify-center overflow-hidden ring-1 ring-primary m-0.5">
                   {p.profiles.avatar_url ? (
@@ -68,10 +69,18 @@ const PlayerCardsCompact = ({
                 <p className={`flex-1 min-w-0 text-left text-[10px] font-bold truncate leading-tight ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                   {p.user_id === userId ? "You" : p.profiles.display_name}
                 </p>
+                {showPoke && (
+                  <PokeButton
+                    gameId={gameId}
+                    targetUserId={poke.targetId}
+                    actorName={actorName}
+                    onPoked={poke.handlePoked}
+                  />
+                )}
                 <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                   {p.score}
                 </p>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -97,21 +106,6 @@ const PlayerCardsCompact = ({
             </div>
           </div>
         </div>
-
-        {/* Poke button for the inactive player whose turn it is */}
-        {poke && (
-          <div
-            className="absolute right-1 top-1/2 -translate-y-1/2 z-30"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <PokeButton
-              gameId={gameId}
-              targetUserId={poke.targetId}
-              actorName={actorName}
-              onPoked={poke.handlePoked}
-            />
-          </div>
-        )}
       </div>
     );
   }
