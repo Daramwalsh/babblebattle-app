@@ -486,7 +486,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Pending <span className="font-normal text-xs">(waiting for opponent)</span></h3>
           {pendingGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
