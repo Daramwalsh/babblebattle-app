@@ -63,13 +63,13 @@ export const PokeButton = ({ gameId, targetUserId, actorName, onPoked }: PokeBut
       );
 
       if (res.ok) {
-        toast({ title: "Poked! 👉", description: "They'll get the message 😏" });
+        toast({ title: "Nudged! 👉", description: "They'll get the message 😏" });
         onPoked();
       } else {
-        toast({ title: "Poke failed", description: "Try again later", variant: "destructive" });
+        toast({ title: "Nudge failed", description: "Try again later", variant: "destructive" });
       }
     } catch {
-      toast({ title: "Poke failed", description: "Try again later", variant: "destructive" });
+      toast({ title: "Nudge failed", description: "Try again later", variant: "destructive" });
     } finally {
       setPoking(false);
     }
@@ -79,10 +79,15 @@ export const PokeButton = ({ gameId, targetUserId, actorName, onPoked }: PokeBut
     <button
       onClick={handlePoke}
       disabled={poking}
-      className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-gray-900 hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
-      title="Poke"
+      aria-label="Nudge"
+      title="Nudge"
+      className="flex-shrink-0 flex items-center justify-center h-4 w-4 rounded-full bg-white/90 text-gray-900 hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40"
     >
-      {poking ? "..." : <><Pointer className="inline h-3 w-3 mr-0.5" /> Poke</>}
+      {poking ? (
+        <span className="text-[7px] font-bold leading-none">...</span>
+      ) : (
+        <Pointer className="h-2.5 w-2.5" />
+      )}
     </button>
   );
 };
