@@ -532,8 +532,6 @@ const Game = () => {
 
       if (result.is_correct) {
         // ─── Word solved ───
-        // Remember the solved word so the chat GIF picker can default-search it.
-        try { localStorage.setItem(`babble_last_solved_${gameId}`, guessWord); } catch { /* ignore */ }
         setWords(prev => {
           const updated = prev.map(w => w.id === currentActiveId ? { ...w, is_solved: true, solved_by_user_id: currentUserId, word: guessWord } : w);
           updateSolvedCells(updated);
