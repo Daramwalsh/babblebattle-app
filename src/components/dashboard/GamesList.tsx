@@ -431,6 +431,11 @@ export const GamesList = ({ userId, onFinishedGames, onUnreadCounts }: { userId:
     onFinishedGames?.(finishedGames);
   }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Report unread counts to parent (for finished game cards)
+  useEffect(() => {
+    onUnreadCounts?.(unreadByGame);
+  }, [unreadByGame]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading games...</div>;
   
   if (games.length === 0) {
