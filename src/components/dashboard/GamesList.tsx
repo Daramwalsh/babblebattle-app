@@ -356,6 +356,11 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         debouncedFetchGames();
       });
 
+      // New chat messages → refresh unread counts
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "game_messages" }, () => {
+        fetchUnreadCounts(gameIdsRef.current);
+      });
+
       channel.subscribe((status, err) => {
         console.log(`Dashboard realtime status: ${status}`, err || '');
         if (status === 'SUBSCRIBED') {
