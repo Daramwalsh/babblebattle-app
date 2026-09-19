@@ -60,6 +60,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [showGifPicker, setShowGifPicker] = useState(false);
+  const [gifInitialQuery, setGifInitialQuery] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(typeof window !== "undefined" ? window.innerHeight : 0);
   const [viewportTop, setViewportTop] = useState(0);
