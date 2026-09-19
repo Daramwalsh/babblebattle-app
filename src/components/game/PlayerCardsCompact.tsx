@@ -22,9 +22,22 @@ const PlayerCardsCompact = ({
   currentTurnUserId,
   gameId,
   userId,
+  gameUpdatedAt,
   profiles,
   onProfileClick,
 }: Props) => {
+  const poke = usePokeTarget({
+    currentTurnUserId,
+    userId,
+    gameUpdatedAt,
+    resigned: (id) => !!participants.find((p) => p.user_id === id)?.resigned,
+  });
+
+  const actorName =
+    profiles[userId]?.displayName ||
+    participants.find((p) => p.user_id === userId)?.profiles.display_name ||
+    "Someone";
+
   // 4 players: 2x2 grid with the chat button in the middle (like the 1v1 notch).
   // Height stays within the 1v1 card height.
   if (participants.length === 4) {
