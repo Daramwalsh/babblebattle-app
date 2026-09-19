@@ -39,6 +39,7 @@ const Dashboard = () => {
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
+  const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState<Array<{ id: string; user_id: string; friend_id: string; status: string; sender_profile?: { display_name: string | null; username: string; avatar_url: string | null } | null }>>([]);
