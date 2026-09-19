@@ -476,7 +476,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
             Opponent's Turn
           </h3>
           {opponentTurnGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
