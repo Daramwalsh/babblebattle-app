@@ -386,7 +386,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
       clearTimeout(debounceRef.current);
       if (currentChannel) supabase.removeChannel(currentChannel);
     };
-  }, [userId, fetchGames, debouncedFetchGames]);
+  }, [userId, fetchGames, debouncedFetchGames, fetchUnreadCounts]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
   const iResignedFrom = (game: Game) => !!game.participants.find(p => p.user_id === userId)?.resigned;
