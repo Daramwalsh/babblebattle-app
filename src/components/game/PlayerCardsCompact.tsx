@@ -1,5 +1,6 @@
 import React from "react";
 import GameChat from "./GameChat";
+import { PokeButton, usePokeTarget } from "./PokeButton";
 import type { GameParticipant } from "@/types/game";
 
 interface Props {
@@ -7,6 +8,7 @@ interface Props {
   currentTurnUserId: string | null;
   gameId: string;
   userId: string;
+  gameUpdatedAt?: string;
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
   onProfileClick: (userId: string) => void;
 }
@@ -20,9 +22,22 @@ const PlayerCardsCompact = ({
   currentTurnUserId,
   gameId,
   userId,
+  gameUpdatedAt,
   profiles,
   onProfileClick,
 }: Props) => {
+  const poke = usePokeTarget({
+    currentTurnUserId,
+    userId,
+    gameUpdatedAt,
+    resigned: (id) => !!participants.find((p) => p.user_id === id)?.resigned,
+  });
+
+  const actorName =
+    profiles[userId]?.displayName ||
+    participants.find((p) => p.user_id === userId)?.profiles.display_name ||
+    "Someone";
+
   // 4 players: 2x2 grid with the chat button in the middle (like the 1v1 notch).
   // Height stays within the 1v1 card height.
   if (participants.length === 4) {
@@ -82,6 +97,21 @@ const PlayerCardsCompact = ({
             </div>
           </div>
         </div>
+
+        {/* Poke button for the inactive player whose turn it is */}
+        {poke && (
+          <div
+            className="absolute right-1 top-1/2 -translate-y-1/2 z-30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <PokeButton
+              gameId={gameId}
+              targetUserId={poke.targetId}
+              actorName={actorName}
+              onPoked={poke.handlePoked}
+            />
+          </div>
+        )}
       </div>
     );
   }
@@ -121,9 +151,17 @@ const PlayerCardsCompact = ({
       })}
 
       <div
-        className="flex-shrink-0 flex items-center justify-center pl-0.5"
+        className="flex-shrink-0 flex items-center justify-center gap-1 pl-0.5"
         onClick={(e) => e.stopPropagation()}
       >
+        {poke && (
+          <PokeButton
+            gameId={gameId}
+            targetUserId={poke.targetId}
+            actorName={actorName}
+            onPoked={poke.handlePoked}
+          />
+        )}
         <GameChat gameId={gameId} userId={userId} profiles={profiles} />
       </div>
     </div>
