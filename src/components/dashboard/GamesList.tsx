@@ -309,9 +309,10 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         .filter(Boolean);
       setGames(gamesData);
       gameIdsRef.current = gamesData.map((g: Game) => g.id);
+      fetchUnreadCounts(gameIdsRef.current);
     }
     setLoading(false);
-  }, [userId]);
+  }, [userId, fetchUnreadCounts]);
 
   const debouncedFetchGames = useCallback(() => {
     clearTimeout(debounceRef.current);
