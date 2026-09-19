@@ -490,14 +490,33 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
               <button
                 type="button"
                 onClick={() => {
-                  // Default the GIF search to the word you just solved (if any).
-                  try {
-                    const solved = localStorage.getItem(`babble_last_solved_${gameId}`);
-                    setGifInitialQuery(solved ?? "");
-                  } catch {
-                    setGifInitialQuery("");
-                  }
-                  setShowGifPicker(true);
+                  // Default the GIF search to the most recently solved word, for all
+                  // players — cleared once someone else has played a turn since.
+                  void (async () => {
+                    try {
+                      const { data } = await supabase
+                        .from("game_guesses")
+                        .select("guess, is_correct, user_id, created_at")
+                        .eq("game_id", gameId)
+                        .order("created_at", { ascending: false })
+                        .limit(30);
+                      let word = "";
+                      if (data && data.length > 0) {
+                        const solveIdx = data.findIndex((g) => g.is_correct);
+                        if (solveIdx !== -1) {
+                          const solvedBy = data[solveIdx].user_id;
+                          const otherPlayedSince = data
+                            .slice(0, solveIdx)
+                            .some((g) => g.user_id !== solvedBy);
+                          if (!otherPlayedSince) word = data[solveIdx].guess.toUpperCase();
+                        }
+                      }
+                      setGifInitialQuery(word);
+                    } catch {
+                      setGifInitialQuery("");
+                    }
+                    setShowGifPicker(true);
+                  })();
                 }}
                 aria-label="Send a GIF"
                 className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground"
