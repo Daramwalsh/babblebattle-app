@@ -60,9 +60,9 @@ const getTimeColor = (hours: number) => {
 };
 
 export const SwipeableGameCard = ({
-  game, userId, canSwipe, onNavigate, onDelete,
+  game, userId, canSwipe, onNavigate, onDelete, unreadCount = 0,
 }: {
-  game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
+  game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void; unreadCount?: number;
 }) => {
   const iResigned = !!game.participants.find(p => p.user_id === userId)?.resigned;
   const isSwipeResign = game.status === "active" && !iResigned && game.participants.filter(p => p.status === "accepted").length > 1;
