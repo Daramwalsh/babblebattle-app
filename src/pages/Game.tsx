@@ -931,6 +931,7 @@ const Game = () => {
               currentTurnUserId={game?.current_turn_user_id ?? null}
               gameId={gameId!}
               userId={userId}
+              gameUpdatedAt={game?.updated_at ?? game?.created_at}
               profiles={participantProfiles}
               onProfileClick={handleProfileClick}
             />
