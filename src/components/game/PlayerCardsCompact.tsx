@@ -1,5 +1,6 @@
 import React from "react";
 import GameChat from "./GameChat";
+import { PokeButton, usePokeTarget } from "./PokeButton";
 import type { GameParticipant } from "@/types/game";
 
 interface Props {
@@ -7,6 +8,7 @@ interface Props {
   currentTurnUserId: string | null;
   gameId: string;
   userId: string;
+  gameUpdatedAt?: string;
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
   onProfileClick: (userId: string) => void;
 }
