@@ -97,6 +97,21 @@ const PlayerCardsCompact = ({
             </div>
           </div>
         </div>
+
+        {/* Poke button for the inactive player whose turn it is */}
+        {poke && (
+          <div
+            className="absolute right-1 top-1/2 -translate-y-1/2 z-30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <PokeButton
+              gameId={gameId}
+              targetUserId={poke.targetId}
+              actorName={actorName}
+              onPoked={poke.handlePoked}
+            />
+          </div>
+        )}
       </div>
     );
   }
