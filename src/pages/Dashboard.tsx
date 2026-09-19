@@ -39,6 +39,7 @@ const Dashboard = () => {
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
+  const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
   const [finishedOpen, setFinishedOpen] = useState(false);
   const [confirmDeleteGame, setConfirmDeleteGame] = useState<Game | null>(null);
   const [pendingFriendRequests, setPendingFriendRequests] = useState<Array<{ id: string; user_id: string; friend_id: string; status: string; sender_profile?: { display_name: string | null; username: string; avatar_url: string | null } | null }>>([]);
@@ -291,7 +292,7 @@ const Dashboard = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <GameInvites userId={user?.id || ""} />
-                <GamesList userId={user?.id || ""} onFinishedGames={setFinishedGames} />
+                <GamesList userId={user?.id || ""} onFinishedGames={setFinishedGames} onUnreadCounts={setUnreadByGame} />
               </CardContent>
             </Card>
 
@@ -302,7 +303,7 @@ const Dashboard = () => {
                 </div>
                 <div className="space-y-3 -mt-3">
                   {finishedGames.slice(0, 3).map((game) => (
-                    <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
+                    <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
                       onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
                   ))}
                 </div>
@@ -310,7 +311,7 @@ const Dashboard = () => {
                   <Collapsible open={finishedOpen} onOpenChange={setFinishedOpen}>
                     <CollapsibleContent className="space-y-3">
                       {finishedGames.slice(3).map((game) => (
-                        <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
+                        <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
                           onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
                       ))}
                     </CollapsibleContent>

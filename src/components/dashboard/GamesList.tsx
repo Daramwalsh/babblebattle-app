@@ -60,9 +60,9 @@ const getTimeColor = (hours: number) => {
 };
 
 export const SwipeableGameCard = ({
-  game, userId, canSwipe, onNavigate, onDelete,
+  game, userId, canSwipe, onNavigate, onDelete, unreadCount = 0,
 }: {
-  game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void;
+  game: Game; userId: string; canSwipe: boolean; onNavigate: () => void; onDelete: () => void; unreadCount?: number;
 }) => {
   const iResigned = !!game.participants.find(p => p.user_id === userId)?.resigned;
   const isSwipeResign = game.status === "active" && !iResigned && game.participants.filter(p => p.status === "accepted").length > 1;
@@ -235,6 +235,11 @@ export const SwipeableGameCard = ({
               </div>
             )}
           </div>
+          {unreadCount > 0 && (
+            <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-destructive-foreground">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
           {isActive && (
             <div className="flex items-center gap-1.5">
               <Clock className={`h-4 w-4 ${timeColor}`} />
@@ -253,7 +258,7 @@ export const SwipeableGameCard = ({
   );
 };
 
-export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinishedGames?: (games: Game[]) => void }) => {
+export const GamesList = ({ userId, onFinishedGames, onUnreadCounts }: { userId: string; onFinishedGames?: (games: Game[]) => void; onUnreadCounts?: (counts: Record<string, number>) => void }) => {
   const navigate = useNavigate();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
@@ -261,6 +266,25 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
   const gameIdsRef = useRef<string[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const [showAllFinished, setShowAllFinished] = useState(false);
+  const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
+
+  const fetchUnreadCounts = useCallback(async (gameIds: string[]) => {
+    if (gameIds.length === 0) { setUnreadByGame({}); return; }
+    const [readsRes, msgsRes] = await Promise.all([
+      (supabase.from("game_chat_reads").select("game_id, last_read_at") as any)
+        .eq("user_id", userId).in("game_id", gameIds),
+      (supabase.from("game_messages").select("game_id, user_id, created_at") as any)
+        .in("game_id", gameIds).neq("user_id", userId),
+    ]);
+    const lastRead: Record<string, string> = {};
+    (readsRes.data || []).forEach((r: any) => { lastRead[r.game_id] = r.last_read_at; });
+    const counts: Record<string, number> = {};
+    (msgsRes.data || []).forEach((m: any) => {
+      const lr = lastRead[m.game_id];
+      if (!lr || m.created_at > lr) counts[m.game_id] = (counts[m.game_id] || 0) + 1;
+    });
+    setUnreadByGame(counts);
+  }, [userId]);
 
   const fetchGames = useCallback(async () => {
     const { data, error } = await (supabase
@@ -285,9 +309,10 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         .filter(Boolean);
       setGames(gamesData);
       gameIdsRef.current = gamesData.map((g: Game) => g.id);
+      fetchUnreadCounts(gameIdsRef.current);
     }
     setLoading(false);
-  }, [userId]);
+  }, [userId, fetchUnreadCounts]);
 
   const debouncedFetchGames = useCallback(() => {
     clearTimeout(debounceRef.current);
@@ -331,6 +356,11 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         debouncedFetchGames();
       });
 
+      // New chat messages → refresh unread counts
+      channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "game_messages" }, () => {
+        fetchUnreadCounts(gameIdsRef.current);
+      });
+
       channel.subscribe((status, err) => {
         console.log(`Dashboard realtime status: ${status}`, err || '');
         if (status === 'SUBSCRIBED') {
@@ -356,7 +386,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
       clearTimeout(debounceRef.current);
       if (currentChannel) supabase.removeChannel(currentChannel);
     };
-  }, [userId, fetchGames, debouncedFetchGames]);
+  }, [userId, fetchGames, debouncedFetchGames, fetchUnreadCounts]);
 
   const isSoloGame = (game: Game) => game.participants.filter(p => p.status === "accepted").length <= 1;
   const iResignedFrom = (game: Game) => !!game.participants.find(p => p.user_id === userId)?.resigned;
@@ -401,6 +431,11 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
     onFinishedGames?.(finishedGames);
   }, [games]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Report unread counts to parent (for finished game cards)
+  useEffect(() => {
+    onUnreadCounts?.(unreadByGame);
+  }, [unreadByGame]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) return <div className="text-center py-8 text-muted-foreground">Loading games...</div>;
   
   if (games.length === 0) {
@@ -433,7 +468,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
             Your Turn
           </h3>
           {yourTurnGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
@@ -446,7 +481,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
             Opponent's Turn
           </h3>
           {opponentTurnGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
@@ -456,7 +491,7 @@ export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinis
         <div className="space-y-3 mt-6">
           <h3 className="font-semibold text-sm text-muted-foreground">Pending <span className="font-normal text-xs">(waiting for opponent)</span></h3>
           {pendingGames.map((game) => (
-            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true}
+            <SwipeableGameCard key={game.id} game={game} userId={userId} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
               onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmGame(game)} />
           ))}
         </div>
