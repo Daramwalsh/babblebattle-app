@@ -292,7 +292,7 @@ const Dashboard = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <GameInvites userId={user?.id || ""} />
-                <GamesList userId={user?.id || ""} onFinishedGames={setFinishedGames} />
+                <GamesList userId={user?.id || ""} onFinishedGames={setFinishedGames} onUnreadCounts={setUnreadByGame} />
               </CardContent>
             </Card>
 
