@@ -151,9 +151,17 @@ const PlayerCardsCompact = ({
       })}
 
       <div
-        className="flex-shrink-0 flex items-center justify-center pl-0.5"
+        className="flex-shrink-0 flex items-center justify-center gap-1 pl-0.5"
         onClick={(e) => e.stopPropagation()}
       >
+        {poke && (
+          <PokeButton
+            gameId={gameId}
+            targetUserId={poke.targetId}
+            actorName={actorName}
+            onPoked={poke.handlePoked}
+          />
+        )}
         <GameChat gameId={gameId} userId={userId} profiles={profiles} />
       </div>
     </div>
