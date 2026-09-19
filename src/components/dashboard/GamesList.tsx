@@ -235,6 +235,11 @@ export const SwipeableGameCard = ({
               </div>
             )}
           </div>
+          {unreadCount > 0 && (
+            <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-destructive-foreground">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
           {isActive && (
             <div className="flex items-center gap-1.5">
               <Clock className={`h-4 w-4 ${timeColor}`} />
