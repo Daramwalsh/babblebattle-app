@@ -79,11 +79,10 @@ export const PokeButton = ({ gameId, targetUserId, actorName, onPoked }: PokeBut
     <button
       onClick={handlePoke}
       disabled={poking}
-      className="flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary bg-gray-800/90 hover:bg-gray-700/90 text-white/70 disabled:opacity-50"
-      style={{ width: 30, height: 30 }}
+      className="text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-white/90 text-gray-900 hover:bg-white border border-white/60 shadow-sm transition-all animate-in fade-in zoom-in-90 duration-300 disabled:opacity-50 z-40 whitespace-nowrap"
       title="Poke"
     >
-      {poking ? <span className="text-[9px]">...</span> : <Pointer className="h-3.5 w-3.5" />}
+      {poking ? "..." : <><Pointer className="inline h-3 w-3 mr-0.5" /> Poke</>}
     </button>
   );
 };
