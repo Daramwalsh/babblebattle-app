@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { MessagesSquare, Send, X } from "lucide-react";
+import { MessagesSquare, Send, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import GifPicker from "./GifPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
 import { onNativeMessage } from "@/lib/nativeBridge";
@@ -44,6 +45,8 @@ function sanitizeInput(text: string): string {
 
 const LAST_READ_KEY = (gameId: string) => `chat-last-read-${gameId}`;
 
+const GIF_PREFIX = "[gif]";
+
 const CHAT_PLAYER_STYLES = [
   "chat-player-1",
   "chat-player-2",
@@ -56,6 +59,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [showGifPicker, setShowGifPicker] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(typeof window !== "undefined" ? window.innerHeight : 0);
   const [viewportTop, setViewportTop] = useState(0);
@@ -275,6 +279,21 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     }
   };
 
+  const handleSendGif = async (url: string) => {
+    setShowGifPicker(false);
+    if (!/^https:\/\//.test(url)) return;
+    try {
+      await supabase.from("game_messages").insert({
+        game_id: gameId,
+        user_id: userId,
+        message: `${GIF_PREFIX}${url}`,
+      });
+    } catch (error) {
+      console.error("Error sending GIF:", error);
+    }
+    scrollToBottom();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === "Enter") {
@@ -410,6 +429,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 const isFirstInGroup = i === 0 || messages[i - 1]?.user_id !== msg.user_id;
                 const senderName = isMe ? "You" : (profile?.displayName || "?");
                 const displayText = sanitizeForDisplay(decodeMessage(msg.message));
+                const gifUrl = displayText.startsWith(GIF_PREFIX) && /^https:\/\//.test(displayText.slice(GIF_PREFIX.length))
+                  ? displayText.slice(GIF_PREFIX.length)
+                  : null;
                 const msgTime = new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
                 return (
@@ -434,15 +456,24 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                           {senderName}
                         </span>
                       )}
-                      <div
-                        className={`${playerStyle} break-words px-3 py-1.5 text-sm leading-relaxed shadow-sm sm:px-4 sm:py-2.5 sm:text-base lg:px-5 lg:py-3 lg:text-lg ${
-                          isLastInGroup
-                            ? `rounded-2xl ${isMe ? "rounded-br-md" : "rounded-bl-md"}`
-                            : "rounded-2xl"
-                        }`}
-                      >
-                        {displayText}
-                      </div>
+                      {gifUrl ? (
+                        <img
+                          src={gifUrl}
+                          alt="GIF"
+                          loading="lazy"
+                          className="max-h-48 w-auto max-w-full rounded-2xl object-contain shadow-sm sm:max-h-64"
+                        />
+                      ) : (
+                        <div
+                          className={`${playerStyle} break-words px-3 py-1.5 text-sm leading-relaxed shadow-sm sm:px-4 sm:py-2.5 sm:text-base lg:px-5 lg:py-3 lg:text-lg ${
+                            isLastInGroup
+                              ? `rounded-2xl ${isMe ? "rounded-br-md" : "rounded-bl-md"}`
+                              : "rounded-2xl"
+                          }`}
+                        >
+                          {displayText}
+                        </div>
+                      )}
                       {isLastInGroup && (
                         <span className="mt-0.5 px-1 text-[10px] text-muted-foreground sm:text-[11px]">
                           {msgTime}
@@ -455,6 +486,14 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             </div>
 
             <div className="sticky bottom-0 shrink-0 border-t border-border bg-card px-3 py-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowGifPicker(true)}
+                aria-label="Send a GIF"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <ImageIcon className="h-4 w-4" />
+              </button>
               <input
                 ref={(el) => {
                   inputRef.current = el;
@@ -483,6 +522,10 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                 <Send className="h-4 w-4" />
               </Button>
             </div>
+
+            {showGifPicker && (
+              <GifPicker onSelect={handleSendGif} onClose={() => setShowGifPicker(false)} />
+            )}
           </div>
         </div>,
         document.body
