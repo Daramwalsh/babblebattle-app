@@ -488,7 +488,16 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             <div className="sticky bottom-0 shrink-0 border-t border-border bg-card px-3 py-2 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowGifPicker(true)}
+                onClick={() => {
+                  // Default the GIF search to the word you just solved (if any).
+                  try {
+                    const solved = localStorage.getItem(`babble_last_solved_${gameId}`);
+                    setGifInitialQuery(solved ?? "");
+                  } catch {
+                    setGifInitialQuery("");
+                  }
+                  setShowGifPicker(true);
+                }}
                 aria-label="Send a GIF"
                 className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground"
               >
@@ -524,7 +533,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             </div>
 
             {showGifPicker && (
-              <GifPicker onSelect={handleSendGif} onClose={() => setShowGifPicker(false)} />
+              <GifPicker onSelect={handleSendGif} onClose={() => setShowGifPicker(false)} initialQuery={gifInitialQuery} />
             )}
           </div>
         </div>,
