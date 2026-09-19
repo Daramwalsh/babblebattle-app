@@ -258,7 +258,7 @@ export const SwipeableGameCard = ({
   );
 };
 
-export const GamesList = ({ userId, onFinishedGames }: { userId: string; onFinishedGames?: (games: Game[]) => void }) => {
+export const GamesList = ({ userId, onFinishedGames, onUnreadCounts }: { userId: string; onFinishedGames?: (games: Game[]) => void; onUnreadCounts?: (counts: Record<string, number>) => void }) => {
   const navigate = useNavigate();
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
