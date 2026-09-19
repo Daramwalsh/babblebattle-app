@@ -303,7 +303,7 @@ const Dashboard = () => {
                 </div>
                 <div className="space-y-3 -mt-3">
                   {finishedGames.slice(0, 3).map((game) => (
-                    <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true}
+                    <SwipeableGameCard key={game.id} game={game} userId={user?.id || ""} canSwipe={true} unreadCount={unreadByGame[game.id] || 0}
                       onNavigate={() => navigate(`/game/${game.id}`)} onDelete={() => setConfirmDeleteGame(game)} />
                   ))}
                 </div>
