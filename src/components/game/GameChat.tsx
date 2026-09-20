@@ -102,10 +102,14 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   }, [gameId, persistRead]);
 
 
-  const scrollToBottom = useCallback(() => {
-    setTimeout(() => {
-      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-    }, 50);
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const messageList = scrollRef.current;
+        if (!messageList) return;
+        messageList.scrollTo({ top: messageList.scrollHeight, behavior });
+      });
+    });
   }, []);
 
   // Seed the server-side read marker from any pre-existing local state
@@ -211,10 +215,11 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   }, [gameId, userId, scrollToBottom, markAsRead]);
 
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isOpen;
     if (isOpen && messages.length > 0) {
       markAsRead(messages);
-      scrollToBottom();
+      scrollToBottom(wasOpen ? "smooth" : "auto");
     }
 
   }, [isOpen, scrollToBottom, messages, gameId]);
