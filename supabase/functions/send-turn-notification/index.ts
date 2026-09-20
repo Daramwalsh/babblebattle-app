@@ -364,7 +364,7 @@ Deno.serve(async (req) => {
         title: "Game accepted!",
         body: `${actorName} accepted your game invite`,
         icon: "/pwa-192x192.png",
-        url: `/game/${gameId}`,
+        url: `/game/${gameId}?chat=1`,
         tag: `game-${gameId}`,
         game_id: gameId,
       });

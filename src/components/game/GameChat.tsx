@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { MessagesSquare, Send, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "react-router-dom";
 import GifPicker from "./GifPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { requestBadgeRefresh, syncNativeBadge } from "@/lib/pushLifecycle";
@@ -55,7 +56,9 @@ const CHAT_PLAYER_STYLES = [
 ] as const;
 
 const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
+  const shouldOpenFromNotification = new URLSearchParams(location.search).get("chat") === "1";
+  const [isOpen, setIsOpen] = useState(shouldOpenFromNotification);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -70,6 +73,10 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const wasOpenRef = useRef(false);
   const shouldFocusRef = useRef(false);
   const lastReadRef = useRef<string>(localStorage.getItem(LAST_READ_KEY(gameId)) || "");
+
+  useEffect(() => {
+    if (shouldOpenFromNotification) setIsOpen(true);
+  }, [shouldOpenFromNotification]);
 
   const countUnread = useCallback((msgs: ChatMessage[]) => {
     const lastRead = lastReadRef.current;
