@@ -277,6 +277,23 @@ const Game = () => {
   }, [gameId, userId, loading, checkUnseenReactions]);
 
 
+  // ─── Immediate sync on game entry ───
+  // The gazumped catch-up check runs inside syncBoardFromServer. Waiting for the
+  // realtime channel to subscribe delayed it noticeably, so kick off one sync as
+  // soon as the game has loaded.
+  const didInitialSyncRef = useRef(false);
+  useEffect(() => {
+    if (!gameId || !userId || loading) return;
+    if (didInitialSyncRef.current) return;
+    didInitialSyncRef.current = true;
+    guessState.syncBoardFromServer('initial_load', {
+      setGame,
+      setWords: (w) => setWords(w),
+      updateSolvedCells,
+      setActiveWordIdSafe,
+    });
+  }, [gameId, userId, loading, guessState, setGame, setWords, updateSolvedCells, setActiveWordIdSafe]);
+
   // Keep refs synced
   const dictionaryRef = useRef<Set<string>>(dictionary);
   useEffect(() => { dictionaryRef.current = dictionary; }, [dictionary]);
