@@ -465,7 +465,7 @@ Deno.serve(async (req) => {
         title: `${actorName}`,
         body: messagePreview,
         icon: "/pwa-192x192.png",
-        url: `/game/${gameId}`,
+        url: `/game/${gameId}?chat=1`,
         tag: `game-${gameId}`,
         game_id: gameId,
       });

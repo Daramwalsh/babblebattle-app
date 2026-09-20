@@ -15,6 +15,7 @@ import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
 import NativePushBridge from "./components/NativePushBridge";
+import NotificationNavigation from "./components/NotificationNavigation";
 
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ const App = () => (
         <NativePushBridge />
         
         <BrowserRouter>
+          <NotificationNavigation />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
