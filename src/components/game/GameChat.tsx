@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { MessagesSquare, Send, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -71,11 +71,15 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const proxyInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
+  const hasPositionedOpenRef = useRef(false);
   const shouldFocusRef = useRef(false);
   const lastReadRef = useRef<string>(localStorage.getItem(LAST_READ_KEY(gameId)) || "");
 
   useEffect(() => {
-    if (shouldOpenFromNotification) setIsOpen(true);
+    if (shouldOpenFromNotification) {
+      hasPositionedOpenRef.current = false;
+      setIsOpen(true);
+    }
   }, [shouldOpenFromNotification]);
 
   const countUnread = useCallback((msgs: ChatMessage[]) => {
@@ -110,11 +114,18 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const applyScroll = () => {
+      const messageList = scrollRef.current;
+      if (!messageList) return;
+      messageList.scrollTo({ top: messageList.scrollHeight, behavior });
+    };
+
+    // Initial positioning must happen before paint. The repeated frame handles
+    // the portal and mobile keyboard changing the available chat height.
+    if (behavior === "auto") applyScroll();
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        const messageList = scrollRef.current;
-        if (!messageList) return;
-        messageList.scrollTo({ top: messageList.scrollHeight, behavior });
+        applyScroll();
       });
     });
   }, []);
@@ -221,15 +232,29 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
     };
   }, [gameId, userId, scrollToBottom, markAsRead]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = isOpen;
-    if (isOpen && messages.length > 0) {
-      markAsRead(messages);
-      scrollToBottom(wasOpen ? "smooth" : "auto");
+
+    if (!isOpen) {
+      hasPositionedOpenRef.current = false;
+      return;
     }
 
-  }, [isOpen, scrollToBottom, messages, gameId]);
+    if (isOpen && messages.length > 0) {
+      markAsRead(messages);
+      const isInitialPosition = !wasOpen || !hasPositionedOpenRef.current;
+      scrollToBottom(isInitialPosition ? "auto" : "smooth");
+
+      if (isInitialPosition) {
+        const settleTimers = [100, 300, 700].map((delay) => window.setTimeout(() => {
+          scrollToBottom("auto");
+          if (delay === 700) hasPositionedOpenRef.current = true;
+        }, delay));
+        return () => settleTimers.forEach(window.clearTimeout);
+      }
+    }
+  }, [isOpen, scrollToBottom, messages, markAsRead]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -380,6 +405,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
             // Focus proxy input synchronously in the tap gesture so iOS opens keyboard
             proxyInputRef.current?.focus();
             shouldFocusRef.current = true;
+            hasPositionedOpenRef.current = false;
           }
           setIsOpen(opening);
         }}
@@ -474,6 +500,9 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
                           src={gifUrl}
                           alt="GIF"
                           loading="lazy"
+                          onLoad={() => {
+                            if (!hasPositionedOpenRef.current) scrollToBottom("auto");
+                          }}
                           className="max-h-48 w-auto max-w-full rounded-2xl object-contain shadow-sm sm:max-h-64"
                         />
                       ) : (
