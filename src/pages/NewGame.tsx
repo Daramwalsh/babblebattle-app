@@ -353,6 +353,27 @@ const NewGame = () => {
               </div>
             )}
 
+            {/* Evil mode */}
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <Skull className="h-5 w-5 text-muted-foreground" />
+                <h3 className="font-semibold">Evil Mode</h3>
+              </div>
+              <div
+                className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-colors ${
+                  evilMode ? "border-primary bg-primary/10" : "border-border bg-muted"
+                }`}
+              >
+                <Label htmlFor="evil-mode" className="flex-1 cursor-pointer">
+                  <p className="font-medium">Wrong letters cost you points</p>
+                  <p className="text-sm text-muted-foreground">
+                    Every grey letter in a wrong guess subtracts its letter value. Scores can go negative.
+                  </p>
+                </Label>
+                <Switch id="evil-mode" checked={evilMode} onCheckedChange={setEvilMode} />
+              </div>
+            </div>
+
             {/* Friend Picker - only for multiplayer mode */}
             {gameMode === "multiplayer" && showFriendPicker && friends.length > 0 && (
               <div>
