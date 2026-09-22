@@ -444,6 +444,36 @@ Deno.serve(async (req) => {
         tag: `game-${gameId}`,
         game_id: gameId,
       });
+    } else if (type === "invite_reminder") {
+      targetUserId = body.target_user_id;
+      const actorName = body.actor_name || "Someone";
+      const gameId = body.game_id;
+      // Only the game creator may nudge invitees who haven't accepted yet.
+      const { data: game } = await supabase
+        .from("games")
+        .select("id, created_by, status")
+        .eq("id", gameId)
+        .maybeSingle();
+      if (!game || game.created_by !== authenticatedUserId) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      const { data: participant } = await supabase
+        .from("game_participants")
+        .select("user_id, status")
+        .eq("game_id", gameId)
+        .eq("user_id", targetUserId)
+        .maybeSingle();
+      if (!participant || participant.status !== "pending") {
+        return new Response(JSON.stringify({ error: "Not pending" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      notificationPayload = JSON.stringify({
+        title: "Game invite reminder ⏰",
+        body: `${actorName} is waiting for you to accept their game invite`,
+        icon: "/pwa-192x192.png",
+        url: "/dashboard",
+        tag: `game-${gameId}`,
+        game_id: gameId,
+      });
     } else if (type === "game_expiry_warning") {
       targetUserId = body.target_user_id;
       const actorName = body.actor_name || "your opponent";
