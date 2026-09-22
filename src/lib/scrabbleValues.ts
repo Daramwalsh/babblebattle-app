@@ -60,4 +60,5 @@ export interface ScoreAnimData {
   basePoints: number;
   multiplier: number;
   startDelay: number; // seconds from animation start
+  negative?: boolean; // evil mode penalty — shown in red as -Xpt
 }
