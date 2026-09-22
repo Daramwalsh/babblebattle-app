@@ -67,7 +67,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative 
             <span
               className={`${negative ? '' : 'text-white'} font-extrabold text-sm xs:text-base sm:text-lg whitespace-nowrap`}
               style={{
-                color: negative ? '#FF2E2E' : undefined,
+                color: negative ? '#FF5A52' : undefined,
                 textShadow: negative
                   ? '0 1px 6px rgba(0,0,0,0.95)'
                   : '0 1px 6px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.7)',
