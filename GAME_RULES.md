@@ -98,3 +98,7 @@ Players select a word slot on the board and type a guess of that word's length. 
 - **Zero-fetch loop:** `submit_game_guess` RPC is the only authoritative write; the client updates optimistically and reconciles from realtime sync.
 - **Server-side validation:** guesses, feedback, scoring, turn handoff, and chain-solving are all computed in the RPC — the client dictionary is only a pre-check.
 - **Realtime:** board, chat, and gazump events sync over Supabase realtime channels with reconnect/backoff and sync fallbacks.
+
+## Evil Mode (optional)
+
+Set when creating a game (stored on `games.evil_mode`). When enabled, every grey (absent) letter in an incorrect guess subtracts its Scrabble letter value from the guessing player's score (no square multipliers applied). Correct-letter bonuses and word points are unchanged. Scores may go negative.
