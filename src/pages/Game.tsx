@@ -709,6 +709,19 @@ const Game = () => {
           }
         }
       });
+      // Evil mode: show red negative points floating off each wrong (grey) letter
+      if ((result.penalty_points || 0) > 0) {
+        fbArray.forEach((fb, idx) => {
+          if (fb !== 'absent') return;
+          const row = activeCells[idx].row;
+          const col = activeCells[idx].col;
+          if (solvedCells.has(`${row}-${col}`)) return;
+          const basePoints = getScrabbleLetterValue(guessWord[idx]);
+          if (basePoints <= 0) return;
+          greenAnims.push({ row, col, basePoints, multiplier: 1, startDelay: animCumulativeDelay, negative: true });
+          animCumulativeDelay += 0.45;
+        });
+      }
       if (greenAnims.length > 0) {
         setScoreAnims(greenAnims);
         setTimeout(() => setScoreAnims([]), (animCumulativeDelay + 1) * 1000);
