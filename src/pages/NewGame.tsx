@@ -175,6 +175,7 @@ const NewGame = () => {
           created_by: userId,
           dictionary,
           max_players: isMultiplayer ? selectedFriends.length + 1 : 1,
+          evil_mode: evilMode,
         } as any)
         .select()
         .single();
