@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle } from "lucide-react";
+import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -124,6 +125,50 @@ export const SwipeableGameCard = ({
 
   const acceptedPlayers = game.participants.filter(p => p.status === "accepted");
   const pendingPlayers = game.participants.filter(p => p.status === "pending");
+  const isCreator = game.created_by === userId;
+  const reminderKey = `babble_invite_reminder_${game.id}`;
+  const { toast } = useToast();
+  const [reminderSending, setReminderSending] = useState(false);
+  const [reminderSent, setReminderSent] = useState(() => {
+    const ts = Number(localStorage.getItem(reminderKey) || 0);
+    return Date.now() - ts < 60 * 60 * 1000; // 1 hour cooldown
+  });
+
+  const handleSendReminder = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (reminderSending || reminderSent) return;
+    setReminderSending(true);
+    try {
+      const actorName = game.participants.find(p => p.user_id === userId)?.profiles.display_name || "Someone";
+      const { data: { session } } = await supabase.auth.getSession();
+      const results = await Promise.all(
+        pendingPlayers.map(p =>
+          fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.access_token}`,
+            },
+            body: JSON.stringify({
+              type: "invite_reminder",
+              target_user_id: p.user_id,
+              game_id: game.id,
+              actor_name: actorName,
+            }),
+          }).then(r => r.ok).catch(() => false)
+        )
+      );
+      if (results.some(Boolean)) {
+        localStorage.setItem(reminderKey, String(Date.now()));
+        setReminderSent(true);
+        toast({ title: "Reminder sent", description: "We nudged the players who haven't accepted yet." });
+      } else {
+        toast({ title: "Reminder failed", description: "Try again later", variant: "destructive" });
+      }
+    } finally {
+      setReminderSending(false);
+    }
+  };
   const isGroupGame = game.participants.filter(p => p.status !== "declined").length > 2;
   const scoreLine = [
     `You ${myScore}`,
@@ -215,6 +260,18 @@ export const SwipeableGameCard = ({
             </div>
             {isPendingGame && (
               <div className="mt-2 space-y-1">
+                {isCreator && pendingPlayers.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mb-2 h-7 gap-1.5 text-xs"
+                    disabled={reminderSending || reminderSent}
+                    onClick={handleSendReminder}
+                  >
+                    <BellRing className="h-3.5 w-3.5" />
+                    {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
+                  </Button>
+                )}
                 {game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-1.5 text-xs">
                     {p.status === "accepted" ? (
