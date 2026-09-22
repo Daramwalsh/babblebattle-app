@@ -215,6 +215,18 @@ export const SwipeableGameCard = ({
             </div>
             {isPendingGame && (
               <div className="mt-2 space-y-1">
+                {isCreator && pendingPlayers.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mb-2 h-7 gap-1.5 text-xs"
+                    disabled={reminderSending || reminderSent}
+                    onClick={handleSendReminder}
+                  >
+                    <BellRing className="h-3.5 w-3.5" />
+                    {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
+                  </Button>
+                )}
                 {game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-1.5 text-xs">
                     {p.status === "accepted" ? (
