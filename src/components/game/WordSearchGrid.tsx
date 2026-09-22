@@ -823,6 +823,7 @@ export const WordSearchGrid = ({
                     basePoints={scoreAnim.basePoints}
                     multiplier={scoreAnim.multiplier}
                     startDelay={scoreAnim.startDelay}
+                    negative={scoreAnim.negative}
                   />
                 )}
 

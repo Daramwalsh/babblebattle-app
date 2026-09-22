@@ -5,9 +5,10 @@ interface TileScoreAnimationProps {
   basePoints: number;
   multiplier: number;
   startDelay: number; // seconds
+  negative?: boolean;
 }
 
-const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileScoreAnimationProps) => {
+const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative = false }: TileScoreAnimationProps) => {
   const [floats, setFloats] = useState<Array<{ id: string; text: string }>>([]);
   const [flipAngle, setFlipAngle] = useState(0); // 0 = front, 180 = back
 
@@ -18,7 +19,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
 
     // Phase 1: Base points float up
     timers.push(setTimeout(() => {
-      setFloats(prev => [...prev, { id: `b-${floatCounter++}`, text: `+${basePoints}pt` }]);
+      setFloats(prev => [...prev, { id: `b-${floatCounter++}`, text: `${negative ? '-' : '+'}${basePoints}pt` }]);
     }, t));
     t += 800;
 
@@ -64,7 +65,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileSco
             className="absolute left-1/2 -top-2 z-[100] pointer-events-none"
           >
             <span
-              className="text-white font-extrabold text-sm xs:text-base sm:text-lg whitespace-nowrap"
+              className={`${negative ? 'text-destructive' : 'text-white'} font-extrabold text-sm xs:text-base sm:text-lg whitespace-nowrap`}
               style={{ textShadow: '0 1px 6px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.7)' }}
             >
               {f.text}
