@@ -304,7 +304,7 @@ Deno.serve(async (req) => {
 
     // Auth: poke type uses Bearer token; everything else uses x-notify-secret
     let authenticatedUserId: string | null = null;
-    if (type === "poke" || type === "badge_sync") {
+    if (type === "poke" || type === "badge_sync" || type === "invite_reminder") {
 
       const authHeader = req.headers.get("Authorization");
       if (!authHeader?.startsWith("Bearer ")) {
