@@ -21,6 +21,7 @@ interface GameChatProps {
   gameId: string;
   userId: string;
   profiles: Record<string, { displayName: string; avatarUrl: string | null }>;
+  triggerLabel?: string;
 }
 
 function decodeMessage(encoded: string): string {
@@ -55,7 +56,7 @@ const CHAT_PLAYER_STYLES = [
   "chat-player-4",
 ] as const;
 
-const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
+const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => {
   const location = useLocation();
   const shouldOpenFromNotification = new URLSearchParams(location.search).get("chat") === "1";
   const [isOpen, setIsOpen] = useState(shouldOpenFromNotification);
@@ -409,10 +410,11 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
           }
           setIsOpen(opening);
         }}
-        className="relative flex items-center justify-center w-8 h-8 rounded-full bg-primary hover:bg-primary/80 transition-colors"
+        className={`relative flex items-center justify-center rounded-full bg-primary hover:bg-primary/80 transition-colors ${triggerLabel ? "h-10 w-full gap-2 px-4 text-sm font-semibold text-primary-foreground" : "w-8 h-8"}`}
         aria-label="Toggle chat"
       >
-        <MessagesSquare className="h-4 w-4 text-white" />
+        <MessagesSquare className="h-4 w-4 text-primary-foreground" />
+        {triggerLabel && <span>{triggerLabel}</span>}
         {unreadCount > 0 && (
           <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 animate-scale-in">
             {unreadCount > 9 ? "9+" : unreadCount}
@@ -422,7 +424,7 @@ const GameChat = ({ gameId, userId, profiles }: GameChatProps) => {
 
       {isOpen && createPortal(
         <div
-          className="fixed inset-x-0 z-50 overflow-hidden"
+          className="fixed inset-x-0 z-[10000] overflow-hidden"
           style={{
             top: `${viewportTop}px`,
             height: `${viewportHeight}px`,

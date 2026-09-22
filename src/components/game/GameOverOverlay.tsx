@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock, Check } from "lucide-react";
 import confetti from "canvas-confetti";
+import GameChat from "./GameChat";
 
 const REACTION_EMOJIS = [
   { emoji: "😡", label: "Angry" },
@@ -32,6 +33,7 @@ interface GameOverOverlayProps {
   onReaction?: (emoji: string) => void;
   startedAt?: string;
   endedAt?: string;
+  gameId?: string;
 }
 
 const formatDuration = (ms: number): string => {
@@ -47,7 +49,7 @@ const formatDuration = (ms: number): string => {
   return `${seconds}s`;
 };
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt }: GameOverOverlayProps) => {
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt, gameId }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
@@ -66,6 +68,15 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
   const isDraw = isMultiplayer && myScore === maxScore && topScorers > 1;
   const isLoss = isMultiplayer && myScore < maxScore;
   const showConfetti = isWin || !isMultiplayer;
+  const chatProfiles = Object.fromEntries(
+    participants.map((participant) => [
+      participant.user_id,
+      {
+        displayName: participant.profiles.display_name,
+        avatarUrl: participant.profiles.avatar_url,
+      },
+    ]),
+  );
 
   useEffect(() => {
     if (!showConfetti || confettiFired.current) return;
@@ -104,7 +115,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
-      <div className="flex flex-col items-center gap-4 p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] text-center">
+      <div className={`flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
         {/* Icon */}
         {isMultiplayer ? (
           isWin ? (
@@ -212,6 +223,9 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
         <div className="flex flex-col gap-2 w-full mt-2">
           {isMultiplayer ? (
             <>
+              {gameId && (
+                <GameChat gameId={gameId} userId={userId} profiles={chatProfiles} triggerLabel="Chat" />
+              )}
               <Button onClick={handleRematch} className="w-full gap-2" size="lg">
                 <Swords className="h-4 w-4" /> Rematch
               </Button>
