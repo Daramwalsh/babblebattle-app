@@ -19,7 +19,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative 
 
     // Phase 1: Base points float up
     timers.push(setTimeout(() => {
-      setFloats(prev => [...prev, { id: `b-${floatCounter++}`, text: `+${basePoints}pt` }]);
+      setFloats(prev => [...prev, { id: `b-${floatCounter++}`, text: `${negative ? '-' : '+'}${basePoints}pt` }]);
     }, t));
     t += 800;
 
