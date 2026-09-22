@@ -540,6 +540,7 @@ const Game = () => {
         crossover_updates: Array<{ word_id: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }>;
         chain_solved: Array<{ word_id: string; word: string; points: number }>;
         green_letter_points: number;
+        penalty_points?: number;
       };
 
       const fbArray = result.feedback || [];
@@ -781,8 +782,9 @@ const Game = () => {
       }
 
       const greenPts = result.green_letter_points || 0;
-      const totalIncorrectPoints = greenPts + chainBonusPoints;
-      if (totalIncorrectPoints > 0) {
+      const penaltyPts = result.penalty_points || 0; // evil mode: wrong letters cost points
+      const totalIncorrectPoints = greenPts + chainBonusPoints - penaltyPts;
+      if (totalIncorrectPoints !== 0) {
         setGame(prev => {
           if (!prev) return prev;
           return {

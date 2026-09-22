@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2, Check } from "lucide-react";
+import { Loader2, Users, Sparkles, BookOpen, User, Swords, UserPlus, Share2, Check, Skull } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
@@ -32,6 +33,7 @@ const NewGame = () => {
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
+  const [evilMode, setEvilMode] = useState(false);
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
   const [inviteUsername, setInviteUsername] = useState("");
   const [sharingInvite, setSharingInvite] = useState(false);
@@ -173,6 +175,7 @@ const NewGame = () => {
           created_by: userId,
           dictionary,
           max_players: isMultiplayer ? selectedFriends.length + 1 : 1,
+          evil_mode: evilMode,
         } as any)
         .select()
         .single();
@@ -352,6 +355,27 @@ const NewGame = () => {
                 </div>
               </div>
             )}
+
+            {/* Evil mode */}
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <Skull className="h-5 w-5 text-muted-foreground" />
+                <h3 className="font-semibold">Evil Mode</h3>
+              </div>
+              <div
+                className={`flex items-center gap-3 p-3 rounded-lg border-2 transition-colors ${
+                  evilMode ? "border-primary bg-primary/10" : "border-border bg-muted"
+                }`}
+              >
+                <Label htmlFor="evil-mode" className="flex-1 cursor-pointer">
+                  <p className="font-medium">Wrong letters cost you points</p>
+                  <p className="text-sm text-muted-foreground">
+                    Every grey letter in a wrong guess subtracts its letter value. Scores can go negative.
+                  </p>
+                </Label>
+                <Switch id="evil-mode" checked={evilMode} onCheckedChange={setEvilMode} />
+              </div>
+            </div>
 
             {/* Friend Picker - only for multiplayer mode */}
             {gameMode === "multiplayer" && showFriendPicker && friends.length > 0 && (
