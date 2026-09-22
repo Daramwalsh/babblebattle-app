@@ -33,6 +33,7 @@ const NewGame = () => {
   const [creating, setCreating] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
+  const [evilMode, setEvilMode] = useState(false);
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
   const [inviteUsername, setInviteUsername] = useState("");
   const [sharingInvite, setSharingInvite] = useState(false);
