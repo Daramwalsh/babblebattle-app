@@ -220,13 +220,15 @@ const Dashboard = () => {
             <button
               key={g.id}
               onClick={() => handleViewGameOver(g)}
-              className="w-full flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-left hover:bg-destructive/20 transition-colors"
+              className="w-full flex items-center gap-3 rounded-lg border-2 border-destructive/60 bg-destructive/20 p-3 text-left hover:bg-destructive/30 transition-colors"
             >
-              <Flag className="h-5 w-5 shrink-0 text-destructive" />
-              <p className="flex-1 text-sm text-foreground">
-                <span className="font-semibold">Game Over:</span> {names}
+              <Flag className="h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
+              <p className="flex-1 text-sm font-medium text-foreground">
+                <span className="font-bold">Game Over:</span> {names}
               </p>
-              <span className="text-xs font-medium text-destructive">View Game</span>
+              <span className="text-sm font-bold text-foreground underline decoration-destructive decoration-2 underline-offset-2">
+                View Game
+              </span>
             </button>
           );
         })}
