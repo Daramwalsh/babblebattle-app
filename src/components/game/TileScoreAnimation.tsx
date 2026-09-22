@@ -61,7 +61,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative 
             key={f.id}
             initial={{ opacity: 1, y: 0, x: '-50%' }}
             animate={{ opacity: 0, y: -36 }}
-            transition={{ duration: 1.4, ease: "easeOut" }}
+            transition={{ duration: negative ? 2.6 : 1.4, ease: "easeOut" }}
             className="absolute left-1/2 -top-2 z-[100] pointer-events-none"
           >
             <span
@@ -69,7 +69,7 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative 
               style={{
                 color: negative ? '#FF2E2E' : undefined,
                 textShadow: negative
-                  ? '0 1px 6px rgba(0,0,0,0.95), 0 0 14px rgba(255,46,46,0.85)'
+                  ? '0 1px 6px rgba(0,0,0,0.95)'
                   : '0 1px 6px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.7)',
               }}
             >
