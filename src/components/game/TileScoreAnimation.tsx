@@ -60,8 +60,12 @@ const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative 
           <motion.div
             key={f.id}
             initial={{ opacity: 1, y: 0, x: '-50%' }}
-            animate={{ opacity: 0, y: -36 }}
-            transition={{ duration: negative ? 2.6 : 1.4, ease: "easeOut" }}
+            animate={{ opacity: [1, 1, 0], y: [0, 0, -36] }}
+            transition={{
+              duration: negative ? 2.6 : 1.4,
+              times: negative ? [0, 0.75, 1] : [0, 0.7, 1],
+              ease: "easeOut",
+            }}
             className="absolute left-1/2 -top-2 z-[100] pointer-events-none"
           >
             <span
