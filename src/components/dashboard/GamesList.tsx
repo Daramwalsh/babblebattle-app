@@ -350,7 +350,7 @@ export const GamesList = ({ userId, onFinishedGames, onUnreadCounts }: { userId:
         game_id,
         status,
         games (
-          id, status, created_at, updated_at, created_by, current_turn_user_id,
+          id, status, created_at, updated_at, created_by, current_turn_user_id, evil_mode,
           game_participants (user_id, score, status, resigned, profiles (display_name)),
           game_guesses (guess, user_id, created_at)
         )
