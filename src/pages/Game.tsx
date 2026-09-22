@@ -540,6 +540,7 @@ const Game = () => {
         crossover_updates: Array<{ word_id: string; index: number; letter: string; feedback: 'correct' | 'present' | 'absent' }>;
         chain_solved: Array<{ word_id: string; word: string; points: number }>;
         green_letter_points: number;
+        penalty_points?: number;
       };
 
       const fbArray = result.feedback || [];
