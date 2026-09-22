@@ -405,6 +405,7 @@ export type Database = {
           created_by: string | null
           current_turn_user_id: string | null
           dictionary: string
+          evil_mode: boolean
           id: string
           last_expiry_warning_at: string | null
           max_players: number
@@ -418,6 +419,7 @@ export type Database = {
           created_by?: string | null
           current_turn_user_id?: string | null
           dictionary?: string
+          evil_mode?: boolean
           id?: string
           last_expiry_warning_at?: string | null
           max_players?: number
@@ -431,6 +433,7 @@ export type Database = {
           created_by?: string | null
           current_turn_user_id?: string | null
           dictionary?: string
+          evil_mode?: boolean
           id?: string
           last_expiry_warning_at?: string | null
           max_players?: number
