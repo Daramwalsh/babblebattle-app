@@ -5,9 +5,10 @@ interface TileScoreAnimationProps {
   basePoints: number;
   multiplier: number;
   startDelay: number; // seconds
+  negative?: boolean;
 }
 
-const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay }: TileScoreAnimationProps) => {
+const TileScoreAnimation = memo(({ basePoints, multiplier, startDelay, negative = false }: TileScoreAnimationProps) => {
   const [floats, setFloats] = useState<Array<{ id: string; text: string }>>([]);
   const [flipAngle, setFlipAngle] = useState(0); // 0 = front, 180 = back
 
