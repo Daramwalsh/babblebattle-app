@@ -31,6 +31,7 @@ export interface Game {
   created_by: string;
   current_turn_user_id: string | null;
   stats_recorded: boolean;
+  evil_mode?: boolean | null;
   participants: { user_id: string; score: number; status: string; resigned?: boolean | null; profiles: { display_name: string } }[];
   guesses: GameGuess[];
 }
