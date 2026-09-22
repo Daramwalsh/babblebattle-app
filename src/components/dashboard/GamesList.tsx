@@ -125,6 +125,50 @@ export const SwipeableGameCard = ({
 
   const acceptedPlayers = game.participants.filter(p => p.status === "accepted");
   const pendingPlayers = game.participants.filter(p => p.status === "pending");
+  const isCreator = game.created_by === userId;
+  const reminderKey = `babble_invite_reminder_${game.id}`;
+  const { toast } = useToast();
+  const [reminderSending, setReminderSending] = useState(false);
+  const [reminderSent, setReminderSent] = useState(() => {
+    const ts = Number(localStorage.getItem(reminderKey) || 0);
+    return Date.now() - ts < 60 * 60 * 1000; // 1 hour cooldown
+  });
+
+  const handleSendReminder = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (reminderSending || reminderSent) return;
+    setReminderSending(true);
+    try {
+      const actorName = game.participants.find(p => p.user_id === userId)?.profiles.display_name || "Someone";
+      const { data: { session } } = await supabase.auth.getSession();
+      const results = await Promise.all(
+        pendingPlayers.map(p =>
+          fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.access_token}`,
+            },
+            body: JSON.stringify({
+              type: "invite_reminder",
+              target_user_id: p.user_id,
+              game_id: game.id,
+              actor_name: actorName,
+            }),
+          }).then(r => r.ok).catch(() => false)
+        )
+      );
+      if (results.some(Boolean)) {
+        localStorage.setItem(reminderKey, String(Date.now()));
+        setReminderSent(true);
+        toast({ title: "Reminder sent", description: "We nudged the players who haven't accepted yet." });
+      } else {
+        toast({ title: "Reminder failed", description: "Try again later", variant: "destructive" });
+      }
+    } finally {
+      setReminderSending(false);
+    }
+  };
   const isGroupGame = game.participants.filter(p => p.status !== "declined").length > 2;
   const scoreLine = [
     `You ${myScore}`,
