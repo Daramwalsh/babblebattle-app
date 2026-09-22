@@ -370,7 +370,7 @@ const NewGame = () => {
                 <Label htmlFor="evil-mode" className="flex-1 cursor-pointer">
                   <p className="font-medium">Wrong letters cost you points</p>
                   <p className="text-sm text-muted-foreground">
-                    Every grey letter subtracts its letter value.
+                    Every grey letter subtracts its value.
                   </p>
                 </Label>
                 <Switch id="evil-mode" checked={evilMode} onCheckedChange={setEvilMode} />
