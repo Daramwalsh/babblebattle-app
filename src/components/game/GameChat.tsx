@@ -74,6 +74,7 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
   const wasOpenRef = useRef(false);
   const hasPositionedOpenRef = useRef(false);
   const shouldFocusRef = useRef(false);
+  const sentMessageToRevealRef = useRef<string | null>(null);
   const lastReadRef = useRef<string>(localStorage.getItem(LAST_READ_KEY(gameId)) || "");
 
   useEffect(() => {
@@ -305,11 +306,15 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
     setSending(true);
     setNewMessage("");
     try {
-      await supabase.from("game_messages").insert({
-        game_id: gameId,
-        user_id: userId,
-        message: sanitized,
-      });
+      const { data, error } = await supabase
+        .from("game_messages")
+        .insert({ game_id: gameId, user_id: userId, message: sanitized })
+        .select("id, user_id, message, created_at")
+        .single();
+      if (error) throw error;
+      sentMessageToRevealRef.current = data.id;
+      setMessages((prev) => prev.some((message) => message.id === data.id) ? prev : [...prev, data]);
+      scrollToBottom();
     } catch (error) {
       console.error("Error sending message:", error);
     } finally {
@@ -322,15 +327,18 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
     setShowGifPicker(false);
     if (!/^https:\/\//.test(url)) return;
     try {
-      await supabase.from("game_messages").insert({
-        game_id: gameId,
-        user_id: userId,
-        message: `${GIF_PREFIX}${url}`,
-      });
+      const { data, error } = await supabase
+        .from("game_messages")
+        .insert({ game_id: gameId, user_id: userId, message: `${GIF_PREFIX}${url}` })
+        .select("id, user_id, message, created_at")
+        .single();
+      if (error) throw error;
+      sentMessageToRevealRef.current = data.id;
+      setMessages((prev) => prev.some((message) => message.id === data.id) ? prev : [...prev, data]);
+      scrollToBottom();
     } catch (error) {
       console.error("Error sending GIF:", error);
     }
-    scrollToBottom();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -503,7 +511,10 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
                           alt="GIF"
                           loading="lazy"
                           onLoad={() => {
-                            if (!hasPositionedOpenRef.current) scrollToBottom("auto");
+                            if (!hasPositionedOpenRef.current || sentMessageToRevealRef.current === msg.id) {
+                              scrollToBottom("auto");
+                              if (sentMessageToRevealRef.current === msg.id) sentMessageToRevealRef.current = null;
+                            }
                           }}
                           className="max-h-48 w-auto max-w-full rounded-2xl object-contain shadow-sm sm:max-h-64"
                         />
