@@ -221,6 +221,11 @@ export const SwipeableGameCard = ({
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <Badge variant={iResigned ? "destructive" : game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              {game.evil_mode && (
+                <Badge variant="destructive" className="gap-1">
+                  <Skull className="h-3 w-3" /> Evil
+                </Badge>
+              )}
               <span className="text-xs text-muted-foreground">
                 {isPendingGame
                   ? "Get ready!"
