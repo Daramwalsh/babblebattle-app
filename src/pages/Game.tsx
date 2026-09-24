@@ -829,7 +829,9 @@ const Game = () => {
       setGuesses(clearedGuesses);
       setActiveWordIdSafe(null);
       // Safety-net reconcile for devices whose realtime socket was suspended (Android/iOS PWAs)
-      setTimeout(() => syncBoardFromServer('post_guess', syncCallbacksRef.current), 1500);
+      setTimeout(() => guessState.syncBoardFromServer('post_guess', {
+        setGame, setWords, updateSolvedCells, setActiveWordIdSafe,
+      }), 1500);
 
       if (currentIsMultiplayer) {
         const upNext = nextPlayer(currentAccepted, currentUserId);
