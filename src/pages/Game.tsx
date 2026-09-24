@@ -784,6 +784,8 @@ const Game = () => {
       let chainBonusPoints = 0;
       if (result.chain_solved && result.chain_solved.length > 0) {
         for (const cs of result.chain_solved) {
+          // Keep wordsRef synchronously current so re-selecting a word sees the solve immediately
+          wordsRef.current = wordsRef.current.map(w => w.id === cs.word_id ? { ...w, is_solved: true, solved_by_user_id: currentUserId, word: cs.word } : w);
           setWords(prev => {
             const updated = prev.map(w => w.id === cs.word_id ? { ...w, is_solved: true, solved_by_user_id: currentUserId, word: cs.word } : w);
             updateSolvedCells(updated);
@@ -821,8 +823,15 @@ const Game = () => {
 
       const enrichedIncorrectFb = enrichBannerFeedbackWithPurple(feedback, currentActiveId, result.crossover_updates || [], wordsRef.current);
       setLastGuess({ word: guessWord, feedback: enrichedIncorrectFb });
-      setGuesses(prev => { const next = new Map(prev); next.delete(currentActiveId); guessesRef.current = next; return next; });
+      // Clear the draft buffer synchronously so re-selecting the word shows the submitted result, not the stale draft
+      const clearedGuesses = new Map(guessesRef.current); clearedGuesses.delete(currentActiveId);
+      guessesRef.current = clearedGuesses;
+      setGuesses(clearedGuesses);
       setActiveWordIdSafe(null);
+      // Safety-net reconcile for devices whose realtime socket was suspended (Android/iOS PWAs)
+      setTimeout(() => guessState.syncBoardFromServer('post_guess', {
+        setGame, setWords, updateSolvedCells, setActiveWordIdSafe,
+      }), 1500);
 
       if (currentIsMultiplayer) {
         const upNext = nextPlayer(currentAccepted, currentUserId);

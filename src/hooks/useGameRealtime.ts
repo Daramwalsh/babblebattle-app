@@ -102,13 +102,21 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
     let intentionalRemoval = false;
     let backoff = 5000;
 
-    const createChannel = () => {
+    let generation = 0;
+    const createChannel = async () => {
       if (!isActive) return;
+      clearTimeout(reconnectTimeout);
+      const myGen = ++generation;
       if (currentChannel) {
         intentionalRemoval = true;
-        supabase.removeChannel(currentChannel);
+        const old = currentChannel;
         currentChannel = null;
+        channelRef.current = null;
+        // removeChannel is async — wait so we never re-join a topic that is still closing
+        try { await supabase.removeChannel(old); } catch { /* ignore */ }
       }
+      // A newer createChannel call (or unmount) superseded us while awaiting
+      if (!isActive || myGen !== generation) return;
 
       const channel = supabase
         .channel(`game-${gameId}`)
@@ -509,8 +517,13 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
       if (document.visibilityState === 'visible') handleResume('visibilitychange');
     };
     const onPageShow = () => handleResume('pageshow');
+    // Android Chrome PWAs don't always fire visibilitychange on resume; focus/online cover it
+    const onFocus = () => handleResume('focus');
+    const onOnline = () => handleResume('online');
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
     const onSwMessage = (event: MessageEvent) => {
       if (event.data?.type !== 'PUSH_RECEIVED') return;
       // Filter: ignore pushes targeted at other games (chat/turn pushes for other games shouldn't trigger our resync).
@@ -559,6 +572,8 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
       navigator.serviceWorker?.removeEventListener('message', onSwMessage);
       offNative();
       clearInterval(healthInterval);
