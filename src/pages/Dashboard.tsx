@@ -222,7 +222,7 @@ const Dashboard = () => {
               <>
                 <img src={t.banner_image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                 <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/50 to-background/10" />
-                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-background/75 via-background/45 to-transparent" />
+                <div className="absolute inset-x-0 top-0 h-3/5 bg-gradient-to-b from-background/75 via-background/45 to-transparent" />
               </>
             )}
             {t.badge_label && t.banner_image_url && (
@@ -230,7 +230,7 @@ const Dashboard = () => {
                 {t.badge_label}
               </span>
             )}
-            <div className={`relative z-10 flex min-w-0 flex-col justify-end gap-1 ${t.banner_image_url ? "absolute inset-x-0 bottom-0 p-4" : "flex-1"}`}>
+            <div className={`relative z-10 flex min-w-0 flex-col justify-start gap-1 ${t.banner_image_url ? "absolute inset-x-0 top-0 p-4" : "flex-1"}`}>
               <div className="flex min-w-0 items-center gap-3">
                 <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <p className="min-w-0 flex-1 text-sm font-bold text-foreground leading-snug break-words">
