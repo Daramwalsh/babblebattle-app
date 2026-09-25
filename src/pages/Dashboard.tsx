@@ -232,7 +232,7 @@ const Dashboard = () => {
             )}
             <div className={`z-10 flex min-w-0 flex-col justify-start gap-1 ${t.banner_image_url ? "absolute inset-x-0 bottom-0 px-4 pb-1 pt-4" : "relative flex-1"}`}>
               {t.banner_image_url ? (
-                <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3">
                   <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <p className="min-w-0 text-sm font-bold text-foreground leading-snug break-words">
                     {t.banner_headline || `Play the ${t.title} theme`}
@@ -243,7 +243,7 @@ const Dashboard = () => {
                       navigate("/new-game");
                     }}
                     aria-label="Play now"
-                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+                    className="row-span-2 flex shrink-0 items-center gap-1.5 self-end whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
                   >
                     <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                     Play Now
