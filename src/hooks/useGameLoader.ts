@@ -35,6 +35,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
   const [activeWordId, setActiveWordId] = useState<string | null>(null);
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [boardLetterCounts, setBoardLetterCounts] = useState<Map<string, number>>(new Map());
+  const [themeTitle, setThemeTitle] = useState<string | null>(null);
 
   const activeWordIdRef = guessState.wordsRef; // re-use pattern; see below
   const activeWordIdRefLocal = useState({ current: null as string | null })[0];
@@ -80,7 +81,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
       guessState.userIdRef.current = user.id;
 
       const { data, error } = await (supabase.from('games').select(`
-        id, status, created_at, updated_at, board_seed, current_turn_user_id, theme_id,
+        id, status, created_at, updated_at, board_seed, current_turn_user_id, theme_id, evil_mode,
         game_participants(user_id, score, status, turn_order, resigned, profiles(display_name, avatar_url))
       `) as any).eq('id', gameId).single();
 
@@ -107,13 +108,15 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
       const themeId = (data as any).theme_id as string | null;
       if (themeId) {
         const { data: themeRow } = await (supabase.from('game_themes') as any)
-          .select('words').eq('id', themeId).maybeSingle();
+          .select('title, words').eq('id', themeId).maybeSingle();
+        setThemeTitle(themeRow?.title || null);
         const themeWords: string[] = (themeRow?.words || []).map((w: string) => w.toUpperCase());
         if (themeWords.length > 0) {
           activeWordPool = new Set(themeWords);
           activeDictionary = new Set([...loadedDictionary, ...themeWords]);
         }
       }
+      else setThemeTitle(null);
       setDictionary(activeDictionary);
 
 
@@ -215,6 +218,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
     activeWordIdRefLocal,
     dictionary,
     boardLetterCounts,
+    themeTitle,
     updateSolvedCells,
   };
 }

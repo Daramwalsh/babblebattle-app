@@ -17,7 +17,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Loader2, Home } from 'lucide-react';
+import { Loader2, Home, Sparkles, Skull } from 'lucide-react';
 import GameMenu from '@/components/game/GameMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
@@ -185,7 +185,7 @@ const Game = () => {
   const {
     game, setGame, words, setWords, board, loading, userId,
     solvedCells, wordCells, activeWordId, setActiveWordIdSafe,
-    activeWordIdRefLocal, dictionary, updateSolvedCells, boardLetterCounts,
+    activeWordIdRefLocal, dictionary, updateSolvedCells, boardLetterCounts, themeTitle,
   } = loader;
 
   const {
@@ -1000,6 +1000,24 @@ const Game = () => {
             </div>
           )}
         </div>
+
+        {(game.theme_id || game.evil_mode) && (
+          <div className="flex items-center gap-1.5 pb-0.5 text-[11px] font-semibold leading-tight" aria-label={[game.theme_id ? `Themed game: ${themeTitle || 'Themed game'}` : '', game.evil_mode ? 'Evil Mode enabled' : ''].filter(Boolean).join(', ')}>
+            {game.theme_id && (
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l-2 border-primary bg-primary/10 px-2 py-1 text-foreground">
+                <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                <span className="shrink-0 text-primary">THEMED</span>
+                <span className="min-w-0 break-words">{themeTitle || 'Themed game'}</span>
+              </div>
+            )}
+            {game.evil_mode && (
+              <div className="flex shrink-0 items-center gap-1 border-l-2 border-destructive bg-destructive/15 px-2 py-1 text-destructive">
+                <Skull className="h-3 w-3" aria-hidden="true" />
+                <span>EVIL MODE</span>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Debug answer banner */}
         {isDebug && activeWordId && debugAnswers[activeWordId] && (
