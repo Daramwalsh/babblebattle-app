@@ -344,6 +344,62 @@ export type Database = {
           },
         ]
       }
+      game_themes: {
+        Row: {
+          badge_label: string | null
+          banner_headline: string | null
+          banner_subtext: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          end_date: string
+          id: string
+          is_active: boolean
+          start_date: string
+          title: string
+          updated_at: string
+          words: string[]
+        }
+        Insert: {
+          badge_label?: string | null
+          banner_headline?: string | null
+          banner_subtext?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string
+          id?: string
+          is_active?: boolean
+          start_date?: string
+          title: string
+          updated_at?: string
+          words?: string[]
+        }
+        Update: {
+          badge_label?: string | null
+          banner_headline?: string | null
+          banner_subtext?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          end_date?: string
+          id?: string
+          is_active?: boolean
+          start_date?: string
+          title?: string
+          updated_at?: string
+          words?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_themes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_words: {
         Row: {
           created_at: string
@@ -411,6 +467,7 @@ export type Database = {
           max_players: number
           stats_recorded: boolean
           status: string
+          theme_id: string | null
           updated_at: string
         }
         Insert: {
@@ -425,6 +482,7 @@ export type Database = {
           max_players?: number
           stats_recorded?: boolean
           status: string
+          theme_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -439,6 +497,7 @@ export type Database = {
           max_players?: number
           stats_recorded?: boolean
           status?: string
+          theme_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -454,6 +513,13 @@ export type Database = {
             columns: ["current_turn_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "game_themes"
             referencedColumns: ["id"]
           },
         ]
@@ -626,6 +692,35 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       game_words_safe: {
@@ -695,6 +790,7 @@ export type Database = {
       claim_invite_token: { Args: { p_token: string }; Returns: Json }
       cleanup_expired_games: { Args: never; Returns: undefined }
       expire_stale_games: { Args: never; Returns: undefined }
+      get_admin_dashboard_stats: { Args: never; Returns: Json }
       get_badge_count: { Args: { p_user_id: string }; Returns: number }
       get_game_letter_counts: { Args: { p_game_id: string }; Returns: Json }
       get_letter_multiplier: {
@@ -702,6 +798,13 @@ export type Database = {
         Returns: number
       }
       get_scrabble_letter_value: { Args: { p_letter: string }; Returns: number }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_user_in_game: {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean
@@ -714,6 +817,10 @@ export type Database = {
       pass_turn: { Args: { p_game_id: string }; Returns: Json }
       record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
       resign_game: { Args: { p_game_id: string }; Returns: Json }
+      set_user_admin: {
+        Args: { p_is_admin: boolean; p_user_id: string }
+        Returns: Json
+      }
       submit_game_guess: {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
@@ -721,7 +828,7 @@ export type Database = {
       warn_expiring_games: { Args: never; Returns: undefined }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -848,6 +955,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
