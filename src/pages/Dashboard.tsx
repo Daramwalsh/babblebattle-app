@@ -251,7 +251,7 @@ const Dashboard = () => {
                   navigate("/new-game");
                 }}
                 aria-label="Play now"
-                className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
               >
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 Play Now
