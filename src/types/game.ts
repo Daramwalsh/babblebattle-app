@@ -12,6 +12,8 @@ export interface GameData {
   updated_at: string;
   board_seed: string;
   current_turn_user_id: string | null;
+  theme_id?: string | null;
+  evil_mode?: boolean;
   game_participants: GameParticipant[];
 }
 
