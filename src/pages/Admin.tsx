@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload, Download,
-  Pencil, Trash2, Plus, Search, AlertTriangle,
+  Pencil, Trash2, Plus, Search, AlertTriangle, ImagePlus, X,
 } from "lucide-react";
 import type { GameTheme } from "@/hooks/useActiveThemes";
 
@@ -54,6 +54,7 @@ const emptyDraft = {
   title: "",
   description: "",
   banner_headline: "",
+  banner_image_path: "",
   banner_subtext: "",
   badge_label: "Special Event",
   start_date: "",
@@ -84,7 +85,10 @@ const Admin = () => {
   const [parsed, setParsed] = useState<ParsedThemeWords | null>(null);
   const [savingTheme, setSavingTheme] = useState(false);
   const [deleteTheme, setDeleteTheme] = useState<GameTheme | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!checking && !isAdmin) navigate("/dashboard", { replace: true });
@@ -139,6 +143,8 @@ const Admin = () => {
     const now = new Date();
     const later = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
     setParsed(null);
+    setBannerFile(null);
+    setBannerPreview(null);
     setDraft({
       ...emptyDraft,
       start_date: toLocalInput(now.toISOString()),
@@ -146,15 +152,24 @@ const Admin = () => {
     });
   };
 
-  const openEditTheme = (t: GameTheme) => {
+  const openEditTheme = async (t: GameTheme) => {
     setParsed({ words: t.words || [], skipped: 0, byLength: (t.words || []).reduce((acc, w) => {
       acc[w.length] = (acc[w.length] || 0) + 1; return acc;
     }, {} as Record<number, number>) });
+    setBannerFile(null);
+    setBannerPreview(null);
+    if (t.banner_image_path) {
+      const { data } = await supabase.storage
+        .from("theme-banners")
+        .createSignedUrl(t.banner_image_path, 60 * 60);
+      setBannerPreview(data?.signedUrl || null);
+    }
     setDraft({
       id: t.id,
       title: t.title,
       description: t.description || "",
       banner_headline: t.banner_headline || "",
+      banner_image_path: t.banner_image_path || "",
       banner_subtext: t.banner_subtext || "",
       badge_label: t.badge_label || "",
       start_date: toLocalInput(t.start_date),
@@ -162,6 +177,28 @@ const Admin = () => {
       is_active: t.is_active,
       words: t.words || [],
     });
+  };
+
+  const handleBannerFile = (file: File) => {
+    if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) {
+      toast({ title: "Choose a PNG image", description: "Theme banners must be PNG files.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image is too large", description: "Choose a PNG smaller than 5 MB.", variant: "destructive" });
+      return;
+    }
+    if (bannerPreview?.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+  };
+
+  const clearBanner = () => {
+    if (bannerPreview?.startsWith("blob:")) URL.revokeObjectURL(bannerPreview);
+    setBannerFile(null);
+    setBannerPreview(null);
+    setDraft((current) => current ? { ...current, banner_image_path: "" } : current);
+    if (bannerFileRef.current) bannerFileRef.current.value = "";
   };
 
   const handleFile = async (file: File) => {
@@ -219,10 +256,26 @@ const Admin = () => {
     }
     setSavingTheme(true);
     const { data: { user } } = await supabase.auth.getUser();
+    let bannerImagePath = draft.banner_image_path || null;
+    let uploadedPath: string | null = null;
+
+    if (bannerFile && user) {
+      uploadedPath = `${user.id}/${crypto.randomUUID()}.png`;
+      const { error: uploadError } = await supabase.storage
+        .from("theme-banners")
+        .upload(uploadedPath, bannerFile, { contentType: "image/png", upsert: false });
+      if (uploadError) {
+        setSavingTheme(false);
+        toast({ title: "Couldn't upload the banner", description: uploadError.message, variant: "destructive" });
+        return;
+      }
+      bannerImagePath = uploadedPath;
+    }
     const payload = {
       title: draft.title.trim(),
       description: draft.description.trim() || null,
       banner_headline: draft.banner_headline.trim() || null,
+      banner_image_path: bannerImagePath,
       banner_subtext: draft.banner_subtext.trim() || null,
       badge_label: draft.badge_label.trim() || null,
       words,
@@ -235,11 +288,17 @@ const Admin = () => {
       : await supabase.from("game_themes").insert({ ...payload, created_by: user?.id });
     setSavingTheme(false);
     if (error) {
+      if (uploadedPath) await supabase.storage.from("theme-banners").remove([uploadedPath]);
       toast({ title: "Couldn't save the theme", description: error.message, variant: "destructive" });
       return;
     }
+    if (draft.banner_image_path && draft.banner_image_path !== bannerImagePath) {
+      await supabase.storage.from("theme-banners").remove([draft.banner_image_path]);
+    }
     setDraft(null);
     setParsed(null);
+    setBannerFile(null);
+    setBannerPreview(null);
     loadAll();
   };
 
@@ -443,7 +502,7 @@ const Admin = () => {
       </AlertDialog>
 
       {/* Theme editor */}
-      <Dialog open={!!draft} onOpenChange={(o) => { if (!o) { setDraft(null); setParsed(null); } }}>
+      <Dialog open={!!draft} onOpenChange={(o) => { if (!o) { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); } }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{draft?.id ? "Edit theme" : "New theme"}</DialogTitle>
@@ -478,6 +537,41 @@ const Admin = () => {
                 <Label htmlFor="theme-sub">Banner subtext</Label>
                 <Input id="theme-sub" value={draft.banner_subtext} placeholder="Every word is a hero, villain or gadget"
                   onChange={(e) => setDraft({ ...draft, banner_subtext: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label>Banner image (PNG)</Label>
+                <input
+                  ref={bannerFileRef}
+                  type="file"
+                  accept="image/png,.png"
+                  className="hidden"
+                  onChange={(e) => { const file = e.target.files?.[0]; if (file) handleBannerFile(file); }}
+                />
+                {bannerPreview ? (
+                  <div className="relative overflow-hidden rounded-lg border bg-muted aspect-[3/1]">
+                    <img src={bannerPreview} alt="Theme banner preview" className="h-full w-full object-cover" />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="destructive"
+                      className="absolute right-2 top-2 h-8 w-8"
+                      onClick={clearBanner}
+                      aria-label="Remove banner image"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="outline" className="w-full" onClick={() => bannerFileRef.current?.click()}>
+                    <ImagePlus className="mr-2 h-4 w-4" /> Add PNG banner
+                  </Button>
+                )}
+                {bannerPreview && (
+                  <Button type="button" variant="outline" className="w-full" onClick={() => bannerFileRef.current?.click()}>
+                    <ImagePlus className="mr-2 h-4 w-4" /> Replace image
+                  </Button>
+                )}
+                <p className="text-xs text-muted-foreground">Use a wide image, ideally 1200 × 400 pixels. Maximum 5 MB.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -535,7 +629,7 @@ const Admin = () => {
           )}
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => { setDraft(null); setParsed(null); }}>Cancel</Button>
+            <Button variant="ghost" onClick={() => { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); }}>Cancel</Button>
             <Button onClick={handleSaveTheme} disabled={savingTheme}>
               {savingTheme ? "Saving..." : "Save theme"}
             </Button>

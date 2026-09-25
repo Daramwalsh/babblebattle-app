@@ -6,6 +6,8 @@ export interface GameTheme {
   title: string;
   description: string | null;
   banner_headline: string | null;
+  banner_image_path: string | null;
+  banner_image_url?: string | null;
   banner_subtext: string | null;
   badge_label: string | null;
   words: string[];
@@ -30,8 +32,28 @@ export function useActiveThemes() {
         .lte('start_date', nowIso)
         .gte('end_date', nowIso)
         .order('start_date', { ascending: false });
+      const loadedThemes = (data as unknown as GameTheme[]) || [];
+      const imagePaths = loadedThemes
+        .map((theme) => theme.banner_image_path)
+        .filter((path): path is string => Boolean(path));
+      const signedByPath = new Map<string, string>();
+
+      if (imagePaths.length > 0) {
+        const { data: signedImages } = await supabase.storage
+          .from('theme-banners')
+          .createSignedUrls(imagePaths, 60 * 60);
+        signedImages?.forEach((image, index) => {
+          if (image.signedUrl) signedByPath.set(imagePaths[index], image.signedUrl);
+        });
+      }
+
       if (!cancelled) {
-        setThemes((data as unknown as GameTheme[]) || []);
+        setThemes(loadedThemes.map((theme) => ({
+          ...theme,
+          banner_image_url: theme.banner_image_path
+            ? signedByPath.get(theme.banner_image_path) || null
+            : null,
+        })));
         setLoading(false);
       }
     };
