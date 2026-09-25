@@ -230,14 +230,14 @@ const Dashboard = () => {
                 {t.badge_label}
               </span>
             )}
-            <div className={`relative z-10 flex min-w-0 items-center gap-3 ${t.banner_image_url ? "min-h-32 items-end p-4" : "flex-1"}`}>
+            <div className={`relative z-10 flex min-w-0 items-end gap-3 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
               <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-foreground truncate">
+                <p className="text-sm font-bold text-foreground leading-snug break-words">
                   {t.banner_headline || `Play the ${t.title} theme`}
                 </p>
                 {(t.banner_subtext || t.description) && (
-                  <p className="text-xs text-muted-foreground truncate">{t.banner_subtext || t.description}</p>
+                  <p className="text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
                 )}
               </div>
               {t.badge_label && !t.banner_image_url && (
