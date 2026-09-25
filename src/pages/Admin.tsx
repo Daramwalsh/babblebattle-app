@@ -19,7 +19,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload,
+  Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload, Download,
   Pencil, Trash2, Plus, Search, AlertTriangle,
 } from "lucide-react";
 import type { GameTheme } from "@/hooks/useActiveThemes";
@@ -172,6 +172,38 @@ const Admin = () => {
     if (result.words.length === 0) {
       toast({ title: "No words found", description: "Check the file has one word per line or a list of words.", variant: "destructive" });
     }
+  };
+
+  const downloadTemplate = () => {
+    const template = {
+      _readme: [
+        "Populate the \"words\" array with your theme words and upload this file.",
+        "Rules: letters only (A-Z), 2 to 10 characters, no spaces, numbers or punctuation.",
+        "Duplicates are removed automatically and words are stored uppercase.",
+        "Aim for 60+ words so boards are full and varied.",
+      ],
+      recommendedMix: {
+        "2-3 letters": "at least 10 words - these fill the small gaps between longer words",
+        "4 letters": "at least 12 words",
+        "5 letters": "at least 15 words - the backbone of the board",
+        "6 letters": "at least 12 words",
+        "7-8 letters": "around 8 words - the big scoring words",
+        "9-10 letters": "around 5 words - rare but exciting finds",
+      },
+      words: [
+        "HERO", "VILLAIN", "CAPE", "MASK", "POWER", "SHIELD", "LASER", "FLIGHT",
+        "SIDEKICK", "LAIR", "COMIC", "BATTLE", "RESCUE", "GADGET",
+        "MUTANT", "ORIGIN", "SIGNAL", "TRIDENT", "COWL", "ARCHFOE", "TEAM", "DUO",
+        "SUPER", "MIGHT", "BRAVE", "QUEST", "ARMOR", "BLAST", "STORM", "TITAN",
+      ],
+    };
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "theme-words-template.json";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSaveTheme = async () => {
@@ -474,9 +506,17 @@ const Admin = () => {
                   className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
                 />
-                <Button variant="outline" className="w-full" onClick={() => fileRef.current?.click()}>
-                  <Upload className="h-4 w-4 mr-2" /> Choose file
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => fileRef.current?.click()}>
+                    <Upload className="h-4 w-4 mr-2" /> Choose file
+                  </Button>
+                  <Button variant="outline" className="flex-1" onClick={downloadTemplate}>
+                    <Download className="h-4 w-4 mr-2" /> Download template
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The template is a JSON file with example words and the recommended spread of word lengths for a good board mix.
+                </p>
                 {parsed && (
                   <div className="text-xs space-y-1 p-3 rounded-lg border bg-muted">
                     <p className="font-medium text-foreground">{parsed.words.length} usable words</p>
