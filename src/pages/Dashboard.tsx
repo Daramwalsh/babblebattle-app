@@ -218,7 +218,7 @@ const Dashboard = () => {
               </>
             )}
             {t.badge_label && t.banner_image_url && (
-              <span className="absolute top-2 right-2 z-20 text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 bg-background/80">
+              <span className="absolute top-2 left-2 z-20 text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 bg-background/80">
                 {t.badge_label}
               </span>
             )}

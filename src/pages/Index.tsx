@@ -31,8 +31,11 @@ const Index = () => {
   }, [inviteToken]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
+    // getUser() validates the token with the server. getSession() can return a
+    // stale/expired cached session, which sends Dashboard's getUser() check
+    // back to /auth and creates an infinite redirect loop.
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) {
         navigate("/dashboard", { replace: true });
       } else {
         setAuthReady(true);
