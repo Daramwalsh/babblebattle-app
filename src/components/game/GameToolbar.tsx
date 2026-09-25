@@ -72,8 +72,9 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
       >
         {/* Evil Mode skull — centered on the toolbar */}
         {evilMode && (
-          <span title="Evil Mode" aria-label="Evil Mode enabled" className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/85">
-            <Skull className="h-4 w-4" />
+          <span title="Evil Mode" aria-label="Evil Mode enabled" className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 text-white/85">
+            <Skull className="h-4 w-4 shrink-0" />
+            <span className="text-[10px] font-semibold tracking-wide">EVIL MODE</span>
           </span>
         )}
         {/* Guess score */}
