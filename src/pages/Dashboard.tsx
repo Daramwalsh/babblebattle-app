@@ -208,22 +208,30 @@ const Dashboard = () => {
           <button
             key={t.id}
             onClick={() => navigate(`/new-game?theme=${t.id}`)}
-            className="w-full flex items-center gap-3 rounded-lg border-2 border-primary/50 bg-gradient-to-r from-primary/20 to-accent/10 p-3 text-left hover:from-primary/30 transition-colors"
+            className={`group relative w-full overflow-hidden rounded-lg border-2 border-primary/50 text-left transition-colors ${t.banner_image_url ? "min-h-32" : "flex items-center gap-3 bg-gradient-to-r from-primary/20 to-accent/10 p-3 hover:from-primary/30"}`}
           >
-            <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            <div className="flex-1 min-w-0">
+            {t.banner_image_url && (
+              <>
+                <img src={t.banner_image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/20" />
+              </>
+            )}
+            <div className={`relative z-10 flex min-w-0 items-center gap-3 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
+              <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-foreground truncate">
                 {t.banner_headline || `Play the ${t.title} theme`}
               </p>
               {(t.banner_subtext || t.description) && (
                 <p className="text-xs text-muted-foreground truncate">{t.banner_subtext || t.description}</p>
               )}
+              </div>
+              {t.badge_label && (
+                <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
+                  {t.badge_label}
+                </span>
+              )}
             </div>
-            {t.badge_label && (
-              <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0">
-                {t.badge_label}
-              </span>
-            )}
           </button>
         ))}
 

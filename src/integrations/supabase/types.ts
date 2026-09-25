@@ -348,6 +348,7 @@ export type Database = {
         Row: {
           badge_label: string | null
           banner_headline: string | null
+          banner_image_path: string | null
           banner_subtext: string | null
           created_at: string
           created_by: string | null
@@ -363,6 +364,7 @@ export type Database = {
         Insert: {
           badge_label?: string | null
           banner_headline?: string | null
+          banner_image_path?: string | null
           banner_subtext?: string | null
           created_at?: string
           created_by?: string | null
@@ -378,6 +380,7 @@ export type Database = {
         Update: {
           badge_label?: string | null
           banner_headline?: string | null
+          banner_image_path?: string | null
           banner_subtext?: string | null
           created_at?: string
           created_by?: string | null
