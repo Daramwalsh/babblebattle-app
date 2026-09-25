@@ -205,10 +205,18 @@ const Dashboard = () => {
         </div>
 
         {activeThemes.map((t) => (
-          <button
+          <div
             key={t.id}
+            role="button"
+            tabIndex={0}
             onClick={() => navigate(`/new-game?theme=${t.id}`)}
-            className={`group relative w-full overflow-hidden rounded-lg border-2 border-primary/50 text-left transition-colors ${t.banner_image_url ? "min-h-32" : "flex items-center gap-3 bg-gradient-to-r from-primary/20 to-accent/10 p-3 hover:from-primary/30"}`}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                navigate(`/new-game?theme=${t.id}`);
+              }
+            }}
+            className={`group relative w-full overflow-hidden rounded-lg border-2 border-primary/50 text-left cursor-pointer transition-colors ${t.banner_image_url ? "min-h-32" : "flex items-center gap-3 bg-gradient-to-r from-primary/20 to-accent/10 p-3 hover:from-primary/30"}`}
           >
             {t.banner_image_url && (
               <>
@@ -222,7 +230,7 @@ const Dashboard = () => {
                 {t.badge_label}
               </span>
             )}
-            <div className={`relative z-10 flex min-w-0 gap-3 ${t.banner_image_url ? "min-h-32 items-end p-4" : "items-center flex-1"}`}>
+            <div className={`relative z-10 flex min-w-0 items-center gap-3 ${t.banner_image_url ? "min-h-32 items-end p-4" : "flex-1"}`}>
               <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-foreground truncate">
@@ -237,8 +245,19 @@ const Dashboard = () => {
                   {t.badge_label}
                 </span>
               )}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate("/new-game");
+                }}
+                aria-label="Play now"
+                className="flex shrink-0 items-center gap-1.5 rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+              >
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                Play Now
+              </button>
             </div>
-          </button>
+          </div>
         ))}
 
 
@@ -408,18 +427,5 @@ const Dashboard = () => {
         </Tabs>
       </div>
 
-      {/* Floating Play Now button */}
-      <button
-        onClick={() => navigate("/new-game")}
-        aria-label="Play now"
-        className="fixed z-40 right-4 md:right-6 flex items-center gap-2 rounded-full bg-primary text-primary-foreground font-bold text-sm px-5 py-3 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
-        style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
-      >
-        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-        Play Now
-      </button>
-    </div>
-  );
-};
 
 export default Dashboard;
