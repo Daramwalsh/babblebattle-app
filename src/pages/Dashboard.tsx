@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GamesList, Game, SwipeableGameCard } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X, Flag, Shield, Sparkles } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X, Flag, Shield, Sparkles, Play } from "lucide-react";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useActiveThemes } from "@/hooks/useActiveThemes";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
@@ -407,6 +407,17 @@ const Dashboard = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Floating Play Now button */}
+      <button
+        onClick={() => navigate("/new-game")}
+        aria-label="Play now"
+        className="fixed z-40 right-4 md:right-6 flex items-center gap-2 rounded-full bg-primary text-primary-foreground font-bold text-sm px-5 py-3 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+        style={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+      >
+        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+        Play Now
+      </button>
     </div>
   );
 };
