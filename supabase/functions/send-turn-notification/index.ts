@@ -405,9 +405,22 @@ Deno.serve(async (req) => {
       const actorName = body.actor_name || "Someone";
       const gameId = body.game_id;
       const outcome = body.outcome || "ended";
+      const winnerName = body.winner_name || actorName;
+      const isGroup = Number(body.player_count || 2) > 2;
       let bodyText: string;
       let titleText: string;
-      if (type === "game_resigned" && outcome === "won") {
+      if (isGroup) {
+        titleText = outcome === "won" ? "You won! 🏆" : "Game over!";
+        if (outcome === "won") {
+          bodyText = type === "game_resigned"
+            ? "Everyone else resigned — you win!"
+            : `You beat ${actorName}! 🎉`;
+        } else if (outcome === "lost") {
+          bodyText = `${winnerName} won the game`;
+        } else {
+          bodyText = `It's a draw between ${winnerName}`;
+        }
+      } else if (type === "game_resigned" && outcome === "won") {
         titleText = "Opponent resigned!";
         bodyText = `${actorName} resigned — you win!`;
       } else if (type === "game_resigned" && outcome === "lost") {
