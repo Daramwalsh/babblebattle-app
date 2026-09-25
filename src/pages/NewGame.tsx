@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import { useActiveThemes } from "@/hooks/useActiveThemes";
 
 interface Friend {
   id: string;
@@ -34,6 +35,8 @@ const NewGame = () => {
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
   const [evilMode, setEvilMode] = useState(false);
+  const { themes: activeThemes } = useActiveThemes();
+  const [themeId, setThemeId] = useState<string>(searchParams.get("theme") || "");
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
   const [inviteUsername, setInviteUsername] = useState("");
   const [sharingInvite, setSharingInvite] = useState(false);
