@@ -828,6 +828,10 @@ export type Database = {
         Args: { p_game_id: string; p_guess: string; p_word_id: string }
         Returns: Json
       }
+      theme_players_used: {
+        Args: { p_theme_id: string; p_user_ids: string[] }
+        Returns: string[]
+      }
       warn_expiring_games: { Args: never; Returns: undefined }
     }
     Enums: {
