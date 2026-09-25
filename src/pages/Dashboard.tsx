@@ -214,19 +214,25 @@ const Dashboard = () => {
               <>
                 <img src={t.banner_image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
                 <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/20" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-background/90 via-background/60 to-transparent" />
               </>
             )}
-            <div className={`relative z-10 flex min-w-0 items-center gap-3 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
+            {t.badge_label && t.banner_image_url && (
+              <span className="absolute top-2 right-2 z-20 text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 bg-background/80">
+                {t.badge_label}
+              </span>
+            )}
+            <div className={`relative z-10 flex min-w-0 gap-3 ${t.banner_image_url ? "min-h-32 items-end p-4" : "items-center flex-1"}`}>
               <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-foreground truncate">
-                {t.banner_headline || `Play the ${t.title} theme`}
-              </p>
-              {(t.banner_subtext || t.description) && (
-                <p className="text-xs text-muted-foreground truncate">{t.banner_subtext || t.description}</p>
-              )}
+                <p className="text-sm font-bold text-foreground truncate">
+                  {t.banner_headline || `Play the ${t.title} theme`}
+                </p>
+                {(t.banner_subtext || t.description) && (
+                  <p className="text-xs text-muted-foreground truncate">{t.banner_subtext || t.description}</p>
+                )}
               </div>
-              {t.badge_label && (
+              {t.badge_label && !t.banner_image_url && (
                 <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
                   {t.badge_label}
                 </span>
