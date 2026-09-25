@@ -174,6 +174,38 @@ const Admin = () => {
     }
   };
 
+  const downloadTemplate = () => {
+    const template = {
+      _readme: [
+        "Populate the \"words\" array with your theme words and upload this file.",
+        "Rules: letters only (A-Z), 2 to 10 characters, no spaces, numbers or punctuation.",
+        "Duplicates are removed automatically and words are stored uppercase.",
+        "Aim for 60+ words so boards are full and varied.",
+      ],
+      recommendedMix: {
+        "2-3 letters": "at least 10 words - these fill the small gaps between longer words",
+        "4 letters": "at least 12 words",
+        "5 letters": "at least 15 words - the backbone of the board",
+        "6 letters": "at least 12 words",
+        "7-8 letters": "around 8 words - the big scoring words",
+        "9-10 letters": "around 5 words - rare but exciting finds",
+      },
+      words: [
+        "HERO", "VILLAIN", "CAPE", "MASK", "POWER", "SHIELD", "LASER", "FLIGHT",
+        "SIDEKICK", "Lair".toUpperCase(), "COMIC", "BATTLE", "RESCUE", "GADGET",
+        "MUTANT", "ORIGIN", "SIGNAL", "TRIDENT", "COWL", "ARCHFOE", "TEAM", "DUO",
+        "SUPER", "MIGHT", "BRAVE", "QUEST", "ARMOR", "BLAST", "STORM", "TITAN",
+      ],
+    };
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "theme-words-template.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSaveTheme = async () => {
     if (!draft) return;
     const words = draft.words;
