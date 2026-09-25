@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { History, Info, ZoomIn, ZoomOut, CircleFadingPlus } from "lucide-react";
+import { History, Info, ZoomIn, ZoomOut, CircleFadingPlus, Skull } from "lucide-react";
 import { getCellsForWord } from "@/lib/wordSearchGenerator";
 import { getScrabbleLetterValue, getLetterMultiplier, getWordMultiplier } from "@/lib/scrabbleValues";
 import type { GameWord } from "@/types/game";
@@ -23,9 +23,10 @@ interface GameToolbarProps {
   board: BoardCell[][];
   solvedCells: Set<string>;
   confirmedCorrect: Map<string, Map<number, string>>;
+  evilMode?: boolean;
 }
 
-const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells, confirmedCorrect }: GameToolbarProps) => {
+const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, showHistory, onToggleHistory, showDefinition, onToggleDefinition, isZoomed, onToggleZoom, dictionary, board, solvedCells, confirmedCorrect, evilMode }: GameToolbarProps) => {
   const activeWord = activeWordId ? words.find(w => w.id === activeWordId) : null;
 
   // Derive word text only when the word is actually solved or all its cells are known via crossovers.
@@ -85,6 +86,11 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
 
         {/* Buttons */}
         <div className="flex items-center gap-2">
+          {evilMode && (
+            <span title="Evil Mode" aria-label="Evil Mode enabled" className="flex items-center justify-center text-destructive">
+              <Skull className="h-4 w-4" />
+            </span>
+          )}
           {wordGuesses.length > 0 && (
             <button
               onClick={onToggleHistory}
