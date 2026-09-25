@@ -39,6 +39,8 @@ const Dashboard = () => {
   const [profile, setProfile] = useState<import('@/types/game').ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
+  const { isAdmin } = useIsAdmin();
+  const { themes: activeThemes } = useActiveThemes();
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
   const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
