@@ -17,7 +17,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Loader2, Home, Sparkles, Skull } from 'lucide-react';
+import { Loader2, Home, Sparkles } from 'lucide-react';
 import GameMenu from '@/components/game/GameMenu';
 import GameOverOverlay from '@/components/game/GameOverOverlay';
 import GameChat from '@/components/game/GameChat';
@@ -1147,6 +1147,7 @@ const Game = () => {
               board={board}
               solvedCells={solvedCells}
               confirmedCorrect={confirmedCorrect}
+              evilMode={!!game.evil_mode}
             />
           </div>
         )}
