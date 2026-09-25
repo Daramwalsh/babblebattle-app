@@ -438,9 +438,14 @@ const Admin = () => {
 
           {/* ---------------- Themes ---------------- */}
           <TabsContent value="themes" className="space-y-3 mt-4">
-            <Button onClick={openNewTheme} className="w-full">
-              <Plus className="h-4 w-4 mr-2" /> New theme
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={openNewTheme} className="flex-1">
+                <Plus className="h-4 w-4 mr-2" /> New theme
+              </Button>
+              <Button onClick={downloadTemplate} variant="outline" className="flex-1">
+                <Download className="h-4 w-4 mr-2" /> Download template
+              </Button>
+            </div>
             {themes.map((t) => {
               const now = Date.now();
               const live = t.is_active && now >= new Date(t.start_date).getTime() && now <= new Date(t.end_date).getTime();
