@@ -18,7 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GamesList, Game, SwipeableGameCard } from "@/components/dashboard/GamesList";
 import { GameInvites } from "@/components/dashboard/GameInvites";
 import { FriendsList } from "@/components/dashboard/FriendsList";
-import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X, Flag } from "lucide-react";
+import { LogOut, Plus, User as UserIcon, Bell, ChevronDown, UserPlus, Check, X, Flag, Shield, Sparkles } from "lucide-react";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useActiveThemes } from "@/hooks/useActiveThemes";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -37,6 +39,8 @@ const Dashboard = () => {
   const [profile, setProfile] = useState<import('@/types/game').ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
+  const { isAdmin } = useIsAdmin();
+  const { themes: activeThemes } = useActiveThemes();
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
   const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
@@ -188,12 +192,41 @@ const Dashboard = () => {
               <DropdownMenuItem onClick={() => navigate("/profile")}>
                 <UserIcon className="mr-2 h-4 w-4" />View Profile
               </DropdownMenuItem>
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => navigate("/admin")}>
+                  <Shield className="mr-2 h-4 w-4" />Admin Panel
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {activeThemes.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => navigate(`/new-game?theme=${t.id}`)}
+            className="w-full flex items-center gap-3 rounded-lg border-2 border-primary/50 bg-gradient-to-r from-primary/20 to-accent/10 p-3 text-left hover:from-primary/30 transition-colors"
+          >
+            <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-foreground truncate">
+                {t.banner_headline || `Play the ${t.title} theme`}
+              </p>
+              {(t.banner_subtext || t.description) && (
+                <p className="text-xs text-muted-foreground truncate">{t.banner_subtext || t.description}</p>
+              )}
+            </div>
+            {t.badge_label && (
+              <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0">
+                {t.badge_label}
+              </span>
+            )}
+          </button>
+        ))}
+
 
         {showNotifBanner && (
           <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 p-3">

@@ -80,7 +80,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
       guessState.userIdRef.current = user.id;
 
       const { data, error } = await (supabase.from('games').select(`
-        id, status, created_at, updated_at, board_seed, current_turn_user_id,
+        id, status, created_at, updated_at, board_seed, current_turn_user_id, theme_id,
         game_participants(user_id, score, status, turn_order, resigned, profiles(display_name, avatar_url))
       `) as any).eq('id', gameId).single();
 
@@ -99,7 +99,23 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
         loadDictionary(dictType),
         loadWordPool(dictType),
       ]);
-      setDictionary(loadedDictionary);
+
+      // Themed games: the board is built strictly from the theme's word list,
+      // and those words are always accepted as valid guesses.
+      let activeDictionary = loadedDictionary;
+      let activeWordPool = loadedWordPool;
+      const themeId = (data as any).theme_id as string | null;
+      if (themeId) {
+        const { data: themeRow } = await (supabase.from('game_themes') as any)
+          .select('words').eq('id', themeId).maybeSingle();
+        const themeWords: string[] = (themeRow?.words || []).map((w: string) => w.toUpperCase());
+        if (themeWords.length > 0) {
+          activeWordPool = new Set(themeWords);
+          activeDictionary = new Set([...loadedDictionary, ...themeWords]);
+        }
+      }
+      setDictionary(activeDictionary);
+
 
       const { data: existingWords, error: wordsError } = await supabase
         .from('game_words_safe').select('*').eq('game_id', gameId);
@@ -119,7 +135,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
           data.board_seed
         );
       } else {
-        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, loadedDictionary, loadedWordPool);
+        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, activeDictionary, activeWordPool);
         finalBoard = generatedBoard;
         const wordsToInsert = generatedWords.map(w => ({
           game_id: gameId, word: w.word, start_row: w.startRow, start_col: w.startCol, direction: w.direction, points: w.points,

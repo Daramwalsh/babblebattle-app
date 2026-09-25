@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import { useActiveThemes } from "@/hooks/useActiveThemes";
 
 interface Friend {
   id: string;
@@ -34,6 +35,8 @@ const NewGame = () => {
   const [userId, setUserId] = useState<string>("");
   const [dictionary, setDictionary] = useState<string>("international");
   const [evilMode, setEvilMode] = useState(false);
+  const { themes: activeThemes } = useActiveThemes();
+  const [themeId, setThemeId] = useState<string>(searchParams.get("theme") || "");
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
   const [inviteUsername, setInviteUsername] = useState("");
   const [sharingInvite, setSharingInvite] = useState(false);
@@ -176,6 +179,7 @@ const NewGame = () => {
           dictionary,
           max_players: isMultiplayer ? selectedFriends.length + 1 : 1,
           evil_mode: evilMode,
+          theme_id: themeId || null,
         } as any)
         .select()
         .single();
@@ -305,11 +309,46 @@ const NewGame = () => {
               </div>
             )}
 
+            {activeThemes.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles className="h-5 w-5 text-muted-foreground" />
+                  <h3 className="font-semibold">Theme</h3>
+                </div>
+                <div className="space-y-3">
+                  <button
+                    onClick={() => setThemeId("")}
+                    className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
+                      themeId === "" ? "border-primary bg-primary/10" : "border-border bg-muted"
+                    }`}
+                  >
+                    <p className="font-medium">No theme</p>
+                    <p className="text-sm text-muted-foreground">Standard words from the dictionary</p>
+                  </button>
+                  {activeThemes.map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => setThemeId(t.id)}
+                      className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
+                        themeId === t.id ? "border-primary bg-primary/10" : "border-border bg-muted"
+                      }`}
+                    >
+                      <p className="font-medium">{t.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {t.description || `Every word fits the ${t.title} theme`}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <BookOpen className="h-5 w-5 text-muted-foreground" />
                 <h3 className="font-semibold">Dictionary</h3>
               </div>
+
               <RadioGroup value={dictionary} onValueChange={setDictionary} className="space-y-3">
                 <div className="flex items-center space-x-3 p-3 rounded-lg border bg-muted hover:bg-accent/5 transition-colors">
                   <RadioGroupItem value="international" id="dict-international" />

@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import NewGame from "./pages/NewGame";
 import Game from "./pages/Game";
 import Profile from "./pages/Profile";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
@@ -41,6 +42,7 @@ const App = () => (
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/:profileId" element={<Profile />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
