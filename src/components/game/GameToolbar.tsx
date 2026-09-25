@@ -86,6 +86,11 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
 
         {/* Buttons */}
         <div className="flex items-center gap-2">
+          {evilMode && (
+            <span title="Evil Mode" aria-label="Evil Mode enabled" className="flex items-center justify-center text-destructive">
+              <Skull className="h-4 w-4" />
+            </span>
+          )}
           {wordGuesses.length > 0 && (
             <button
               onClick={onToggleHistory}
