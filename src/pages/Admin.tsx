@@ -192,7 +192,7 @@ const Admin = () => {
       },
       words: [
         "HERO", "VILLAIN", "CAPE", "MASK", "POWER", "SHIELD", "LASER", "FLIGHT",
-        "SIDEKICK", "Lair".toUpperCase(), "COMIC", "BATTLE", "RESCUE", "GADGET",
+        "SIDEKICK", "LAIR", "COMIC", "BATTLE", "RESCUE", "GADGET",
         "MUTANT", "ORIGIN", "SIGNAL", "TRIDENT", "COWL", "ARCHFOE", "TEAM", "DUO",
         "SUPER", "MIGHT", "BRAVE", "QUEST", "ARMOR", "BLAST", "STORM", "TITAN",
       ],
@@ -506,9 +506,17 @@ const Admin = () => {
                   className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
                 />
-                <Button variant="outline" className="w-full" onClick={() => fileRef.current?.click()}>
-                  <Upload className="h-4 w-4 mr-2" /> Choose file
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => fileRef.current?.click()}>
+                    <Upload className="h-4 w-4 mr-2" /> Choose file
+                  </Button>
+                  <Button variant="outline" className="flex-1" onClick={downloadTemplate}>
+                    <Download className="h-4 w-4 mr-2" /> Download template
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The template is a JSON file with example words and the recommended spread of word lengths for a good board mix.
+                </p>
                 {parsed && (
                   <div className="text-xs space-y-1 p-3 rounded-lg border bg-muted">
                     <p className="font-medium text-foreground">{parsed.words.length} usable words</p>
