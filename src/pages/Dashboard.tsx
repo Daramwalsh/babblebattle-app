@@ -221,8 +221,8 @@ const Dashboard = () => {
             {t.banner_image_url && (
               <>
                 <img src={t.banner_image_url} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
-                <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/70 to-background/20" />
-                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-background/90 via-background/60 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/50 to-background/10" />
+                <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-background/75 via-background/45 to-transparent" />
               </>
             )}
             {t.badge_label && t.banner_image_url && (
@@ -230,32 +230,34 @@ const Dashboard = () => {
                 {t.badge_label}
               </span>
             )}
-            <div className={`relative z-10 flex min-w-0 items-end gap-3 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
-              <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-foreground leading-snug break-words">
+            <div className={`relative z-10 flex min-w-0 flex-col justify-end gap-1 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <p className="min-w-0 flex-1 text-sm font-bold text-foreground leading-snug break-words">
                   {t.banner_headline || `Play the ${t.title} theme`}
                 </p>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate("/new-game");
+                  }}
+                  aria-label="Play now"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+                >
+                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                  Play Now
+                </button>
+              </div>
+              <div className="flex min-w-0 items-center gap-3 pl-8">
                 {(t.banner_subtext || t.description) && (
-                  <p className="text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
+                  <p className="min-w-0 flex-1 text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
+                )}
+                {t.badge_label && !t.banner_image_url && (
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
+                    {t.badge_label}
+                  </span>
                 )}
               </div>
-              {t.badge_label && !t.banner_image_url && (
-                <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
-                  {t.badge_label}
-                </span>
-              )}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate("/new-game");
-                }}
-                aria-label="Play now"
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
-              >
-                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                Play Now
-              </button>
             </div>
           </div>
         ))}
