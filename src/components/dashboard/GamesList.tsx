@@ -209,7 +209,12 @@ export const SwipeableGameCard = ({
       <div className="relative border border-border rounded-lg bg-card transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
         onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
-        
+
+        {unreadCount > 0 && (
+          <span className="absolute top-1.5 right-1.5 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-destructive-foreground pointer-events-none">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
         {isExpiring && (
           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-red-500/20 text-red-400 text-xs font-bold border-b border-red-500/30 rounded-t-lg">
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -298,11 +303,6 @@ export const SwipeableGameCard = ({
               </div>
             )}
           </div>
-          {unreadCount > 0 && (
-            <span className="ml-4 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-destructive-foreground">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
           {isActive && (
             <div className="flex items-center gap-1.5">
               <Clock className={`h-4 w-4 ${timeColor}`} />
