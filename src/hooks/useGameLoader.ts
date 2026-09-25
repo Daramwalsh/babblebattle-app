@@ -135,7 +135,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
           data.board_seed
         );
       } else {
-        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, loadedDictionary, loadedWordPool);
+        const { board: generatedBoard, words: generatedWords } = generateBoard(data.board_seed, 15, activeDictionary, activeWordPool);
         finalBoard = generatedBoard;
         const wordsToInsert = generatedWords.map(w => ({
           game_id: gameId, word: w.word, start_row: w.startRow, start_col: w.startCol, direction: w.direction, points: w.points,
