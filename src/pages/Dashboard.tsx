@@ -240,7 +240,7 @@ const Dashboard = () => {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate("/new-game");
+                      navigate(`/new-game?theme=${t.id}`);
                     }}
                     aria-label="Play now"
                     className="row-span-2 flex shrink-0 items-center gap-1.5 self-end whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
@@ -262,7 +262,7 @@ const Dashboard = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate("/new-game");
+                        navigate(`/new-game?theme=${t.id}`);
                       }}
                       aria-label="Play now"
                       className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
