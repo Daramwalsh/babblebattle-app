@@ -304,7 +304,14 @@ const Admin = () => {
 
   const handleDeleteTheme = async () => {
     if (!deleteTheme) return;
-    await supabase.from("game_themes").delete().eq("id", deleteTheme.id);
+    const { error } = await supabase.from("game_themes").delete().eq("id", deleteTheme.id);
+    if (error) {
+      toast({ title: "Couldn't delete the theme", description: error.message, variant: "destructive" });
+      return;
+    }
+    if (deleteTheme.banner_image_path) {
+      await supabase.storage.from("theme-banners").remove([deleteTheme.banner_image_path]);
+    }
     setDeleteTheme(null);
     loadAll();
   };
