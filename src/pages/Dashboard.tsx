@@ -230,7 +230,7 @@ const Dashboard = () => {
                 {t.badge_label}
               </span>
             )}
-            <div className={`relative z-10 flex min-w-0 flex-col justify-end gap-1 ${t.banner_image_url ? "min-h-32 p-4" : "flex-1"}`}>
+            <div className={`relative z-10 flex min-w-0 flex-col justify-end gap-1 ${t.banner_image_url ? "absolute inset-x-0 bottom-0 p-4" : "flex-1"}`}>
               <div className="flex min-w-0 items-center gap-3">
                 <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <p className="min-w-0 flex-1 text-sm font-bold text-foreground leading-snug break-words">
