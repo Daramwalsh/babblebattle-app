@@ -19,7 +19,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload,
+  Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload, Download,
   Pencil, Trash2, Plus, Search, AlertTriangle,
 } from "lucide-react";
 import type { GameTheme } from "@/hooks/useActiveThemes";
