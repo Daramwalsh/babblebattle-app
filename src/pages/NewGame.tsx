@@ -37,6 +37,8 @@ const NewGame = () => {
   const [evilMode, setEvilMode] = useState(false);
   const { themes: activeThemes } = useActiveThemes();
   const [themeId, setThemeId] = useState<string>(searchParams.get("theme") || "");
+  const [myUsedThemes, setMyUsedThemes] = useState<string[]>([]);
+  const [usedFriendIds, setUsedFriendIds] = useState<string[]>([]);
   const [gameMode, setGameMode] = useState<"solo" | "multiplayer">(inviteFriendId ? "multiplayer" : "multiplayer");
   const [inviteUsername, setInviteUsername] = useState("");
   const [sharingInvite, setSharingInvite] = useState(false);
@@ -163,6 +165,30 @@ const NewGame = () => {
 
     fetchFriends();
   }, [navigate, inviteFriendId]);
+
+  // Themes can be played once per player (finished or ongoing game).
+  useEffect(() => {
+    if (!userId || activeThemes.length === 0) return;
+    Promise.all(activeThemes.map(async (t) => {
+      const { data } = await (supabase.rpc as any)("theme_players_used", { p_theme_id: t.id, p_user_ids: [userId] });
+      return (data as string[] | null)?.length ? t.id : null;
+    })).then((ids) => {
+      const used = ids.filter((x): x is string => !!x);
+      setMyUsedThemes(used);
+      setThemeId((cur) => (used.includes(cur) ? "" : cur));
+    });
+  }, [userId, activeThemes]);
+
+  useEffect(() => {
+    if (!themeId || friends.length === 0) { setUsedFriendIds([]); return; }
+    (supabase.rpc as any)("theme_players_used", {
+      p_theme_id: themeId, p_user_ids: friends.map((f) => f.friend_id),
+    }).then(({ data }: { data: string[] | null }) => {
+      const used = data || [];
+      setUsedFriendIds(used);
+      setSelectedFriends((cur) => cur.filter((id) => !used.includes(id)));
+    });
+  }, [themeId, friends]);
 
   const handleCreateGame = async () => {
     const isMultiplayer = gameMode === "multiplayer" && selectedFriends.length > 0;
@@ -328,14 +354,17 @@ const NewGame = () => {
                   {activeThemes.map((t) => (
                     <button
                       key={t.id}
+                      disabled={myUsedThemes.includes(t.id)}
                       onClick={() => setThemeId(t.id)}
-                      className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
+                      className={`w-full text-left p-3 rounded-lg border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                         themeId === t.id ? "border-primary bg-primary/10" : "border-border bg-muted"
                       }`}
                     >
                       <p className="font-medium">{t.title}</p>
                       <p className="text-sm text-muted-foreground">
-                        {t.description || `Every word fits the ${t.title} theme`}
+                        {myUsedThemes.includes(t.id)
+                          ? "You've already played this theme"
+                          : t.description || `Every word fits the ${t.title} theme`}
                       </p>
                     </button>
                   ))}
@@ -431,11 +460,13 @@ const NewGame = () => {
                 <div className="space-y-3">
                   {friends.map((friend) => {
                     const checked = selectedFriends.includes(friend.friend_id);
+                    const themeUsed = usedFriendIds.includes(friend.friend_id);
                     return (
                       <button
                         key={friend.id}
+                        disabled={themeUsed}
                         onClick={() => toggleFriend(friend.friend_id)}
-                        className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors ${
+                        className={`w-full flex items-center gap-3 p-3 rounded-lg border text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                           checked ? "border-primary bg-primary/10" : "bg-muted hover:bg-accent/5"
                         }`}
                       >
@@ -449,7 +480,7 @@ const NewGame = () => {
                         <span className="flex-1 min-w-0">
                           <p className="font-medium truncate">{friend.friend_profile.display_name}</p>
                           <p className="text-sm text-muted-foreground truncate">
-                            @{friend.friend_profile.username}
+                            {themeUsed ? "Already played this theme" : `@${friend.friend_profile.username}`}
                           </p>
                         </span>
                       </button>

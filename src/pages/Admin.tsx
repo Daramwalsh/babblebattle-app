@@ -201,14 +201,28 @@ const Admin = () => {
     if (bannerFileRef.current) bannerFileRef.current.value = "";
   };
 
-  const handleFile = async (file: File) => {
-    const text = await file.text();
-    const result = parseThemeFile(file.name, text);
+  const applyWordText = (name: string, text: string) => {
+    const result = parseThemeFile(name, text);
     setParsed(result);
     setDraft(d => (d ? { ...d, words: result.words } : d));
     if (result.words.length === 0) {
-      toast({ title: "No words found", description: "Check the file has one word per line or a list of words.", variant: "destructive" });
+      toast({ title: "No words found", description: "Check the list has one word per line or a JSON list of words.", variant: "destructive" });
     }
+  };
+
+  const handleFile = async (file: File) => applyWordText(file.name, await file.text());
+
+  const [pastedJson, setPastedJson] = useState("");
+  const handlePasteApply = () => {
+    const text = pastedJson.trim();
+    if (!text) return;
+    if (text.startsWith("{") || text.startsWith("[")) {
+      try { JSON.parse(text); } catch {
+        toast({ title: "Invalid JSON", description: "Check the pasted text is valid JSON.", variant: "destructive" });
+        return;
+      }
+    }
+    applyWordText("pasted.json", text);
   };
 
   const downloadTemplate = () => {
@@ -623,6 +637,14 @@ const Admin = () => {
                 <p className="text-xs text-muted-foreground">
                   The template is a JSON file with example words and the recommended spread of word lengths for a good board mix.
                 </p>
+                <Label htmlFor="theme-paste" className="pt-2 block">Or paste JSON</Label>
+                <Textarea id="theme-paste" rows={4} value={pastedJson}
+                  placeholder='{ "words": ["HERO", "CAPE", "MASK"] }'
+                  className="font-mono text-xs"
+                  onChange={(e) => setPastedJson(e.target.value)} />
+                <Button variant="outline" className="w-full" disabled={!pastedJson.trim()} onClick={handlePasteApply}>
+                  Use pasted words
+                </Button>
                 {parsed && (
                   <div className="text-xs space-y-1 p-3 rounded-lg border bg-muted">
                     <p className="font-medium text-foreground">{parsed.words.length} usable words</p>
