@@ -231,33 +231,58 @@ const Dashboard = () => {
               </span>
             )}
             <div className={`z-10 flex min-w-0 flex-col justify-start gap-1 ${t.banner_image_url ? "absolute inset-x-0 bottom-0 px-4 pb-1 pt-4" : "relative flex-1"}`}>
-              <div className="flex min-w-0 items-center gap-3">
-                <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                <p className="min-w-0 flex-1 text-sm font-bold text-foreground leading-snug break-words">
-                  {t.banner_headline || `Play the ${t.title} theme`}
-                </p>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate("/new-game");
-                  }}
-                  aria-label="Play now"
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
-                >
-                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                  Play Now
-                </button>
-              </div>
-              <div className="flex min-w-0 items-center gap-3 pl-8">
-                {(t.banner_subtext || t.description) && (
-                  <p className="min-w-0 flex-1 text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
-                )}
-                {t.badge_label && !t.banner_image_url && (
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
-                    {t.badge_label}
-                  </span>
-                )}
-              </div>
+              {t.banner_image_url ? (
+                <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                  <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <p className="min-w-0 text-sm font-bold text-foreground leading-snug break-words">
+                    {t.banner_headline || `Play the ${t.title} theme`}
+                  </p>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate("/new-game");
+                    }}
+                    aria-label="Play now"
+                    className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+                  >
+                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                    Play Now
+                  </button>
+                  {(t.banner_subtext || t.description) && (
+                    <p className="col-start-2 min-w-0 text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Sparkles className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    <p className="min-w-0 flex-1 text-sm font-bold text-foreground leading-snug break-words">
+                      {t.banner_headline || `Play the ${t.title} theme`}
+                    </p>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate("/new-game");
+                      }}
+                      aria-label="Play now"
+                      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary text-primary-foreground font-bold text-sm px-4 py-2 shadow-lg shadow-primary/40 hover:bg-primary/90 active:scale-95 transition-all"
+                    >
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      Play Now
+                    </button>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-3 pl-8">
+                    {(t.banner_subtext || t.description) && (
+                      <p className="min-w-0 flex-1 text-xs text-muted-foreground leading-snug break-words">{t.banner_subtext || t.description}</p>
+                    )}
+                    {t.badge_label && (
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-primary border border-primary/50 rounded-full px-2 py-0.5 shrink-0 bg-background/80">
+                        {t.badge_label}
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         ))}
