@@ -1007,20 +1007,14 @@ const Game = () => {
               <img src={themeBoardBannerUrl} alt={themeTitle ? `${themeTitle} game banner` : 'Themed game banner'} className="block h-auto w-full" />
               <div className="absolute inset-y-0 left-0 flex max-w-full items-center gap-1 bg-black/55 px-2 backdrop-blur-[1px]">
                 <Sparkles className="h-3 w-3 shrink-0 text-white/90" aria-hidden="true" />
-                <span className="shrink-0 text-[10px] font-semibold tracking-wide text-white/90">THEMED</span>
-                {themeTitle && (
-                  <>
-                    <span className="text-[10px] text-white/60" aria-hidden="true">·</span>
-                    <span className="min-w-0 truncate text-[10px] font-semibold tracking-wide text-white/90">{themeTitle}</span>
-                  </>
-                )}
+                <span className="shrink-0 text-[10px] font-semibold tracking-wide text-white/90">Theme: {themeTitle || 'Themed game'}</span>
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 pb-0.5 text-[11px] font-semibold leading-tight" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
               <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l-2 border-primary bg-primary/10 px-2 py-1 text-foreground">
                 <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
-                <span className="shrink-0 text-primary">THEMED</span>
+                <span className="shrink-0 text-primary">Theme:</span>
                 <span className="min-w-0 break-words">{themeTitle || 'Themed game'}</span>
               </div>
             </div>
