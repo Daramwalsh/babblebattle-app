@@ -291,20 +291,10 @@ export const SwipeableGameCard = ({
                 <p className="text-xs text-muted-foreground">{opponent.profiles.display_name} declined</p>
               )}
             </div>
-            {/* Labels column — sits above the time since last play */}
+            {/* Right column — status text and time since last play */}
             <div className="flex flex-col items-end justify-center gap-1.5 self-center shrink-0">
-              {(iResigned || !isActive) && (
+              {!isActive && (
                 <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
-              )}
-              {game.theme_id && (
-                <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
-                </Badge>
-              )}
-              {game.evil_mode && (
-                <Badge variant="destructive" className="gap-1">
-                  <Skull className="h-3 w-3" /> Evil
-                </Badge>
               )}
               {topStatusText && (
                 <span className="text-xs text-muted-foreground text-right">{topStatusText}</span>
@@ -318,14 +308,34 @@ export const SwipeableGameCard = ({
             </div>
           </div>
 
-          {isActive && lastGuess && (
-            <p className="text-xs font-semibold text-foreground/80 mt-2">
-              {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
-            </p>
-          )}
           {isActive && (
-            <div className="mt-1 text-xs text-muted-foreground">
-              {formatStartDate(game.created_at)}
+            <div className="mt-2 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                {lastGuess && (
+                  <p className="text-xs font-semibold text-foreground/80">
+                    {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
+                  </p>
+                )}
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {formatStartDate(game.created_at)}
+                </div>
+              </div>
+              {/* Labels — bottom-right, beside played/started lines */}
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                {iResigned && (
+                  <Badge variant="destructive">resigned</Badge>
+                )}
+                {game.theme_id && (
+                  <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
+                    <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
+                  </Badge>
+                )}
+                {game.evil_mode && (
+                  <Badge variant="destructive" className="gap-1">
+                    <Skull className="h-3 w-3" /> Evil
+                  </Badge>
+                )}
+              </div>
             </div>
           )}
         </div>
