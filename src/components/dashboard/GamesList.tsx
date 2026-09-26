@@ -226,7 +226,7 @@ export const SwipeableGameCard = ({
           <div className="flex items-stretch gap-3">
 
             {/* Players & scores box */}
-            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[260px] shrink-0 self-center">
+            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[280px] shrink-0 self-center">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
