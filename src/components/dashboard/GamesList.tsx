@@ -321,7 +321,7 @@ export const SwipeableGameCard = ({
                 </div>
               </div>
               {/* Labels — bottom-right, beside played/started lines */}
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div className="flex flex-row items-center gap-1.5 shrink-0">
                 {iResigned && (
                   <Badge variant="destructive">resigned</Badge>
                 )}
