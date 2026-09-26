@@ -228,31 +228,10 @@ export const SwipeableGameCard = ({
         )}
 
         <div className="p-4 pb-3">
-          {/* Game tags row — sits above the names box */}
-          {(iResigned || !isActive || game.theme_id || game.evil_mode || topStatusText) && (
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              {(iResigned || !isActive) && (
-                <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
-              )}
-              {game.theme_id && (
-                <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
-                </Badge>
-              )}
-              {game.evil_mode && (
-                <Badge variant="destructive" className="gap-1">
-                  <Skull className="h-3 w-3" /> Evil
-                </Badge>
-              )}
-              {topStatusText && (
-                <span className="text-xs text-muted-foreground">{topStatusText}</span>
-              )}
-            </div>
-          )}
-
           <div className="flex items-stretch gap-3">
+
             {/* Players & scores box */}
-            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 min-w-[150px] max-w-[220px] shrink-0 self-center">
+            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[190px] shrink-0 self-center">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
@@ -263,7 +242,7 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className={`text-sm font-semibold break-all capitalize ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                    <span className={`text-sm font-semibold break-all uppercase ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       {p.user_id === userId ? "You" : p.profiles.display_name}
                     </span>
                   </div>
@@ -276,7 +255,7 @@ export const SwipeableGameCard = ({
                     const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
                     return (
                       <div key={p.user_id} className="flex items-start justify-between gap-2">
-                        <span className={`text-sm break-all capitalize leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                        <span className={`text-sm break-all uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                           {isYou ? "You" : p.profiles.display_name}
                         </span>
                         <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
@@ -312,12 +291,31 @@ export const SwipeableGameCard = ({
                 <p className="text-xs text-muted-foreground">{opponent.profiles.display_name} declined</p>
               )}
             </div>
-            {isActive && (
-              <div className="flex items-center self-center">
-                <Clock className={`h-4 w-4 ${timeColor}`} />
-                <span className={`ml-1 font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
-              </div>
-            )}
+            {/* Labels column — sits above the time since last play */}
+            <div className="flex flex-col items-end justify-center gap-1.5 self-center shrink-0">
+              {(iResigned || !isActive) && (
+                <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              )}
+              {game.theme_id && (
+                <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
+                </Badge>
+              )}
+              {game.evil_mode && (
+                <Badge variant="destructive" className="gap-1">
+                  <Skull className="h-3 w-3" /> Evil
+                </Badge>
+              )}
+              {topStatusText && (
+                <span className="text-xs text-muted-foreground text-right">{topStatusText}</span>
+              )}
+              {isActive && (
+                <div className="flex items-center">
+                  <Clock className={`h-4 w-4 ${timeColor}`} />
+                  <span className={`ml-1 font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
+                </div>
+              )}
+            </div>
           </div>
 
           {isActive && lastGuess && (
