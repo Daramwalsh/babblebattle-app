@@ -77,7 +77,7 @@ export function useActiveThemes(userId?: string | null) {
     };
     load();
     return () => { cancelled = true; };
-  }, []);
+  }, [userId]);
 
   return { themes, loading };
 }
