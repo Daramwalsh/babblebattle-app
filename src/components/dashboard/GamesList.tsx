@@ -255,11 +255,6 @@ export const SwipeableGameCard = ({
                 <span className="text-xs text-muted-foreground">{topStatusText}</span>
               )}
             </div>
-            {isActive && lastGuess && (
-              <p className="text-xs text-muted-foreground mb-1">
-                {lastGuessPlayerName} played <span className="font-semibold uppercase">{lastGuess.guess}</span>
-              </p>
-            )}
             <div className="flex items-center gap-2 text-sm">
               <Users className="h-4 w-4 text-muted-foreground" />
               <span>
@@ -279,6 +274,11 @@ export const SwipeableGameCard = ({
                 }
               </span>
             </div>
+            {isActive && lastGuess && (
+              <p className="text-xs font-semibold text-foreground/80 mt-1">
+                {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
+              </p>
+            )}
             {isPendingGame && (
               <div className="mt-2 space-y-1">
                 {isCreator && pendingPlayers.length > 0 && (
