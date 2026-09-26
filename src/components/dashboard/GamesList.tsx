@@ -223,10 +223,12 @@ export const SwipeableGameCard = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between p-4">
+        <div className="flex items-center justify-between p-4 pb-3">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <Badge variant={iResigned ? "destructive" : game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              {(iResigned || !isActive) && (
+                <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              )}
               {game.theme_id && (
                 <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
                   <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
@@ -237,19 +239,9 @@ export const SwipeableGameCard = ({
                   <Skull className="h-3 w-3" /> Evil
                 </Badge>
               )}
-              <span className="text-xs text-muted-foreground">
-                {isPendingGame
-                  ? "Get ready!"
-                  : !isActive && opponent && acceptedPlayers.length > 1
-                    ? isGroupGame
-                      ? groupOutcome
-                      : myScore > opponentScore
-                        ? "You won!"
-                        : myScore < opponentScore
-                          ? `${opponent.profiles.display_name} won`
-                          : "It's a draw"
-                    : formatStartDate(game.created_at)}
-              </span>
+              {topStatusText && (
+                <span className="text-xs text-muted-foreground">{topStatusText}</span>
+              )}
             </div>
             {isActive && lastGuess && (
               <p className="text-xs text-muted-foreground mb-1">
