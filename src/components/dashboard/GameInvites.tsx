@@ -2,7 +2,8 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Check, X } from "lucide-react";
+import { Check, X, Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
 interface GameInvite {
@@ -12,6 +13,7 @@ interface GameInvite {
   game: {
     id: string;
     created_at: string;
+    theme_id: string | null;
     created_by_profile: { display_name: string } | null;
   };
 }
@@ -25,7 +27,7 @@ export const GameInvites = ({ userId }: { userId: string }) => {
   const fetchInvites = useCallback(async () => {
     const { data, error } = await (supabase
       .from("game_participants")
-      .select("id, game_id, status, games(id, created_at, created_by)") as any)
+       .select("id, game_id, status, games(id, created_at, created_by, theme_id)") as any)
       .eq("user_id", userId)
       .eq("status", "pending");
 
@@ -54,6 +56,7 @@ export const GameInvites = ({ userId }: { userId: string }) => {
       game: {
         id: d.games?.id,
         created_at: d.games?.created_at,
+         theme_id: d.games?.theme_id ?? null,
         created_by_profile: profileMap.get(d.games?.created_by) || null,
       },
     }));
@@ -154,6 +157,11 @@ export const GameInvites = ({ userId }: { userId: string }) => {
             <p className="font-medium text-sm">
               {invite.game.created_by_profile?.display_name || "Someone"} invited you to a game
             </p>
+             {invite.game.theme_id && (
+               <Badge variant="outline" className="mt-1 gap-1 border-primary/50 text-primary">
+                 <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
+               </Badge>
+             )}
             <p className="text-xs text-muted-foreground">
               {new Date(invite.game.created_at).toLocaleDateString()}
             </p>

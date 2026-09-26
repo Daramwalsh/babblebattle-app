@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull } from "lucide-react";
+import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -32,6 +32,7 @@ export interface Game {
   current_turn_user_id: string | null;
   stats_recorded: boolean;
   evil_mode?: boolean | null;
+  theme_id?: string | null;
   participants: { user_id: string; score: number; status: string; resigned?: boolean | null; profiles: { display_name: string } }[];
   guesses: GameGuess[];
 }
@@ -226,6 +227,11 @@ export const SwipeableGameCard = ({
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
               <Badge variant={iResigned ? "destructive" : game.status === "active" ? "default" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              {game.theme_id && (
+                <Badge variant="outline" className="gap-1 border-primary/50 text-primary">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Themed
+                </Badge>
+              )}
               {game.evil_mode && (
                 <Badge variant="destructive" className="gap-1">
                   <Skull className="h-3 w-3" /> Evil
@@ -356,7 +362,7 @@ export const GamesList = ({ userId, onFinishedGames, onUnreadCounts }: { userId:
         game_id,
         status,
         games (
-          id, status, created_at, updated_at, created_by, current_turn_user_id, evil_mode,
+           id, status, created_at, updated_at, created_by, current_turn_user_id, evil_mode, theme_id,
           game_participants (user_id, score, status, resigned, profiles (display_name)),
           game_guesses (guess, user_id, created_at)
         )
