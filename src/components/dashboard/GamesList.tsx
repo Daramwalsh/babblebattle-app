@@ -220,8 +220,11 @@ export const SwipeableGameCard = ({
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
+        {isActive && (
+          <div className="h-1.5 bg-red-500 rounded-t-lg" aria-hidden="true" />
+        )}
         {isExpiring && (
-          <div className="flex items-center gap-1.5 px-4 py-1.5 bg-red-500/20 text-red-400 text-xs font-bold border-b border-red-500/30 rounded-t-lg">
+          <div className="flex items-center gap-1.5 px-4 py-1.5 bg-red-500/20 text-red-400 text-xs font-bold border-b border-red-500/30">
             <AlertTriangle className="h-3.5 w-3.5" />
             {expiryLabel}
           </div>
