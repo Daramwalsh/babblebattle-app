@@ -172,13 +172,6 @@ export const SwipeableGameCard = ({
     }
   };
   const isGroupGame = game.participants.filter(p => p.status !== "declined").length > 2;
-  const scoreLine = [
-    `You ${myScore}`,
-    ...acceptedPlayers
-      .filter(p => p.user_id !== userId)
-      .sort((a, b) => b.score - a.score)
-      .map(p => `${p.profiles.display_name} ${p.score}`),
-  ].join(" · ");
   const topScore = Math.max(...acceptedPlayers.map(p => p.score), 0);
   const leaders = acceptedPlayers.filter(p => p.score === topScore);
   const groupOutcome = leaders.length > 1
