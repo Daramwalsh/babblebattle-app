@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Users, Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles } from "lucide-react";
+import { Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -121,7 +121,6 @@ export const SwipeableGameCard = ({
   // opponent already computed above
   const myScore = game.participants.find(p => p.user_id === userId)?.score || 0;
   const opponentScore = opponent?.score || 0;
-  const opponentPending = opponent?.status === "pending";
   const isActive = game.status === "active";
   const isPendingGame = game.status === "waiting" || game.status === "pending";
 
