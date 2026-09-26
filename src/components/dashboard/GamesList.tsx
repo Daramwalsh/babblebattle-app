@@ -187,6 +187,18 @@ export const SwipeableGameCard = ({
       ? "You won!"
       : `${leaders[0]?.profiles.display_name} won`;
 
+  const topStatusText = isPendingGame
+    ? "Get ready!"
+    : !isActive && opponent && acceptedPlayers.length > 1
+      ? isGroupGame
+        ? groupOutcome
+        : myScore > opponentScore
+          ? "You won!"
+          : myScore < opponentScore
+            ? `${opponent.profiles.display_name} won`
+            : "It's a draw"
+      : null;
+
   const lastActivityTime = lastGuess?.created_at || game.updated_at;
   const timeSince = getTimeSinceLastPlay(lastActivityTime);
   const timeColor = getTimeColor(timeSince.hours);
