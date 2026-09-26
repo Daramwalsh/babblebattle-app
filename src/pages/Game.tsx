@@ -1003,8 +1003,12 @@ const Game = () => {
 
         {game.theme_id && (
           themeBoardBannerUrl ? (
-            <div className="w-full pb-0.5" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
+            <div className="relative w-full pb-0.5" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
               <img src={themeBoardBannerUrl} alt={themeTitle ? `${themeTitle} game banner` : 'Themed game banner'} className="block h-auto w-full" />
+              <div className="absolute inset-y-0 left-0 flex items-center gap-1 bg-black/55 px-2 backdrop-blur-[1px]">
+                <Sparkles className="h-3 w-3 shrink-0 text-white/90" aria-hidden="true" />
+                <span className="whitespace-nowrap text-[10px] font-semibold tracking-wide text-white/90">THEMED</span>
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 pb-0.5 text-[11px] font-semibold leading-tight" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
