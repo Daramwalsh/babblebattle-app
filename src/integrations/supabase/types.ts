@@ -354,6 +354,7 @@ export type Database = {
           created_by: string | null
           description: string | null
           end_date: string
+          gameboard_banner_path: string | null
           id: string
           is_active: boolean
           start_date: string
@@ -370,6 +371,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           end_date?: string
+          gameboard_banner_path?: string | null
           id?: string
           is_active?: boolean
           start_date?: string
@@ -386,6 +388,7 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           end_date?: string
+          gameboard_banner_path?: string | null
           id?: string
           is_active?: boolean
           start_date?: string

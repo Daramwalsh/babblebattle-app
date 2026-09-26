@@ -55,6 +55,7 @@ const emptyDraft = {
   description: "",
   banner_headline: "",
   banner_image_path: "",
+  gameboard_banner_path: "",
   banner_subtext: "",
   badge_label: "Special Event",
   start_date: "",
@@ -87,8 +88,11 @@ const Admin = () => {
   const [deleteTheme, setDeleteTheme] = useState<GameTheme | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [boardBannerFile, setBoardBannerFile] = useState<File | null>(null);
+  const [boardBannerPreview, setBoardBannerPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
+  const boardBannerFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!checking && !isAdmin) navigate("/dashboard", { replace: true });
@@ -145,6 +149,8 @@ const Admin = () => {
     setParsed(null);
     setBannerFile(null);
     setBannerPreview(null);
+    setBoardBannerFile(null);
+    setBoardBannerPreview(null);
     setDraft({
       ...emptyDraft,
       start_date: toLocalInput(now.toISOString()),
@@ -158,11 +164,19 @@ const Admin = () => {
     }, {} as Record<number, number>) });
     setBannerFile(null);
     setBannerPreview(null);
+    setBoardBannerFile(null);
+    setBoardBannerPreview(null);
     if (t.banner_image_path) {
       const { data } = await supabase.storage
         .from("theme-banners")
         .createSignedUrl(t.banner_image_path, 60 * 60);
       setBannerPreview(data?.signedUrl || null);
+    }
+    if (t.gameboard_banner_path) {
+      const { data } = await supabase.storage
+        .from("theme-banners")
+        .createSignedUrl(t.gameboard_banner_path, 60 * 60);
+      setBoardBannerPreview(data?.signedUrl || null);
     }
     setDraft({
       id: t.id,
@@ -170,6 +184,7 @@ const Admin = () => {
       description: t.description || "",
       banner_headline: t.banner_headline || "",
       banner_image_path: t.banner_image_path || "",
+      gameboard_banner_path: t.gameboard_banner_path || "",
       banner_subtext: t.banner_subtext || "",
       badge_label: t.badge_label || "",
       start_date: toLocalInput(t.start_date),
@@ -199,6 +214,43 @@ const Admin = () => {
     setBannerPreview(null);
     setDraft((current) => current ? { ...current, banner_image_path: "" } : current);
     if (bannerFileRef.current) bannerFileRef.current.value = "";
+  };
+
+  const handleBoardBannerFile = async (file: File) => {
+    if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) {
+      toast({ title: "Choose a PNG image", description: "Game-board banners must be PNG files.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Image is too large", description: "Choose a PNG smaller than 5 MB.", variant: "destructive" });
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+      if (image.naturalWidth !== 1300 || image.naturalHeight !== 100) {
+        toast({ title: "Wrong image size", description: "The game-board banner must be exactly 1300 × 100 pixels.", variant: "destructive" });
+        URL.revokeObjectURL(url);
+        return;
+      }
+    } catch {
+      toast({ title: "Image couldn't be opened", description: "Choose a valid PNG file.", variant: "destructive" });
+      URL.revokeObjectURL(url);
+      return;
+    }
+    if (boardBannerPreview?.startsWith("blob:")) URL.revokeObjectURL(boardBannerPreview);
+    setBoardBannerFile(file);
+    setBoardBannerPreview(url);
+  };
+
+  const clearBoardBanner = () => {
+    if (boardBannerPreview?.startsWith("blob:")) URL.revokeObjectURL(boardBannerPreview);
+    setBoardBannerFile(null);
+    setBoardBannerPreview(null);
+    setDraft(current => current ? { ...current, gameboard_banner_path: "" } : current);
+    if (boardBannerFileRef.current) boardBannerFileRef.current.value = "";
   };
 
   const applyWordText = (name: string, text: string) => {
@@ -271,7 +323,9 @@ const Admin = () => {
     setSavingTheme(true);
     const { data: { user } } = await supabase.auth.getUser();
     let bannerImagePath = draft.banner_image_path || null;
+    let boardBannerPath = draft.gameboard_banner_path || null;
     let uploadedPath: string | null = null;
+    let uploadedBoardPath: string | null = null;
 
     if (bannerFile && user) {
       uploadedPath = `${user.id}/${crypto.randomUUID()}.png`;
@@ -285,11 +339,25 @@ const Admin = () => {
       }
       bannerImagePath = uploadedPath;
     }
+    if (boardBannerFile && user) {
+      uploadedBoardPath = `${user.id}/${crypto.randomUUID()}.png`;
+      const { error: uploadError } = await supabase.storage
+        .from("theme-banners")
+        .upload(uploadedBoardPath, boardBannerFile, { contentType: "image/png", upsert: false });
+      if (uploadError) {
+        if (uploadedPath) await supabase.storage.from("theme-banners").remove([uploadedPath]);
+        setSavingTheme(false);
+        toast({ title: "Couldn't upload the game-board banner", description: uploadError.message, variant: "destructive" });
+        return;
+      }
+      boardBannerPath = uploadedBoardPath;
+    }
     const payload = {
       title: draft.title.trim(),
       description: draft.description.trim() || null,
       banner_headline: draft.banner_headline.trim() || null,
       banner_image_path: bannerImagePath,
+      gameboard_banner_path: boardBannerPath,
       banner_subtext: draft.banner_subtext.trim() || null,
       badge_label: draft.badge_label.trim() || null,
       words,
@@ -302,17 +370,24 @@ const Admin = () => {
       : await supabase.from("game_themes").insert({ ...payload, created_by: user?.id });
     setSavingTheme(false);
     if (error) {
-      if (uploadedPath) await supabase.storage.from("theme-banners").remove([uploadedPath]);
+      const newPaths = [uploadedPath, uploadedBoardPath].filter((path): path is string => Boolean(path));
+      if (newPaths.length) await supabase.storage.from("theme-banners").remove(newPaths);
       toast({ title: "Couldn't save the theme", description: error.message, variant: "destructive" });
       return;
     }
     if (draft.banner_image_path && draft.banner_image_path !== bannerImagePath) {
       await supabase.storage.from("theme-banners").remove([draft.banner_image_path]);
     }
+    if (draft.gameboard_banner_path && draft.gameboard_banner_path !== boardBannerPath) {
+      await supabase.storage.from("theme-banners").remove([draft.gameboard_banner_path]);
+    }
     setDraft(null);
     setParsed(null);
     setBannerFile(null);
     setBannerPreview(null);
+    if (boardBannerPreview?.startsWith("blob:")) URL.revokeObjectURL(boardBannerPreview);
+    setBoardBannerFile(null);
+    setBoardBannerPreview(null);
     loadAll();
   };
 
@@ -323,9 +398,8 @@ const Admin = () => {
       toast({ title: "Couldn't delete the theme", description: error.message, variant: "destructive" });
       return;
     }
-    if (deleteTheme.banner_image_path) {
-      await supabase.storage.from("theme-banners").remove([deleteTheme.banner_image_path]);
-    }
+    const paths = [deleteTheme.banner_image_path, deleteTheme.gameboard_banner_path].filter((path): path is string => Boolean(path));
+    if (paths.length) await supabase.storage.from("theme-banners").remove(paths);
     setDeleteTheme(null);
     loadAll();
   };
@@ -528,7 +602,7 @@ const Admin = () => {
       </AlertDialog>
 
       {/* Theme editor */}
-      <Dialog open={!!draft} onOpenChange={(o) => { if (!o) { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); } }}>
+      <Dialog open={!!draft} onOpenChange={(o) => { if (!o) { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); if (boardBannerPreview?.startsWith("blob:")) URL.revokeObjectURL(boardBannerPreview); setBoardBannerFile(null); setBoardBannerPreview(null); } }}>
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{draft?.id ? "Edit theme" : "New theme"}</DialogTitle>
@@ -599,6 +673,34 @@ const Admin = () => {
                 )}
                 <p className="text-xs text-muted-foreground">Use a wide image, ideally 1200 × 400 pixels. Maximum 5 MB.</p>
               </div>
+              <div className="space-y-2">
+                <Label>Game-board banner (PNG)</Label>
+                <input
+                  ref={boardBannerFileRef}
+                  type="file"
+                  accept="image/png,.png"
+                  className="hidden"
+                  onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleBoardBannerFile(file); e.target.value = ""; }}
+                />
+                {boardBannerPreview ? (
+                  <div className="relative overflow-hidden border bg-muted aspect-[13/1]">
+                    <img src={boardBannerPreview} alt="Game-board banner preview" className="h-full w-full object-contain" />
+                    <Button type="button" size="icon" variant="destructive" className="absolute right-1 top-1 h-6 w-6" onClick={clearBoardBanner} aria-label="Remove game-board banner">
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="outline" className="w-full" onClick={() => boardBannerFileRef.current?.click()}>
+                    <ImagePlus className="mr-2 h-4 w-4" /> Add game-board PNG
+                  </Button>
+                )}
+                {boardBannerPreview && (
+                  <Button type="button" variant="outline" className="w-full" onClick={() => boardBannerFileRef.current?.click()}>
+                    <ImagePlus className="mr-2 h-4 w-4" /> Replace image
+                  </Button>
+                )}
+                <p className="text-xs text-muted-foreground">Exactly 1300 × 100 pixels. Maximum 5 MB. Shown instead of the text strip in themed games.</p>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="theme-start">Starts</Label>
@@ -663,7 +765,7 @@ const Admin = () => {
           )}
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); }}>Cancel</Button>
+            <Button variant="ghost" onClick={() => { setDraft(null); setParsed(null); setBannerFile(null); setBannerPreview(null); if (boardBannerPreview?.startsWith("blob:")) URL.revokeObjectURL(boardBannerPreview); setBoardBannerFile(null); setBoardBannerPreview(null); }}>Cancel</Button>
             <Button onClick={handleSaveTheme} disabled={savingTheme}>
               {savingTheme ? "Saving..." : "Save theme"}
             </Button>

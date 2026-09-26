@@ -7,6 +7,7 @@ export interface GameTheme {
   description: string | null;
   banner_headline: string | null;
   banner_image_path: string | null;
+  gameboard_banner_path: string | null;
   banner_image_url?: string | null;
   banner_subtext: string | null;
   badge_label: string | null;
