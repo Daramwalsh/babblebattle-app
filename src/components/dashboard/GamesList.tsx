@@ -221,7 +221,7 @@ export const SwipeableGameCard = ({
           </span>
         )}
         {isActive && (
-          <div className="h-1.5 bg-red-500 rounded-t-lg" aria-hidden="true" />
+          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-destructive rounded-l-lg" aria-hidden="true" />
         )}
         {isExpiring && (
           <div className="flex items-center gap-1.5 px-4 py-1.5 bg-red-500/20 text-red-400 text-xs font-bold border-b border-red-500/30">
