@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles, Trophy } from "lucide-react";
+import { Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles, Trophy, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -237,7 +237,8 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className={`text-sm font-semibold whitespace-nowrap uppercase ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                    <span className={`text-sm font-semibold whitespace-nowrap uppercase flex items-center gap-1.5 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                      <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                       {p.user_id === userId ? "You" : p.profiles.display_name}
                     </span>
                   </div>
@@ -251,7 +252,8 @@ export const SwipeableGameCard = ({
                     const isWinner = !isActive && isLeader;
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
-                    <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                    <span className={`text-sm whitespace-nowrap uppercase leading-snug flex items-center gap-1.5 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                      <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                       {isYou ? "You" : p.profiles.display_name}
                     </span>
                     <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
