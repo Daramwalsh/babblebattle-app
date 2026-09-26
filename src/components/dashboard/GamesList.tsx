@@ -227,48 +227,10 @@ export const SwipeableGameCard = ({
           </div>
         )}
 
-        <div className="flex items-stretch gap-3 p-4 pb-3">
-          {/* Players & scores box */}
-          <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3.5 py-2.5 min-w-[128px] max-w-[180px] shrink-0 self-center">
-            {isPendingGame ? (
-              game.participants.map((p) => (
-                <div key={p.user_id} className="flex items-center gap-2 text-sm">
-                  {p.status === "accepted" ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
-                  ) : p.status === "declined" ? (
-                    <XCircle className="h-4 w-4 shrink-0 text-destructive" />
-                  ) : (
-                    <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                  <span className={`text-sm font-semibold break-all ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
-                    {p.user_id === userId ? "You" : p.profiles.display_name}
-                  </span>
-                </div>
-              ))
-            ) : acceptedPlayers.length > 0 ? (
-              [...acceptedPlayers]
-                .sort((a, b) => (a.user_id === userId ? -1 : b.user_id === userId ? 1 : b.score - a.score))
-                .map((p) => {
-                  const isYou = p.user_id === userId;
-                  const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
-                  return (
-                    <div key={p.user_id} className="flex items-start justify-between gap-2">
-                      <span className={`text-sm break-all leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
-                        {isYou ? "You" : p.profiles.display_name}
-                      </span>
-                      <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
-                        {p.score}
-                      </span>
-                    </div>
-                  );
-                })
-            ) : (
-              <span className="text-sm text-muted-foreground whitespace-nowrap">Waiting...</span>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
+        <div className="p-4 pb-3">
+          {/* Game tags row — sits above the names box */}
+          {(iResigned || !isActive || game.theme_id || game.evil_mode || topStatusText) && (
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               {(iResigned || !isActive) && (
                 <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
               )}
@@ -286,44 +248,89 @@ export const SwipeableGameCard = ({
                 <span className="text-xs text-muted-foreground">{topStatusText}</span>
               )}
             </div>
-            {isActive && lastGuess && (
-              <p className="text-xs font-semibold text-foreground/80 mt-1">
-                {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
-              </p>
-            )}
-            {isPendingGame && isCreator && pendingPlayers.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-2 h-7 gap-1.5 text-xs"
-                disabled={reminderSending || reminderSent}
-                onClick={handleSendReminder}
-              >
-                <BellRing className="h-3.5 w-3.5" />
-                {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
-              </Button>
-            )}
-            {!isPendingGame && acceptedPlayers.length <= 1 && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {game.status === "waiting" || game.status === "pending" ? "Waiting for opponent..." : "Solo game"}
-              </p>
-            )}
-            {!isPendingGame && opponent?.status === "declined" && (
-              <p className="text-xs text-muted-foreground mt-1">{opponent.profiles.display_name} declined</p>
+          )}
+
+          <div className="flex items-stretch gap-3">
+            {/* Players & scores box */}
+            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 min-w-[150px] max-w-[220px] shrink-0 self-center">
+              {isPendingGame ? (
+                game.participants.map((p) => (
+                  <div key={p.user_id} className="flex items-center gap-2 text-sm">
+                    {p.status === "accepted" ? (
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
+                    ) : p.status === "declined" ? (
+                      <XCircle className="h-4 w-4 shrink-0 text-destructive" />
+                    ) : (
+                      <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    )}
+                    <span className={`text-sm font-semibold break-all capitalize ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                      {p.user_id === userId ? "You" : p.profiles.display_name}
+                    </span>
+                  </div>
+                ))
+              ) : acceptedPlayers.length > 0 ? (
+                [...acceptedPlayers]
+                  .sort((a, b) => (a.user_id === userId ? -1 : b.user_id === userId ? 1 : b.score - a.score))
+                  .map((p) => {
+                    const isYou = p.user_id === userId;
+                    const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
+                    return (
+                      <div key={p.user_id} className="flex items-start justify-between gap-2">
+                        <span className={`text-sm break-all capitalize leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                          {isYou ? "You" : p.profiles.display_name}
+                        </span>
+                        <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
+                          {p.score}
+                        </span>
+                      </div>
+                    );
+                  })
+              ) : (
+                <span className="text-sm text-muted-foreground whitespace-nowrap">Waiting...</span>
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0 flex flex-col justify-center">
+              {isPendingGame && isCreator && pendingPlayers.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 gap-1.5 text-xs"
+                  disabled={reminderSending || reminderSent}
+                  onClick={handleSendReminder}
+                >
+                  <BellRing className="h-3.5 w-3.5" />
+                  {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
+                </Button>
+              )}
+              {!isPendingGame && acceptedPlayers.length <= 1 && (
+                <p className="text-xs text-muted-foreground">
+                  {game.status === "waiting" || game.status === "pending" ? "Waiting for opponent..." : "Solo game"}
+                </p>
+              )}
+              {!isPendingGame && opponent?.status === "declined" && (
+                <p className="text-xs text-muted-foreground">{opponent.profiles.display_name} declined</p>
+              )}
+            </div>
+            {isActive && (
+              <div className="flex items-center self-center">
+                <Clock className={`h-4 w-4 ${timeColor}`} />
+                <span className={`ml-1 font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
+              </div>
             )}
           </div>
+
+          {isActive && lastGuess && (
+            <p className="text-xs font-semibold text-foreground/80 mt-2">
+              {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
+            </p>
+          )}
           {isActive && (
-            <div className="flex items-center self-center">
-              <Clock className={`h-4 w-4 ${timeColor}`} />
-              <span className={`ml-1 font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
+            <div className="mt-1 text-xs text-muted-foreground">
+              {formatStartDate(game.created_at)}
             </div>
           )}
         </div>
-        {isActive && (
-          <div className="px-4 pb-3 -mt-1 text-xs text-muted-foreground">
-            {formatStartDate(game.created_at)}
-          </div>
-        )}
       </div>
     </div>
   );
