@@ -36,6 +36,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
   const [dictionary, setDictionary] = useState<Set<string>>(new Set());
   const [boardLetterCounts, setBoardLetterCounts] = useState<Map<string, number>>(new Map());
   const [themeTitle, setThemeTitle] = useState<string | null>(null);
+  const [themeBoardBannerUrl, setThemeBoardBannerUrl] = useState<string | null>(null);
 
   const activeWordIdRef = guessState.wordsRef; // re-use pattern; see below
   const activeWordIdRefLocal = useState({ current: null as string | null })[0];
@@ -107,16 +108,22 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
       let activeWordPool = loadedWordPool;
       const themeId = (data as any).theme_id as string | null;
       if (themeId) {
-        const { data: themeRow } = await (supabase.from('game_themes') as any)
-          .select('title, words').eq('id', themeId).maybeSingle();
+        const { data: themeRow } = await supabase.from('game_themes')
+          .select('title, words, gameboard_banner_path').eq('id', themeId).maybeSingle();
         setThemeTitle(themeRow?.title || null);
+        if (themeRow?.gameboard_banner_path) {
+          const { data: signedBanner } = await supabase.storage
+            .from('theme-banners')
+            .createSignedUrl(themeRow.gameboard_banner_path, 60 * 60);
+          setThemeBoardBannerUrl(signedBanner?.signedUrl || null);
+        } else setThemeBoardBannerUrl(null);
         const themeWords: string[] = (themeRow?.words || []).map((w: string) => w.toUpperCase());
         if (themeWords.length > 0) {
           activeWordPool = new Set(themeWords);
           activeDictionary = new Set([...loadedDictionary, ...themeWords]);
         }
       }
-      else setThemeTitle(null);
+      else { setThemeTitle(null); setThemeBoardBannerUrl(null); }
       setDictionary(activeDictionary);
 
 
@@ -219,6 +226,7 @@ export function useGameLoader({ gameId, guessState }: UseGameLoaderParams) {
     dictionary,
     boardLetterCounts,
     themeTitle,
+    themeBoardBannerUrl,
     updateSolvedCells,
   };
 }

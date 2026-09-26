@@ -185,7 +185,7 @@ const Game = () => {
   const {
     game, setGame, words, setWords, board, loading, userId,
     solvedCells, wordCells, activeWordId, setActiveWordIdSafe,
-    activeWordIdRefLocal, dictionary, updateSolvedCells, boardLetterCounts, themeTitle,
+    activeWordIdRefLocal, dictionary, updateSolvedCells, boardLetterCounts, themeTitle, themeBoardBannerUrl,
   } = loader;
 
   const {
@@ -1002,13 +1002,19 @@ const Game = () => {
         </div>
 
         {game.theme_id && (
-          <div className="flex items-center gap-1.5 pb-0.5 text-[11px] font-semibold leading-tight" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l-2 border-primary bg-primary/10 px-2 py-1 text-foreground">
-              <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
-              <span className="shrink-0 text-primary">THEMED</span>
-              <span className="min-w-0 break-words">{themeTitle || 'Themed game'}</span>
+          themeBoardBannerUrl ? (
+            <div className="w-full pb-0.5" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
+              <img src={themeBoardBannerUrl} alt={themeTitle ? `${themeTitle} game banner` : 'Themed game banner'} className="block h-auto w-full" />
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center gap-1.5 pb-0.5 text-[11px] font-semibold leading-tight" aria-label={`Themed game: ${themeTitle || 'Themed game'}`}>
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l-2 border-primary bg-primary/10 px-2 py-1 text-foreground">
+                <Sparkles className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                <span className="shrink-0 text-primary">THEMED</span>
+                <span className="min-w-0 break-words">{themeTitle || 'Themed game'}</span>
+              </div>
+            </div>
+          )
         )}
 
         {/* Debug answer banner */}
