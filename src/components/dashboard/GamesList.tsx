@@ -231,7 +231,7 @@ export const SwipeableGameCard = ({
           <div className="flex items-stretch gap-3">
 
             {/* Players & scores box */}
-            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[190px] shrink-0 self-center">
+            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[260px] shrink-0 self-center">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
@@ -242,7 +242,7 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className={`text-sm font-semibold break-all uppercase ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                    <span className={`text-sm font-semibold whitespace-nowrap uppercase ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       {p.user_id === userId ? "You" : p.profiles.display_name}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ export const SwipeableGameCard = ({
                     const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
                     return (
                       <div key={p.user_id} className="flex items-start justify-between gap-2">
-                        <span className={`text-sm break-all uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                        <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                           {isYou ? "You" : p.profiles.display_name}
                         </span>
                         <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
