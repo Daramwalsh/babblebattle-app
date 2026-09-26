@@ -229,18 +229,18 @@ export const SwipeableGameCard = ({
 
         <div className="flex items-stretch gap-3 p-4 pb-3">
           {/* Players & scores box */}
-          <div className="flex flex-col justify-center gap-1 rounded-md border border-border/60 bg-muted/40 px-3 py-2 min-w-[104px] max-w-[140px] shrink-0 self-center">
+          <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-3.5 py-2.5 min-w-[128px] max-w-[180px] shrink-0 self-center">
             {isPendingGame ? (
               game.participants.map((p) => (
-                <div key={p.user_id} className="flex items-center gap-1.5 text-xs">
+                <div key={p.user_id} className="flex items-center gap-2 text-sm">
                   {p.status === "accepted" ? (
-                    <CheckCircle2 className="h-3 w-3 shrink-0 text-green-500" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
                   ) : p.status === "declined" ? (
-                    <XCircle className="h-3 w-3 shrink-0 text-destructive" />
+                    <XCircle className="h-4 w-4 shrink-0 text-destructive" />
                   ) : (
-                    <Clock className="h-3 w-3 shrink-0 text-muted-foreground" />
+                    <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                   )}
-                  <span className={`text-xs font-semibold break-all ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                  <span className={`text-sm font-semibold break-all ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                     {p.user_id === userId ? "You" : p.profiles.display_name}
                   </span>
                 </div>
@@ -253,17 +253,17 @@ export const SwipeableGameCard = ({
                   const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
                   return (
                     <div key={p.user_id} className="flex items-start justify-between gap-2">
-                      <span className={`text-xs break-all leading-tight ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                      <span className={`text-sm break-all leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                         {isYou ? "You" : p.profiles.display_name}
                       </span>
-                      <span className={`text-xs font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
+                      <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
                         {p.score}
                       </span>
                     </div>
                   );
                 })
             ) : (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">Waiting...</span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Waiting...</span>
             )}
           </div>
 
