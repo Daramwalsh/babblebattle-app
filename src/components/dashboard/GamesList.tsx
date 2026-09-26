@@ -269,7 +269,7 @@ export const SwipeableGameCard = ({
               )}
             </div>
 
-            <div className="flex-1 min-w-0 flex flex-col justify-center">
+            <div className={`${(isPendingGame && isCreator && pendingPlayers.length > 0) || (!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined")) ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
               {isPendingGame && isCreator && pendingPlayers.length > 0 && (
                 <Button
                   size="sm"
@@ -292,7 +292,7 @@ export const SwipeableGameCard = ({
               )}
             </div>
             {/* Right column — status text and time since last play */}
-            <div className="flex flex-col items-end justify-center gap-1.5 self-center shrink-0">
+            <div className={`flex flex-col justify-center gap-1.5 self-center ${isActive ? "flex-1 items-center" : "shrink-0 items-end"}`}>
               {!isActive && (
                 <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
               )}
