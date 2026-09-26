@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles } from "lucide-react";
+import { Trash2, CircleMinus, AlertTriangle, Clock, Play, ChevronDown, CheckCircle2, XCircle, BellRing, Skull, Sparkles, Trophy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -181,15 +181,7 @@ export const SwipeableGameCard = ({
 
   const topStatusText = isPendingGame
     ? "Get ready!"
-    : !isActive && opponent && acceptedPlayers.length > 1
-      ? isGroupGame
-        ? groupOutcome
-        : myScore > opponentScore
-          ? "You won!"
-          : myScore < opponentScore
-            ? `${opponent.profiles.display_name} won`
-            : "It's a draw"
-      : null;
+    : null;
 
   const lastActivityTime = lastGuess?.created_at || game.updated_at;
   const timeSince = getTimeSinceLastPlay(lastActivityTime);
@@ -257,14 +249,15 @@ export const SwipeableGameCard = ({
                     const isYou = p.user_id === userId;
                     const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
                     return (
-                      <div key={p.user_id} className="flex items-start justify-between gap-2">
-                        <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
-                          {isYou ? "You" : p.profiles.display_name}
-                        </span>
-                        <span className={`text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
-                          {p.score}
-                        </span>
-                      </div>
+                  <div key={p.user_id} className="flex items-start justify-between gap-2">
+                    <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                      {isYou ? "You" : p.profiles.display_name}
+                    </span>
+                    <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
+                      {!isActive && isLeader && <Trophy className="h-4 w-4 shrink-0" />}
+                      {p.score}
+                    </span>
+                  </div>
                     );
                   })
               ) : (
