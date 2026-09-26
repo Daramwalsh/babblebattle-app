@@ -326,6 +326,11 @@ export const SwipeableGameCard = ({
             </div>
           )}
         </div>
+        {isActive && (
+          <div className="px-4 pb-3 -mt-1 text-xs text-muted-foreground">
+            {formatStartDate(game.created_at)}
+          </div>
+        )}
       </div>
     </div>
   );
