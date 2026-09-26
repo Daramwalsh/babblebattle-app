@@ -40,7 +40,7 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const { isSupported, permission, isSubscribed, status, subscribe } = usePushNotifications(user?.id ?? null);
   const { isAdmin } = useIsAdmin();
-  const { themes: activeThemes } = useActiveThemes();
+  const { themes: activeThemes } = useActiveThemes(user?.id ?? null);
   const [notifDismissed, setNotifDismissed] = useState(false);
   const [finishedGames, setFinishedGames] = useState<Game[]>([]);
   const [unreadByGame, setUnreadByGame] = useState<Record<string, number>>({});
