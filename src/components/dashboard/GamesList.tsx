@@ -240,7 +240,7 @@ export const SwipeableGameCard = ({
                   ) : (
                     <Clock className="h-3 w-3 shrink-0 text-muted-foreground" />
                   )}
-                  <span className={`truncate ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                  <span className={`text-xs font-semibold break-all ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                     {p.user_id === userId ? "You" : p.profiles.display_name}
                   </span>
                 </div>
@@ -252,8 +252,8 @@ export const SwipeableGameCard = ({
                   const isYou = p.user_id === userId;
                   const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
                   return (
-                    <div key={p.user_id} className="flex items-center justify-between gap-3">
-                      <span className={`text-xs truncate ${isYou ? "font-semibold text-foreground" : "text-foreground/90"}`}>
+                    <div key={p.user_id} className="flex items-start justify-between gap-2">
+                      <span className={`text-xs break-all leading-tight ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                         {isYou ? "You" : p.profiles.display_name}
                       </span>
                       <span className={`text-xs font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
