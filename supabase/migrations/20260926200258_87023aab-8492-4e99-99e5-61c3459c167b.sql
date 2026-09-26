@@ -1,0 +1,1 @@
+ALTER TABLE public.game_themes ADD COLUMN gameboard_banner_path text;
