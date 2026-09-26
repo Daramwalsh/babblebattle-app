@@ -248,9 +248,10 @@ export const SwipeableGameCard = ({
                   .map((p) => {
                     const isYou = p.user_id === userId;
                     const isLeader = acceptedPlayers.length > 1 && p.score === topScore && topScore > 0;
+                    const isWinner = !isActive && isLeader;
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
-                    <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                    <span className={`text-sm whitespace-nowrap uppercase leading-snug ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                       {isYou ? "You" : p.profiles.display_name}
                     </span>
                     <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${isLeader ? "text-primary" : "text-foreground/70"}`}>
