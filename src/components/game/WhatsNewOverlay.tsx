@@ -1,8 +1,8 @@
 import { useState, useCallback } from "react";
-import { X, Sparkles, Users, Swords } from "lucide-react";
+import { X, Sparkles, Skull, Palette } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
-const WHATS_NEW_VERSION = "v6";
+const WHATS_NEW_VERSION = "v7";
 const STORAGE_KEY = `babble_whats_new_dismissed_${WHATS_NEW_VERSION}`;
 
 export function useWhatsNewOverlay() {
