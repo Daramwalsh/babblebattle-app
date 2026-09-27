@@ -66,7 +66,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                 <h3 className="text-sm font-bold text-foreground">Themed Games</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Watch out for limited-time themed games — all the words on the board are associated with that theme. Only available to play once!
+                Watch out for limited-time themed games, where all the words on the board are associated with that theme. Only available to play once!
               </p>
             </div>
           </div>
