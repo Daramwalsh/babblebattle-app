@@ -45,29 +45,28 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
             </div>
           </div>
 
-          {/* Multiplayer mode */}
+          {/* Evil mode */}
           <div className="px-6 pb-3">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
-                <Users className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Up to 4 Players</h3>
+                <Skull className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Evil Mode</h3>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                Battles are no longer just one-on-one — invite up to 3 friends and take turns in a 2, 3 or 4 player game.
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Turn on Evil Mode when creating a game and every grey letter in a wrong guess costs you its Scrabble value — scores can even go negative. Choose it if you dare!
               </p>
-              <MultiplayerPreview />
             </div>
           </div>
 
-          {/* Turn rotation */}
+          {/* Themed games */}
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
-                <Swords className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Fair Turn Rotation</h3>
+                <Palette className="h-4 w-4 text-primary" />
+                <h3 className="text-sm font-bold text-foreground">Themed Games</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Player order is shuffled at the start of each game. If someone resigns, the rest carry on — the game only ends if all other players resign or someone wins the game!
+                Pick a theme when creating a game — like Christmas Words — and the board is built from that theme's word list. Each theme can only be played once, so choose wisely!
               </p>
             </div>
           </div>
