@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { motion } from "framer-motion";
 import { X, Sparkles, Skull } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
@@ -52,16 +53,23 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                 <Skull className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">Evil Mode</h3>
               </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Turn on Evil Mode when creating a game and every grey letter in a wrong guess costs you points. Scores can even go negative, so choose it if you dare!
-              </p>
-              <div className="flex items-center justify-center mt-3" aria-hidden>
-                <div className="relative">
-                  <span className="absolute -left-6 -top-1.5 text-sm font-extrabold text-red-500 drop-shadow-sm">-2</span>
-                  <div className="w-8 h-8 rounded-md bg-muted border border-border flex items-center justify-center shadow-[0_1px_2px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.15)]">
-                    <span className="text-lg font-bold text-foreground leading-none">K</span>
+              <div className="flex items-center gap-3">
+                <div className="relative flex-shrink-0" aria-hidden>
+                  <motion.span
+                    className="absolute -left-5 top-1.5 z-10 pointer-events-none font-extrabold text-sm whitespace-nowrap"
+                    style={{ color: '#FF5A52', textShadow: '0 1px 6px rgba(0,0,0,0.95)' }}
+                    animate={{ opacity: [0, 1, 1, 0], y: [4, -16, -40] }}
+                    transition={{ duration: 2.2, times: [0, 0.2, 0.55, 1], ease: "easeOut", repeat: Infinity, repeatDelay: 0.8 }}
+                  >
+                    -2pt
+                  </motion.span>
+                  <div className="w-9 h-9 rounded bg-gray-500 flex items-center justify-center border-t border-t-white/40 border-l border-l-white/40 border-b border-b-gray-700/60 border-r border-r-gray-700/60 shadow-[0_1px_2px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.15)]">
+                    <span className="text-lg font-bold text-white leading-none drop-shadow-sm">K</span>
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Turn on Evil Mode when creating a game and every grey letter in a wrong guess costs you points. Scores can even go negative, so choose it if you dare!
+                </p>
               </div>
             </div>
           </div>
