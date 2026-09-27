@@ -21,35 +21,6 @@ interface WhatsNewOverlayProps {
   onDismiss: () => void;
 }
 
-const MultiplayerPreview = () => {
-  const players = [
-    { initial: "Y", label: "You", active: true },
-    { initial: "A", label: "Alex", active: false },
-    { initial: "S", label: "Sam", active: false },
-    { initial: "J", label: "Jo", active: false },
-  ];
-  return (
-    <div className="grid grid-cols-2 gap-2 max-w-[180px] mx-auto" aria-hidden>
-      {players.map((p) => (
-        <div
-          key={p.label}
-          className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
-            p.active ? "border-primary bg-primary/10" : "border-border/50 bg-background/60"
-          }`}
-        >
-          <span
-            className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white flex-shrink-0"
-            style={{ background: p.active ? "var(--primary)" : "hsl(var(--muted-foreground))" }}
-          >
-            {p.initial}
-          </span>
-          <span className="text-xs font-semibold text-foreground truncate">{p.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "hsla(228, 25%, 6%, 0.85)" }}>
