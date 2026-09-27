@@ -53,8 +53,16 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
                 <h3 className="text-sm font-bold text-foreground">Evil Mode</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Turn on Evil Mode when creating a game and every grey letter in a wrong guess costs you its Scrabble value — scores can even go negative. Choose it if you dare!
+                Turn on Evil Mode when creating a game and every grey letter in a wrong guess costs you points. Scores can even go negative, so choose it if you dare!
               </p>
+              <div className="flex items-center justify-center mt-3" aria-hidden>
+                <div className="relative">
+                  <span className="absolute -left-6 -top-1.5 text-sm font-extrabold text-red-500 drop-shadow-sm">-2</span>
+                  <div className="w-8 h-8 rounded-md bg-muted border border-border flex items-center justify-center shadow-[0_1px_2px_rgba(0,0,0,0.3),0_2px_4px_rgba(0,0,0,0.15)]">
+                    <span className="text-lg font-bold text-foreground leading-none">K</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
