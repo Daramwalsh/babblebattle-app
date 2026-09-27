@@ -25,6 +25,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
+import WhatsNewOverlay, { useWhatsNewOverlay } from "@/components/game/WhatsNewOverlay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -153,6 +154,8 @@ const Dashboard = () => {
     }
   };
 
+  const { showWhatsNew, dismissWhatsNew } = useWhatsNewOverlay();
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/");
@@ -171,6 +174,7 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5">
+      {showWhatsNew && <WhatsNewOverlay onDismiss={dismissWhatsNew} />}
       <div className="container mx-auto p-4 space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex flex-col items-start gap-1">
