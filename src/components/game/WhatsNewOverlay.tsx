@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { motion } from "framer-motion";
 import { X, Sparkles, Skull } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
