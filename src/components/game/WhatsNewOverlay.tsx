@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { X, Sparkles, Skull, Palette } from "lucide-react";
+import { X, Sparkles, Skull } from "lucide-react";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v7";
@@ -62,7 +62,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
           <div className="px-6 pb-4">
             <div className="rounded-xl bg-secondary/60 border border-border/50 p-4">
               <div className="flex items-center gap-2 mb-1">
-                <Palette className="h-4 w-4 text-primary" />
+                <Sparkles className="h-4 w-4 text-primary" />
                 <h3 className="text-sm font-bold text-foreground">Themed Games</h3>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
