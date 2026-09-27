@@ -253,11 +253,10 @@ export const SwipeableGameCard = ({
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
                     <span className={`text-sm whitespace-nowrap uppercase leading-snug flex items-center gap-1.5 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
-                      <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                      {isWinner ? <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />}
                       {isYou ? "You" : p.profiles.display_name}
                     </span>
                     <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${isLeader ? "text-green-500" : "text-foreground/70"}`}>
-                      {!isActive && isLeader && <Trophy className="h-4 w-4 shrink-0" />}
                       {p.score}
                     </span>
                   </div>
