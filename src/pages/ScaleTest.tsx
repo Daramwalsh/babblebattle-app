@@ -44,6 +44,14 @@ export default function ScaleTest() {
           { user_id: "p2", score: 9, status: "accepted", profiles: { display_name: "Maximillian Bartholomew Kensington-Wellington" } },
         ] })} userId={me} canSwipe={false} onNavigate={() => {}} onDelete={() => {}} />
       </div>
+      <div>
+        <p className="text-xs mb-2">Pending, 3 players:</p>
+        <SwipeableGameCard game={mkGame({ id: "g4", status: "waiting", participants: [
+          { user_id: "me", score: 0, status: "accepted", profiles: { display_name: "Dara" } },
+          { user_id: "p2", score: 0, status: "pending", profiles: { display_name: "Maximillian Bartholomew" } },
+          { user_id: "p3", score: 0, status: "pending", profiles: { display_name: "Amy" } },
+        ] })} userId={me} canSwipe={false} onNavigate={() => {}} onDelete={() => {}} />
+      </div>
     </div>
   );
 }

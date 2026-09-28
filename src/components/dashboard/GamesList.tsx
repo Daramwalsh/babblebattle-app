@@ -104,7 +104,7 @@ const FitName = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <span ref={boxRef} className="block min-w-0 flex-1" style={{ fontSize }}>
+    <span ref={boxRef} className="block min-w-0 flex-1 overflow-hidden" style={{ fontSize }}>
       <span ref={textRef} className="block whitespace-nowrap">{children}</span>
     </span>
   );
