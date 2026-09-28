@@ -275,7 +275,7 @@ export const SwipeableGameCard = ({
                     )}
                     <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 min-w-0 flex-1 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                      <span className="truncate">{p.user_id === userId ? "You" : p.profiles.display_name}</span>
+                      <FitName text={p.user_id === userId ? "You" : p.profiles.display_name} />
                     </span>
                   </div>
                 ))
