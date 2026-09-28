@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback, useLayoutEffect } from "react";
+import { useEffect, useState, useRef, useCallback, useLayoutEffect, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -37,39 +37,43 @@ export interface Game {
   guesses: GameGuess[];
 }
 
-/** Renders a name at full size, scaling it down to fit its box instead of truncating. */
-const FitName = ({ text }: { text: string }) => {
-  const outerRef = useRef<HTMLSpanElement>(null);
-  const innerRef = useRef<HTMLSpanElement>(null);
+/** Keeps the original player-box proportions and scales the whole box on narrow screens. */
+const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [scaledHeight, setScaledHeight] = useState<number>();
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
     if (!outer || !inner) return;
     const measure = () => {
-      if (outer.clientWidth > 0 && inner.scrollWidth > outer.clientWidth) {
-        setScale(outer.clientWidth / inner.scrollWidth);
-      } else {
-        setScale(1);
-      }
+      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / 270) : 1;
+      setScale(nextScale);
+      setScaledHeight(inner.offsetHeight * nextScale);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(outer);
+    ro.observe(inner);
     return () => ro.disconnect();
-  }, [text]);
+  }, []);
 
   return (
-    <span ref={outerRef} className="block min-w-0 overflow-hidden">
-      <span
+    <div
+      ref={outerRef}
+      className="w-[min(270px,58%)] shrink-0 self-center overflow-hidden"
+      style={{ height: scaledHeight }}
+    >
+      <div
         ref={innerRef}
-        className="block whitespace-nowrap origin-left"
-        style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}
+        className="flex w-[270px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
+        style={{ transform: `scale(${scale})` }}
       >
-        {text}
-      </span>
-    </span>
+        {children}
+      </div>
+    </div>
   );
 };
 
@@ -262,7 +266,7 @@ export const SwipeableGameCard = ({
           <div className="flex items-stretch gap-3">
 
             {/* Players & scores box */}
-            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[min(270px,58%)] shrink-0 self-center">
+            <ScaledPlayersBox>
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
@@ -275,7 +279,7 @@ export const SwipeableGameCard = ({
                     )}
                     <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 min-w-0 flex-1 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                      <FitName text={p.user_id === userId ? "You" : p.profiles.display_name} />
+                       <span className="whitespace-nowrap">{p.user_id === userId ? "You" : p.profiles.display_name}</span>
                     </span>
                   </div>
                 ))
@@ -290,7 +294,7 @@ export const SwipeableGameCard = ({
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
                     <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 min-w-0 flex-1 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                       {isWinner ? <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />}
-                      <FitName text={isYou ? "You" : p.profiles.display_name} />
+                       <span className="whitespace-nowrap">{isYou ? "You" : p.profiles.display_name}</span>
                     </span>
                     <span className={`flex items-center gap-1 shrink-0 text-sm font-bold tabular-nums ${isLeader ? "text-green-500" : "text-foreground/70"}`}>
                       {p.score}
@@ -313,7 +317,7 @@ export const SwipeableGameCard = ({
                   {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
                 </Button>
               )}
-            </div>
+            </ScaledPlayersBox>
 
             <div className={`${!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined") ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
               {!isPendingGame && acceptedPlayers.length <= 1 && (
