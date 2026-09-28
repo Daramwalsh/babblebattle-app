@@ -226,7 +226,7 @@ export const SwipeableGameCard = ({
           <div className="flex items-stretch gap-3">
 
             {/* Players & scores box */}
-            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[270px] shrink-0 self-center">
+            <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3 w-[min(270px,58%)] shrink-0 self-center">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
@@ -237,9 +237,9 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className={`text-sm font-semibold whitespace-nowrap uppercase flex items-center gap-1.5 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                    <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 min-w-0 flex-1 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                      {p.user_id === userId ? "You" : p.profiles.display_name}
+                      <span className="truncate">{p.user_id === userId ? "You" : p.profiles.display_name}</span>
                     </span>
                   </div>
                 ))
@@ -252,11 +252,11 @@ export const SwipeableGameCard = ({
                     const isWinner = !isActive && isLeader;
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
-                    <span className={`text-sm whitespace-nowrap uppercase leading-snug flex items-center gap-1.5 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                    <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 min-w-0 flex-1 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                       {isWinner ? <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />}
-                      {isYou ? "You" : p.profiles.display_name}
+                      <span className="truncate">{isYou ? "You" : p.profiles.display_name}</span>
                     </span>
-                    <span className={`flex items-center gap-1 text-sm font-bold tabular-nums ${isLeader ? "text-green-500" : "text-foreground/70"}`}>
+                    <span className={`flex items-center gap-1 shrink-0 text-sm font-bold tabular-nums ${isLeader ? "text-green-500" : "text-foreground/70"}`}>
                       {p.score}
                     </span>
                   </div>
@@ -310,7 +310,7 @@ export const SwipeableGameCard = ({
             <div className="mt-2 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 {lastGuess && (
-                  <p className="text-xs font-semibold text-foreground/80">
+                  <p className="text-xs font-semibold text-foreground/80 truncate">
                     {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
                   </p>
                 )}
