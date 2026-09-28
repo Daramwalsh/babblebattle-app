@@ -12,7 +12,7 @@ const mkGame = (overrides: Partial<Game> = {}): Game => ({
   theme_id: null,
   participants: [
     { user_id: "me", score: 12, status: "accepted", profiles: { display_name: "Dara" } },
-    { user_id: "p2", score: 9, status: "accepted", profiles: { display_name: "Bartholomew Kensington" } },
+    { user_id: "p2", score: 9, status: "accepted", profiles: { display_name: "Maximillian Bartholomew Kensington-Wellington" } },
   ],
   guesses: [
     { guess: "HELLO", user_id: "me", created_at: new Date().toISOString() },
@@ -41,7 +41,7 @@ export default function ScaleTest() {
         <p className="text-xs mb-2">Long name, finished:</p>
         <SwipeableGameCard game={mkGame({ id: "g3", status: "finished", participants: [
           { user_id: "me", score: 30, status: "accepted", profiles: { display_name: "Dara" } },
-          { user_id: "p2", score: 9, status: "accepted", profiles: { display_name: "Bartholomew Kensington" } },
+          { user_id: "p2", score: 9, status: "accepted", profiles: { display_name: "Maximillian Bartholomew Kensington-Wellington" } },
         ] })} userId={me} canSwipe={false} onNavigate={() => {}} onDelete={() => {}} />
       </div>
     </div>
