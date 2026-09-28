@@ -49,7 +49,7 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
     const inner = innerRef.current;
     if (!outer || !inner) return;
     const measure = () => {
-      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / 270) : 1;
+      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / inner.offsetWidth) : 1;
       setScale(nextScale);
       setScaledHeight(inner.offsetHeight * nextScale);
     };
@@ -68,7 +68,7 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
     >
       <div
         ref={innerRef}
-        className="flex w-[270px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
+        className="flex w-max min-w-[270px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
         style={{ transform: `scale(${scale})` }}
       >
         {children}
