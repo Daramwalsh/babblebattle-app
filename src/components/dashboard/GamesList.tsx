@@ -76,6 +76,40 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
   );
 };
 
+/** Scales a player name's font size down to fit the available width — never truncates or wraps. */
+const FitName = ({ children }: { children: ReactNode }) => {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [fontSize, setFontSize] = useState(14);
+  const fontSizeRef = useRef(14);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (!box || !text) return;
+    const BASE = 14;
+    const measure = () => {
+      const avail = box.clientWidth;
+      const natural = text.scrollWidth * (BASE / fontSizeRef.current);
+      if (avail > 0 && natural > 0) {
+        const next = Math.max(9, Math.min(BASE, (avail / natural) * BASE));
+        fontSizeRef.current = next;
+        setFontSize(next);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <span ref={boxRef} className="block min-w-0 flex-1" style={{ fontSize }}>
+      <span ref={textRef} className="block whitespace-nowrap">{children}</span>
+    </span>
+  );
+};
+
 const formatStartDate = (dateStr: string) => {
   const d = new Date(dateStr);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -277,9 +311,9 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                     <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 shrink-0 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                     <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 min-w-0 flex-1 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                       <span className="whitespace-nowrap">{p.user_id === userId ? "You" : p.profiles.display_name}</span>
+                       <FitName>{p.user_id === userId ? "You" : p.profiles.display_name}</FitName>
                     </span>
                   </div>
                 ))
@@ -292,9 +326,9 @@ export const SwipeableGameCard = ({
                     const isWinner = !isActive && isLeader;
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
-                     <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 shrink-0 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                     <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 min-w-0 flex-1 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                       {isWinner ? <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />}
-                       <span className="whitespace-nowrap">{isYou ? "You" : p.profiles.display_name}</span>
+                       <FitName>{isYou ? "You" : p.profiles.display_name}</FitName>
                     </span>
                     <span className={`flex items-center gap-1 shrink-0 text-sm font-bold tabular-nums ${isLeader ? "text-green-500" : "text-foreground/70"}`}>
                       {p.score}
