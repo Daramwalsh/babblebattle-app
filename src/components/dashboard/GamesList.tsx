@@ -37,8 +37,8 @@ export interface Game {
   guesses: GameGuess[];
 }
 
-/** Keeps the original player-box proportions and scales the whole box on narrow screens. */
-const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
+/** Scales the whole panel content down as one unit on narrow screens. */
+const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -49,7 +49,7 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
     const inner = innerRef.current;
     if (!outer || !inner) return;
     const measure = () => {
-      const nextScale = outer.clientWidth > 0 ? outer.clientWidth / inner.offsetWidth : 1;
+      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / inner.offsetWidth) : 1;
       setScale(nextScale);
       setScaledHeight(inner.offsetHeight * nextScale);
     };
@@ -61,14 +61,10 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <div
-      ref={outerRef}
-      className="w-[80%] shrink-0 self-center overflow-hidden"
-      style={{ height: scaledHeight }}
-    >
+    <div ref={outerRef} className="w-full overflow-hidden" style={{ height: scaledHeight }}>
       <div
         ref={innerRef}
-        className="flex w-max min-w-[338px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
+        className="w-max min-w-[360px] origin-top-left"
         style={{ transform: `scale(${scale})` }}
       >
         {children}
