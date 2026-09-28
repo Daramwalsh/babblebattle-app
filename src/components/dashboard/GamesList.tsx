@@ -130,7 +130,7 @@ const FitName = ({ children }: { children: ReactNode }) => {
       const avail = box.clientWidth;
       const natural = text.scrollWidth * (BASE / fontSizeRef.current);
       if (avail > 0 && natural > 0) {
-        const next = Math.max(9, Math.min(BASE, (avail / natural) * BASE));
+        const next = Math.min(BASE, (avail / natural) * BASE);
         fontSizeRef.current = next;
         setFontSize(next);
       }
