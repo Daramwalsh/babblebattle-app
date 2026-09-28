@@ -258,11 +258,12 @@ export const SwipeableGameCard = ({
           </div>
         )}
 
+        <ScaledPanelContent>
         <div className="p-4 pb-3">
           <div className="flex items-stretch gap-3">
 
             {/* Players & scores box */}
-            <ScaledPlayersBox>
+            <div className="flex w-[80%] shrink-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-4 py-3">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
