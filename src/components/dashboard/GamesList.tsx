@@ -52,7 +52,7 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
     const measure = () => {
       const width = outer.clientWidth;
       setOuterWidth(width);
-      const nextScale = width > 0 ? Math.min(1, width / inner.offsetWidth) : 1;
+      const nextScale = width > 0 ? Math.min(1, width / Math.max(1, inner.scrollWidth)) : 1;
       setScale(nextScale);
       setScaledHeight(inner.offsetHeight * nextScale);
     };
@@ -68,7 +68,7 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
       <div
         ref={innerRef}
         className="origin-top-left"
-        style={{ transform: `scale(${scale})`, width: Math.max(480, outerWidth) }}
+        style={{ transform: `scale(${scale})`, width: outerWidth || "100%" }}
       >
         {children}
       </div>
@@ -104,7 +104,7 @@ const FitName = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <span ref={boxRef} className="block min-w-0 flex-1" style={{ fontSize }}>
+    <span ref={boxRef} className="block min-w-0 flex-1 overflow-hidden" style={{ fontSize }}>
       <span ref={textRef} className="block whitespace-nowrap">{children}</span>
     </span>
   );
