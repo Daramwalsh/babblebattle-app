@@ -80,6 +80,7 @@ const Game = () => {
 
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
+  const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const { showWhatsNew, dismissWhatsNew, reshowWhatsNew } = useWhatsNewOverlay();
