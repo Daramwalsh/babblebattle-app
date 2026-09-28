@@ -34,6 +34,7 @@ interface GameOverOverlayProps {
   startedAt?: string;
   endedAt?: string;
   gameId?: string;
+  onDismiss?: () => void;
 }
 
 const formatDuration = (ms: number): string => {
@@ -49,7 +50,7 @@ const formatDuration = (ms: number): string => {
   return `${seconds}s`;
 };
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt, gameId }: GameOverOverlayProps) => {
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt, gameId, onDismiss }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
