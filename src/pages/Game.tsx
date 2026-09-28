@@ -80,6 +80,7 @@ const Game = () => {
 
   // ─── UI overlay state (owned by component, not hooks) ───
   const [showGazumped, setShowGazumped] = useState(false);
+  const [dismissedGameOverId, setDismissedGameOverId] = useState<string | null>(null);
   const [showGuessHistory, setShowGuessHistory] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const { showWhatsNew, dismissWhatsNew, reshowWhatsNew } = useWhatsNewOverlay();
@@ -1093,8 +1094,9 @@ const Game = () => {
               onToggleDefinition={handleToggleDefinition}
             />
           </div>
-          {isGameOver && (
+          {isGameOver && dismissedGameOverId !== gameId && (
             <GameOverOverlay
+              onDismiss={() => setDismissedGameOverId(gameId ?? null)}
               isMultiplayer={isMultiplayer}
               userId={userId}
               participants={game.game_participants}

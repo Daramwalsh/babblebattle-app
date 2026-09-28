@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock, Check } from "lucide-react";
+import { Trophy, Frown, PartyPopper, Swords, User, Users, Clock, Check, X } from "lucide-react";
 import confetti from "canvas-confetti";
 import GameChat from "./GameChat";
 
@@ -34,6 +34,7 @@ interface GameOverOverlayProps {
   startedAt?: string;
   endedAt?: string;
   gameId?: string;
+  onDismiss?: () => void;
 }
 
 const formatDuration = (ms: number): string => {
@@ -49,7 +50,7 @@ const formatDuration = (ms: number): string => {
   return `${seconds}s`;
 };
 
-const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt, gameId }: GameOverOverlayProps) => {
+const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, opponentId, onReaction, startedAt, endedAt, gameId, onDismiss }: GameOverOverlayProps) => {
   const navigate = useNavigate();
   const confettiFired = useRef(false);
   const [sentEmoji, setSentEmoji] = useState<string | null>(null);
@@ -115,7 +116,16 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
-      <div className={`flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
+      <div className={`relative flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
+        {onDismiss && (
+          <button
+            onClick={onDismiss}
+            className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            aria-label="View finished board"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
         {/* Icon */}
         {isMultiplayer ? (
           isWin ? (
