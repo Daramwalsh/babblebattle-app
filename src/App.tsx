@@ -17,6 +17,7 @@ import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
 import NativePushBridge from "./components/NativePushBridge";
 import NotificationNavigation from "./components/NotificationNavigation";
+import ScaleTest from "./pages/ScaleTest";
 
 
 const queryClient = new QueryClient();
