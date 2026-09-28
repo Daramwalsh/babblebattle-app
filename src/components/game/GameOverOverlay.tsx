@@ -116,7 +116,16 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
-      <div className={`flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
+      <div className={`relative flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
+        {onDismiss && (
+          <button
+            onClick={onDismiss}
+            className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            aria-label="View finished board"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
         {/* Icon */}
         {isMultiplayer ? (
           isWin ? (

@@ -1094,8 +1094,9 @@ const Game = () => {
               onToggleDefinition={handleToggleDefinition}
             />
           </div>
-          {isGameOver && (
+          {isGameOver && dismissedGameOverId !== gameId && (
             <GameOverOverlay
+              onDismiss={() => setDismissedGameOverId(gameId ?? null)}
               isMultiplayer={isMultiplayer}
               userId={userId}
               participants={game.game_participants}
