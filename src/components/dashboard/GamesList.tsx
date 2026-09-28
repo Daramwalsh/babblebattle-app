@@ -263,7 +263,7 @@ export const SwipeableGameCard = ({
 
         <ScaledPanelContent>
         <div className="p-4 pb-3">
-          <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,1fr)] items-stretch gap-3">
+          <div className={`grid items-stretch gap-3 ${isActive ? "grid-cols-[minmax(0,85fr)_minmax(0,15fr)]" : "grid-cols-[minmax(0,4fr)_minmax(0,1fr)]"}`}>
 
             {/* Players & scores box */}
             <div className="flex min-w-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-4 py-3">
