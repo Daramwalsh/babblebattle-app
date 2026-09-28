@@ -67,8 +67,8 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
     <div ref={outerRef} className="w-full overflow-hidden" style={{ height: scaledHeight }}>
       <div
         ref={innerRef}
-        className="w-max origin-top-left"
-        style={{ transform: `scale(${scale})`, minWidth: Math.max(360, outerWidth) }}
+        className="origin-top-left"
+        style={{ transform: `scale(${scale})`, width: Math.max(480, outerWidth) }}
       >
         {children}
       </div>
@@ -263,10 +263,10 @@ export const SwipeableGameCard = ({
 
         <ScaledPanelContent>
         <div className="p-4 pb-3">
-          <div className="flex items-stretch gap-3">
+          <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,1fr)] items-stretch gap-3">
 
             {/* Players & scores box */}
-            <div className="flex w-[80%] shrink-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-4 py-3">
+            <div className="flex min-w-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-4 py-3">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
@@ -319,20 +319,18 @@ export const SwipeableGameCard = ({
               )}
             </div>
 
-            <div className={`${!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined") ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
+            {/* Right column — status text and time since last play */}
+            <div className={`flex min-w-0 flex-col justify-center gap-1.5 self-center ${isActive ? "items-center" : "items-end"}`}>
+              {!isActive && (
+                <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+              )}
               {!isPendingGame && acceptedPlayers.length <= 1 && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground text-right">
                   {game.status === "waiting" || game.status === "pending" ? "Waiting for opponent..." : "Solo game"}
                 </p>
               )}
               {!isPendingGame && opponent?.status === "declined" && (
-                <p className="text-xs text-muted-foreground">{opponent.profiles.display_name} declined</p>
-              )}
-            </div>
-            {/* Right column — status text and time since last play */}
-            <div className={`flex flex-col justify-center gap-1.5 self-center ${isActive ? "flex-1 items-center" : "shrink-0 items-end"}`}>
-              {!isActive && (
-                <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
+                <p className="text-xs text-muted-foreground text-right break-words max-w-full">{opponent.profiles.display_name} declined</p>
               )}
               {topStatusText && (
                 <span className="text-xs text-muted-foreground text-right">{topStatusText}</span>
