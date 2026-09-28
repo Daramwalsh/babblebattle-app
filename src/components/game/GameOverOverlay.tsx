@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -114,7 +115,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
       <div className={`relative flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
         {onDismiss && (
@@ -258,7 +259,8 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
