@@ -37,11 +37,12 @@ export interface Game {
   guesses: GameGuess[];
 }
 
-/** Scales the whole panel content down as one unit on narrow screens. */
+/** Scales the whole panel content down as one unit on narrow screens; content always fills the panel width. */
 const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  const [outerWidth, setOuterWidth] = useState(0);
   const [scaledHeight, setScaledHeight] = useState<number>();
 
   useLayoutEffect(() => {
@@ -49,7 +50,9 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
     const inner = innerRef.current;
     if (!outer || !inner) return;
     const measure = () => {
-      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / inner.offsetWidth) : 1;
+      const width = outer.clientWidth;
+      setOuterWidth(width);
+      const nextScale = width > 0 ? Math.min(1, width / inner.offsetWidth) : 1;
       setScale(nextScale);
       setScaledHeight(inner.offsetHeight * nextScale);
     };
@@ -64,8 +67,8 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
     <div ref={outerRef} className="w-full overflow-hidden" style={{ height: scaledHeight }}>
       <div
         ref={innerRef}
-        className="w-max min-w-[360px] origin-top-left"
-        style={{ transform: `scale(${scale})` }}
+        className="w-max origin-top-left"
+        style={{ transform: `scale(${scale})`, minWidth: Math.max(360, outerWidth) }}
       >
         {children}
       </div>
