@@ -37,6 +37,42 @@ export interface Game {
   guesses: GameGuess[];
 }
 
+/** Renders a name at full size, scaling it down to fit its box instead of truncating. */
+const FitName = ({ text }: { text: string }) => {
+  const outerRef = useRef<HTMLSpanElement>(null);
+  const innerRef = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      if (outer.clientWidth > 0 && inner.scrollWidth > outer.clientWidth) {
+        setScale(outer.clientWidth / inner.scrollWidth);
+      } else {
+        setScale(1);
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(outer);
+    return () => ro.disconnect();
+  }, [text]);
+
+  return (
+    <span ref={outerRef} className="block min-w-0 overflow-hidden">
+      <span
+        ref={innerRef}
+        className="block whitespace-nowrap origin-left"
+        style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}
+      >
+        {text}
+      </span>
+    </span>
+  );
+};
+
 const formatStartDate = (dateStr: string) => {
   const d = new Date(dateStr);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
