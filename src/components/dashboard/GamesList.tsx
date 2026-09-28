@@ -314,7 +314,7 @@ export const SwipeableGameCard = ({
                   {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
                 </Button>
               )}
-            </ScaledPlayersBox>
+            </div>
 
             <div className={`${!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined") ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
               {!isPendingGame && acceptedPlayers.length <= 1 && (
