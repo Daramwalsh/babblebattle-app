@@ -265,14 +265,11 @@ export const SwipeableGameCard = ({
               ) : (
                 <span className="text-sm text-muted-foreground whitespace-nowrap">Waiting...</span>
               )}
-            </div>
-
-            <div className={`${(isPendingGame && isCreator && pendingPlayers.length > 0) || (!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined")) ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
               {isPendingGame && isCreator && pendingPlayers.length > 0 && (
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1.5 text-xs"
+                  className="mt-1.5 w-full h-7 gap-1.5 text-xs"
                   disabled={reminderSending || reminderSent}
                   onClick={handleSendReminder}
                 >
@@ -280,6 +277,9 @@ export const SwipeableGameCard = ({
                   {reminderSent ? "Reminder sent" : reminderSending ? "Sending..." : "Send reminder"}
                 </Button>
               )}
+            </div>
+
+            <div className={`${!isPendingGame && (acceptedPlayers.length <= 1 || opponent?.status === "declined") ? "flex-1 min-w-0 flex flex-col justify-center" : "hidden"}`}>
               {!isPendingGame && acceptedPlayers.length <= 1 && (
                 <p className="text-xs text-muted-foreground">
                   {game.status === "waiting" || game.status === "pending" ? "Waiting for opponent..." : "Solo game"}
