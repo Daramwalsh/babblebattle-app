@@ -310,7 +310,7 @@ export const SwipeableGameCard = ({
             <div className="mt-2 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 {lastGuess && (
-                  <p className="text-xs font-semibold text-foreground/80">
+                  <p className="text-xs font-semibold text-foreground/80 truncate">
                     {lastGuessPlayerName} played <span className="font-bold uppercase">{lastGuess.guess}</span>
                   </p>
                 )}
