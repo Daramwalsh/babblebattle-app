@@ -49,7 +49,7 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
     const inner = innerRef.current;
     if (!outer || !inner) return;
     const measure = () => {
-      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / inner.offsetWidth) : 1;
+      const nextScale = outer.clientWidth > 0 ? outer.clientWidth / inner.offsetWidth : 1;
       setScale(nextScale);
       setScaledHeight(inner.offsetHeight * nextScale);
     };
@@ -63,7 +63,7 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
   return (
     <div
       ref={outerRef}
-      className="w-[min(338px,58%)] shrink-0 self-center overflow-hidden"
+      className="w-[80%] shrink-0 self-center overflow-hidden"
       style={{ height: scaledHeight }}
     >
       <div
