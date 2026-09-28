@@ -277,7 +277,7 @@ export const SwipeableGameCard = ({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 min-w-0 flex-1 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                     <span className={`text-sm font-semibold uppercase flex items-center gap-1.5 shrink-0 ${p.status === "declined" ? "text-muted-foreground line-through" : "text-foreground"}`}>
                       <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                        <span className="whitespace-nowrap">{p.user_id === userId ? "You" : p.profiles.display_name}</span>
                     </span>
@@ -292,7 +292,7 @@ export const SwipeableGameCard = ({
                     const isWinner = !isActive && isLeader;
                     return (
                   <div key={p.user_id} className="flex items-start justify-between gap-2">
-                    <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 min-w-0 flex-1 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
+                     <span className={`text-sm uppercase leading-snug flex items-center gap-1.5 shrink-0 ${isWinner ? "font-bold text-green-500" : isYou ? "font-bold text-foreground" : "font-semibold text-foreground/90"}`}>
                       {isWinner ? <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <User className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />}
                        <span className="whitespace-nowrap">{isYou ? "You" : p.profiles.display_name}</span>
                     </span>
