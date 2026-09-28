@@ -42,7 +42,8 @@ const App = () => (
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/:profileId" element={<Profile />} />
-            <Route path="/admin" element={<Admin />} />
+           <Route path="/__scaletest" element={<ScaleTest />} />
+           <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
