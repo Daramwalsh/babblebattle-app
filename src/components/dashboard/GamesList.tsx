@@ -76,6 +76,42 @@ const ScaledPanelContent = ({ children }: { children: ReactNode }) => {
   );
 };
 
+/** Keep the status and clock inside their column without squeezing the player box. */
+const ScaledSideColumn = ({ children, centered = false }: { children: ReactNode; centered?: boolean }) => {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [height, setHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / Math.max(1, inner.scrollWidth)) : 1;
+      setScale(nextScale);
+      setHeight(inner.offsetHeight * nextScale);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={outerRef} className="relative w-full min-w-0 self-center overflow-hidden" style={{ height }}>
+      <div
+        ref={innerRef}
+        className={`absolute top-0 flex w-max max-w-32 flex-col justify-center gap-1.5 ${centered ? "left-1/2 items-center" : "right-0 items-end"}`}
+        style={{ transform: centered ? `translateX(-50%) scale(${scale})` : `scale(${scale})`, transformOrigin: centered ? "top center" : "top right" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
 /** Scales a player name's font size down to fit the available width — never truncates or wraps. */
 const FitName = ({ children }: { children: ReactNode }) => {
   const boxRef = useRef<HTMLSpanElement>(null);
@@ -296,7 +332,7 @@ export const SwipeableGameCard = ({
         )}
 
         <ScaledPanelContent>
-        <div className="p-4 pb-3">
+        <div className="flex flex-col gap-3 p-4">
           <div className={`grid items-stretch gap-3 ${isActive ? "grid-cols-[minmax(0,85fr)_minmax(0,15fr)]" : "grid-cols-[minmax(0,4fr)_minmax(0,1fr)]"}`}>
 
             {/* Players & scores box */}
@@ -354,7 +390,7 @@ export const SwipeableGameCard = ({
             </div>
 
             {/* Right column — status text and time since last play */}
-            <div className={`flex min-w-0 flex-col justify-center gap-1.5 self-center ${isActive ? "items-center" : "items-end"}`}>
+            <ScaledSideColumn centered={isActive}>
               {!isActive && (
                 <Badge variant={iResigned ? "destructive" : (game.status === "resigned" || game.status === "declined") ? "destructive" : "secondary"}>{iResigned ? "resigned" : game.status}</Badge>
               )}
@@ -375,11 +411,11 @@ export const SwipeableGameCard = ({
                   <span className={`ml-1 font-semibold text-sm ${timeColor}`}>{timeSince.label}</span>
                 </div>
               )}
-            </div>
+            </ScaledSideColumn>
           </div>
 
           {isActive && (
-            <div className="mt-2 flex items-end justify-between gap-3">
+            <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
                 {lastGuess && (
                   <p className="text-xs font-semibold text-foreground/80 truncate">
