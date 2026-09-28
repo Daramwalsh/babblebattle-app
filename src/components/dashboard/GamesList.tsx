@@ -130,7 +130,7 @@ const FitName = ({ children }: { children: ReactNode }) => {
       const avail = box.clientWidth;
       const natural = text.scrollWidth * (BASE / fontSizeRef.current);
       if (avail > 0 && natural > 0) {
-        const next = Math.min(BASE, (avail / natural) * BASE);
+        const next = Math.max(9, Math.min(BASE, (avail / natural) * BASE));
         fontSizeRef.current = next;
         setFontSize(next);
       }
@@ -338,7 +338,7 @@ export const SwipeableGameCard = ({
           <div className={`grid items-stretch gap-3 ${isActive ? "grid-cols-[minmax(0,85fr)_minmax(0,15fr)]" : "grid-cols-[minmax(0,4fr)_minmax(0,1fr)]"}`}>
 
             {/* Players & scores box */}
-            <div className="flex min-w-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-4 py-3">
+            <div className="flex min-w-0 flex-col justify-center gap-1.5 self-center rounded-md border border-border/60 bg-muted/40 px-2 py-3 sm:px-4">
               {isPendingGame ? (
                 game.participants.map((p) => (
                   <div key={p.user_id} className="flex items-center gap-2 text-sm">
