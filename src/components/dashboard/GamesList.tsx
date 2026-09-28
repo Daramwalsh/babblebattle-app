@@ -82,6 +82,7 @@ const ScaledSideColumn = ({ children, centered = false }: { children: ReactNode;
   const innerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [height, setHeight] = useState<number>();
+  const [offset, setOffset] = useState(0);
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
@@ -91,20 +92,21 @@ const ScaledSideColumn = ({ children, centered = false }: { children: ReactNode;
       const nextScale = outer.clientWidth > 0 ? Math.min(1, outer.clientWidth / Math.max(1, inner.scrollWidth)) : 1;
       setScale(nextScale);
       setHeight(inner.offsetHeight * nextScale);
+      setOffset(centered ? Math.max(0, (outer.clientWidth - inner.offsetWidth * nextScale) / 2) : Math.max(0, outer.clientWidth - inner.offsetWidth * nextScale));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(outer);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, []);
+  }, [centered]);
 
   return (
     <div ref={outerRef} className="relative w-full min-w-0 self-center overflow-hidden" style={{ height }}>
       <div
         ref={innerRef}
-        className={`absolute top-0 flex w-max max-w-32 flex-col justify-center gap-1.5 ${centered ? "left-1/2 items-center" : "right-0 items-end"}`}
-        style={{ transform: centered ? `translateX(-50%) scale(${scale})` : `scale(${scale})`, transformOrigin: centered ? "top center" : "top right" }}
+        className={`absolute top-0 flex w-max max-w-40 flex-col justify-center gap-1.5 ${centered ? "items-center" : "items-end"}`}
+        style={{ left: offset, transform: `scale(${scale})`, transformOrigin: "top left" }}
       >
         {children}
       </div>
