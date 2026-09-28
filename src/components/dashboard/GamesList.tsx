@@ -374,6 +374,7 @@ export const SwipeableGameCard = ({
             </div>
           )}
         </div>
+        </ScaledPanelContent>
       </div>
     </div>
   );
