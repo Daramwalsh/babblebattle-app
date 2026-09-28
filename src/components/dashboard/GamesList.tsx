@@ -63,12 +63,12 @@ const ScaledPlayersBox = ({ children }: { children: ReactNode }) => {
   return (
     <div
       ref={outerRef}
-      className="w-[min(270px,58%)] shrink-0 self-center overflow-hidden"
+      className="w-[min(338px,58%)] shrink-0 self-center overflow-hidden"
       style={{ height: scaledHeight }}
     >
       <div
         ref={innerRef}
-        className="flex w-max min-w-[270px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
+        className="flex w-max min-w-[338px] origin-top-left flex-col justify-center gap-1.5 rounded-md border border-border/60 bg-muted/40 px-4 py-3"
         style={{ transform: `scale(${scale})` }}
       >
         {children}
