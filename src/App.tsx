@@ -17,7 +17,6 @@ import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
 import NativePushBridge from "./components/NativePushBridge";
 import NotificationNavigation from "./components/NotificationNavigation";
-import ScaleTest from "./pages/ScaleTest";
 
 
 const queryClient = new QueryClient();
@@ -43,7 +42,6 @@ const App = () => (
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/:profileId" element={<Profile />} />
-           <Route path="/__scaletest" element={<ScaleTest />} />
            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
