@@ -89,6 +89,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
 
     const frame = () => {
       confetti({
+        zIndex: 9001,
         particleCount: 3,
         angle: 60,
         spread: 55,
@@ -96,6 +97,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
         colors: ["#e11d6d", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
       });
       confetti({
+        zIndex: 9001,
         particleCount: 3,
         angle: 120,
         spread: 55,
@@ -173,7 +175,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
             <p className="text-xs text-muted-foreground mb-0.5 truncate">
               {participants.find(p => p.user_id === userId)?.profiles.display_name || "You"}
             </p>
-            <p className="text-3xl font-black text-primary">{myScore}</p>
+            <p className={`text-3xl font-black ${isLoss ? "text-foreground" : "text-primary"}`}>{myScore}</p>
           </div>
 
           {/* Other players' scores */}

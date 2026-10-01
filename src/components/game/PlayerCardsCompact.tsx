@@ -5,6 +5,7 @@ import type { GameParticipant } from "@/types/game";
 
 interface Props {
   participants: GameParticipant[];
+  isGameOver: boolean;
   currentTurnUserId: string | null;
   gameId: string;
   userId: string;
@@ -19,6 +20,7 @@ interface Props {
  */
 const PlayerCardsCompact = ({
   participants,
+  isGameOver,
   currentTurnUserId,
   gameId,
   userId,
@@ -77,7 +79,7 @@ const PlayerCardsCompact = ({
                     onPoked={poke.handlePoked}
                   />
                 )}
-                <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
+                 <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${hasResigned ? "text-muted-foreground" : isGameOver && p.score < Math.max(...participants.map(player => player.score)) ? "text-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                   {p.score}
                 </p>
               </div>
@@ -137,7 +139,7 @@ const PlayerCardsCompact = ({
               <p className={`text-[10px] font-bold truncate ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                 {p.user_id === userId ? "You" : p.profiles.display_name}
               </p>
-              <p className={`text-xs font-bold ${hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
+               <p className={`text-xs font-bold ${hasResigned ? "text-muted-foreground" : isGameOver && p.score < Math.max(...participants.map(player => player.score)) ? "text-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                 {p.score}
               </p>
             </div>

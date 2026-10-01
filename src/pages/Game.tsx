@@ -970,6 +970,7 @@ const Game = () => {
           {isMultiplayer && acceptedParticipants.length > 2 ? (
             <PlayerCardsCompact
               participants={[...acceptedParticipants].sort((a, b) => (a.turn_order ?? 0) - (b.turn_order ?? 0))}
+              isGameOver={isGameOver}
               currentTurnUserId={game?.current_turn_user_id ?? null}
               gameId={gameId!}
               userId={userId}
@@ -980,6 +981,7 @@ const Game = () => {
           ) : isMultiplayer && sortedParticipants.length > 1 ? (
             <PlayerCardsWithNotch
               sortedParticipants={sortedParticipants}
+              isGameOver={isGameOver}
               currentTurnUserId={game?.current_turn_user_id ?? null}
               isMultiplayer={isMultiplayer}
               gameId={gameId!}
