@@ -219,6 +219,7 @@ const PlayerCardsWithNotch = ({
   // Determine which side the opponent is on
   const opponentIdx = sortedParticipants.findIndex(p => p.user_id === opponentId);
   const pokeIsLeft = opponentIdx === 0;
+  const winningScore = Math.max(...sortedParticipants.map(player => player.score));
 
   return (
     <div className="relative" ref={containerRef}>
@@ -248,7 +249,7 @@ const PlayerCardsWithNotch = ({
                 <div className="flex-1 min-w-0">
                   <p className="text-xs sm:text-sm font-bold truncate">{p.profiles.display_name}</p>
                   <div className="flex items-center gap-1.5">
-                     <p className={`text-xs sm:text-sm font-bold ${isGameOver && p.score < Math.max(...sortedParticipants.map(player => player.score)) ? 'text-foreground' : currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
+                     <p className={`text-xs sm:text-sm font-bold ${isGameOver && p.score < winningScore ? 'text-foreground' : currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
                     {showPoke && pokeIsLeft && (
                       <button
                         onClick={handlePoke}
@@ -298,7 +299,7 @@ const PlayerCardsWithNotch = ({
                         {poking ? "..." : <>Poke <Pointer className="inline h-3 w-3 ml-0.5" /></>}
                       </button>
                     )}
-                     <p className={`text-xs sm:text-sm font-bold ${isGameOver && p.score < Math.max(...sortedParticipants.map(player => player.score)) ? 'text-foreground' : currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
+                     <p className={`text-xs sm:text-sm font-bold ${isGameOver && p.score < winningScore ? 'text-foreground' : currentTurnUserId === p.user_id ? 'text-background' : 'text-primary'}`}>{p.score}</p>
                   </div>
                 </div>
               </div>

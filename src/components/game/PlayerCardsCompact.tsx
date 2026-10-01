@@ -39,6 +39,7 @@ const PlayerCardsCompact = ({
     profiles[userId]?.displayName ||
     participants.find((p) => p.user_id === userId)?.profiles.display_name ||
     "Someone";
+  const winningScore = Math.max(...participants.map(player => player.score));
 
   // 4 players: 2x2 grid with the chat button in the middle (like the 1v1 notch).
   // Height stays within the 1v1 card height.
@@ -79,7 +80,7 @@ const PlayerCardsCompact = ({
                     onPoked={poke.handlePoked}
                   />
                 )}
-                 <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${hasResigned ? "text-muted-foreground" : isGameOver && p.score < Math.max(...participants.map(player => player.score)) ? "text-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
+                 <p className={`flex-shrink-0 text-[11px] font-bold leading-tight ${isGameOver && p.score < winningScore ? "text-foreground" : hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                   {p.score}
                 </p>
               </div>
@@ -139,7 +140,7 @@ const PlayerCardsCompact = ({
               <p className={`text-[10px] font-bold truncate ${hasResigned ? "text-muted-foreground line-through" : ""}`}>
                 {p.user_id === userId ? "You" : p.profiles.display_name}
               </p>
-               <p className={`text-xs font-bold ${hasResigned ? "text-muted-foreground" : isGameOver && p.score < Math.max(...participants.map(player => player.score)) ? "text-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
+               <p className={`text-xs font-bold ${isGameOver && p.score < winningScore ? "text-foreground" : hasResigned ? "text-muted-foreground" : isTurn ? "text-primary-foreground" : "text-primary"}`}>
                 {p.score}
               </p>
             </div>
