@@ -94,7 +94,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
         angle: 60,
         spread: 55,
         origin: { x: 0, y: 0.6 },
-        colors: ["#e11d6d", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
+        colors: ["#de0046", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
       });
       confetti({
         zIndex: 9001,
@@ -102,7 +102,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
         angle: 120,
         spread: 55,
         origin: { x: 1, y: 0.6 },
-        colors: ["#e11d6d", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
+        colors: ["#de0046", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"],
       });
       if (Date.now() < end) requestAnimationFrame(frame);
     };
