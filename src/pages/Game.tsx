@@ -598,7 +598,7 @@ const Game = () => {
 
         // Flash "DOUBLE POINTS" or "TRIPLE POINTS" if word sits on a word multiplier
         const wMult = getWordMultiplier(activeWord.start_row, activeWord.start_col, wordLen, activeWord.direction);
-        if (wMult > 1) setMultiplierFlash(wMult as 2 | 3);
+        if (wMult > 1) setMultiplierFlash(wMult % 3 === 0 ? 3 : 2);
 
         if (result.chain_solved && result.chain_solved.length > 0) {
           const primaryWordLen = finalGuess.length;
