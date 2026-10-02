@@ -39,19 +39,19 @@ const DOUBLE_WORD = new Set([
   "7-7", // center is 2W
 ]);
 
-/** Returns the highest word multiplier any cell of the word sits on (3, 2, or 1). */
+/** Returns the compounded word multiplier (each 2W ×2, each 3W ×3), matching board scoring. */
 export const getWordMultiplier = (
   startRow: number, startCol: number, length: number, direction: string
-): 1 | 2 | 3 => {
+): number => {
   const rowD = direction === 'vertical' ? 1 : 0;
   const colD = direction === 'horizontal' ? 1 : 0;
-  let best: 1 | 2 | 3 = 1;
+  let mult = 1;
   for (let i = 0; i < length; i++) {
     const key = `${startRow + rowD * i}-${startCol + colD * i}`;
-    if (TRIPLE_WORD.has(key)) return 3; // can't beat 3
-    if (DOUBLE_WORD.has(key) && best < 2) best = 2;
+    if (TRIPLE_WORD.has(key)) mult *= 3;
+    else if (DOUBLE_WORD.has(key)) mult *= 2;
   }
-  return best;
+  return mult;
 };
 
 export interface ScoreAnimData {
