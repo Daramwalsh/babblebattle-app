@@ -1,3 +1,4 @@
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -109,6 +110,8 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
     frame();
   }, [showConfetti]);
 
+  useEscapeKey(onDismiss);
+
   const handleRematch = () => {
     if (others.length === 1) {
       navigate(`/new-game?invite=${others[0].user_id}`);
@@ -118,7 +121,7 @@ const GameOverOverlay = ({ isMultiplayer, userId, participants, gameStatus, oppo
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
+    <div role="dialog" aria-modal="true" aria-label="Game over" className="fixed inset-0 z-[9000] flex items-center justify-center bg-background/85 backdrop-blur-sm animate-fade-in p-4">
       <div className={`relative flex flex-col items-center gap-4 overflow-y-auto p-6 sm:p-8 rounded-2xl bg-card border border-border shadow-2xl max-w-sm w-[90%] max-h-[calc(100dvh-2rem)] text-center ${isMultiplayer ? "min-h-[min(38rem,calc(100dvh-2rem))] justify-between" : ""}`}>
         {onDismiss && (
           <button

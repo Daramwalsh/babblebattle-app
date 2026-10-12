@@ -1,3 +1,4 @@
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { motion, AnimatePresence } from "framer-motion";
 
 const REACTION_EMOJIS = [
@@ -30,10 +31,14 @@ interface GazumpedOverlayProps {
 
 const GazumpedOverlay = ({ visible, notice, onReaction, onDismiss }: GazumpedOverlayProps) => {
   const isNotice = !!notice;
+  useEscapeKey(onDismiss, visible);
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gazumped"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

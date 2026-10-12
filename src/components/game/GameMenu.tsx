@@ -1,3 +1,4 @@
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -112,8 +113,8 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
 
       {open && (
         <>
-          <div className="fixed inset-0 z-[99] bg-black/50" onClick={() => setOpen(false)} />
-          <div className="fixed inset-y-0 right-0 w-3/4 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
+          <div aria-hidden="true" className="fixed inset-0 z-[99] bg-black/50" onClick={() => setOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-label="Game menu" className="fixed inset-y-0 right-0 w-3/4 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
             {/* Logo + Close */}
             <div className="flex items-center justify-between p-4">
               <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10" />
@@ -298,8 +299,8 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
       {/* How to Play Overlay */}
       {showHowToPlay && (
         <>
-          <div className="fixed inset-0 z-[110] bg-black/60" onClick={() => setShowHowToPlay(false)} />
-          <div className="fixed inset-0 z-[111] flex items-center justify-center p-4">
+          <div aria-hidden="true" className="fixed inset-0 z-[110] bg-black/60" onClick={() => setShowHowToPlay(false)} />
+          <div role="dialog" aria-modal="true" aria-label="How to play" className="fixed inset-0 z-[111] flex items-center justify-center p-4">
             <div className="bg-background rounded-2xl border border-border w-full max-w-md max-h-[85vh] overflow-y-auto p-6 animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-primary">How to Play</h2>

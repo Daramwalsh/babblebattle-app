@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 import { X, Sparkles, Skull } from "lucide-react";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
 
 const WHATS_NEW_VERSION = "v7";
@@ -23,14 +24,16 @@ interface WhatsNewOverlayProps {
 }
 
 const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
+  useEscapeKey(onDismiss);
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "hsla(228, 25%, 6%, 0.85)" }}>
+    <div role="dialog" aria-modal="true" aria-label="What's new" className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "hsla(228, 25%, 6%, 0.85)" }}>
       <div
         className="relative w-full max-w-sm rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
         style={{ maxHeight: "85dvh" }}
       >
         <button
           aria-label="Close what's new"
+          autoFocus
           onClick={onDismiss}
           className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         >

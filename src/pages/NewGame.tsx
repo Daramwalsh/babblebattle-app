@@ -309,6 +309,7 @@ const NewGame = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => setGameMode("multiplayer")}
+                    aria-pressed={gameMode === "multiplayer"}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "multiplayer"
                         ? "border-primary bg-primary/10"
@@ -321,6 +322,7 @@ const NewGame = () => {
                   </button>
                   <button
                     onClick={() => { setGameMode("solo"); setSelectedFriends([]); }}
+                    aria-pressed={gameMode === "solo"}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-colors ${
                       gameMode === "solo"
                         ? "border-primary bg-primary/10"
@@ -344,6 +346,7 @@ const NewGame = () => {
                 <div className="space-y-3">
                   <button
                     onClick={() => setThemeId("")}
+                    aria-pressed={!themeId}
                     className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
                       themeId === "" ? "border-primary bg-primary/10" : "border-border bg-muted"
                     }`}
@@ -356,6 +359,7 @@ const NewGame = () => {
                       key={t.id}
                       disabled={myUsedThemes.includes(t.id)}
                       onClick={() => setThemeId(t.id)}
+                      aria-pressed={themeId === t.id}
                       className={`w-full text-left p-3 rounded-lg border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                         themeId === t.id ? "border-primary bg-primary/10" : "border-border bg-muted"
                       }`}

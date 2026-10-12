@@ -36,6 +36,7 @@ const App = () => (
         <BrowserRouter>
           <NotificationNavigation />
           <SuspensionGuard />
+          <main id="main-content">
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
@@ -47,6 +48,7 @@ const App = () => (
            <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </main>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>
