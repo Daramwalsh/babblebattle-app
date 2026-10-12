@@ -87,6 +87,7 @@ const SwipeableFriendCard = ({
       <div className="absolute inset-y-0 right-0 flex" style={{ width: THRESHOLD }}>
         <div
           className="flex flex-col items-center justify-center flex-1 bg-orange-500 text-white cursor-pointer"
+          role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
           onClick={(e) => { e.stopPropagation(); onRemove(friend); setOffset(0); setRevealed(false); }}
         >
           <UserMinus className="h-5 w-5" />
@@ -94,6 +95,7 @@ const SwipeableFriendCard = ({
         </div>
         <div
           className="flex flex-col items-center justify-center flex-1 bg-destructive text-destructive-foreground cursor-pointer"
+          role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
           onClick={(e) => { e.stopPropagation(); onBlock(friend); setOffset(0); setRevealed(false); }}
         >
           <Ban className="h-5 w-5" />
@@ -110,7 +112,7 @@ const SwipeableFriendCard = ({
         onTouchEnd={handleTouchEnd}
         onClick={handleClick}
       >
-        <div className="flex items-center gap-2.5 cursor-pointer" onClick={(e) => { if (swipingRef.current) return; e.stopPropagation(); onProfileClick(friendId); }}>
+        <div className="flex items-center gap-2.5 cursor-pointer" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} onClick={(e) => { if (swipingRef.current) return; e.stopPropagation(); onProfileClick(friendId); }}>
           <Avatar className="h-8 w-8 ring-2 ring-primary">
             <AvatarImage src={friendProfile.avatar_url || undefined} />
             <AvatarFallback>{friendProfile.username?.[0]?.toUpperCase()}</AvatarFallback>
@@ -401,7 +403,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
             role="combobox"
             aria-expanded={showSuggestions && suggestions.length > 0}
           />
-          <Button onClick={() => sendFriendRequest()}>
+          <Button aria-label="Send friend request" onClick={() => sendFriendRequest()}>
             <UserPlus className="h-4 w-4" />
           </Button>
         </div>
@@ -451,7 +453,7 @@ export const FriendsList = ({ userId }: { userId: string }) => {
                 key={friend.id}
                 className="flex items-center justify-between p-3 border border-border rounded-lg bg-card"
               >
-                <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate(`/profile/${friend.user_id}`)}>
+                <div className="flex items-center gap-2.5 cursor-pointer" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} onClick={() => navigate(`/profile/${friend.user_id}`)}>
                   <Avatar className="h-8 w-8 ring-2 ring-primary">
                     <AvatarImage src={friend.sender_profile.avatar_url || undefined} />
                     <AvatarFallback>{(friend.sender_profile.username)?.[0]?.toUpperCase()}</AvatarFallback>
@@ -459,13 +461,14 @@ export const FriendsList = ({ userId }: { userId: string }) => {
                   <span className="font-medium">{friend.sender_profile.username}</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => acceptFriendRequest(friend.id, friend.user_id)}>
+                  <Button size="sm" aria-label="Accept friend request" onClick={() => acceptFriendRequest(friend.id, friend.user_id)}>
                     <Check className="h-4 w-4" />
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => rejectFriendRequest(friend.id)}
+                    aria-label="Reject friend request"
                   >
                     <X className="h-4 w-4" />
                   </Button>

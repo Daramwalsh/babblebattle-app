@@ -520,6 +520,7 @@ const Admin = () => {
               <Input
                 className="pl-9"
                 placeholder="Search players..."
+                aria-label="Search players"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -549,6 +550,7 @@ const Admin = () => {
                     size="sm"
                     variant={p.is_admin ? "outline" : "default"}
                     onClick={() => setRoleTarget(p)}
+                    aria-label={p.is_admin ? "Remove admin role" : "Make admin"}
                   >
                     {p.is_admin ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
                   </Button>
@@ -594,8 +596,8 @@ const Admin = () => {
                         {(t.words || []).length} words · {new Date(t.start_date).toLocaleDateString()} – {new Date(t.end_date).toLocaleDateString()}
                       </p>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => openEditTheme(t)}><Pencil className="h-4 w-4" /></Button>
-                    <Button size="sm" variant="ghost" onClick={() => setDeleteTheme(t)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <Button size="sm" variant="ghost" onClick={() => openEditTheme(t)} aria-label="Edit theme"><Pencil className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="ghost" onClick={() => setDeleteTheme(t)} aria-label="Delete theme"><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </CardContent>
                 </Card>
               );

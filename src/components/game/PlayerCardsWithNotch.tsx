@@ -232,6 +232,7 @@ const PlayerCardsWithNotch = ({
             <div
               className="flex-1 min-w-0 rounded-l-lg p-1 sm:p-1.5 pr-6 sm:pr-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
+              role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={`View ${p.profiles?.display_name ?? "player"} profile`}
             >
               <div className="flex items-center gap-1.5 sm:gap-2 h-full">
                 <div
@@ -273,6 +274,7 @@ const PlayerCardsWithNotch = ({
             <div
               className="flex-1 min-w-0 rounded-r-lg p-1 sm:p-1.5 pl-6 sm:pl-7 transition-colors relative cursor-pointer"
               onClick={() => onProfileClick(p.user_id)}
+              role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={`View ${p.profiles?.display_name ?? "player"} profile`}
             >
               <div className="flex items-center gap-1.5 sm:gap-2 h-full flex-row-reverse">
                 <div

@@ -117,7 +117,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
             {/* Logo + Close */}
             <div className="flex items-center justify-between p-4">
               <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10" />
-              <button onClick={() => setOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
+              <button aria-label="Close menu" onClick={() => setOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
                 <X className="h-6 w-6" />
               </button>
             </div>
@@ -303,7 +303,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
             <div className="bg-background rounded-2xl border border-border w-full max-w-md max-h-[85vh] overflow-y-auto p-6 animate-in fade-in zoom-in-95 duration-200">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-primary">How to Play</h2>
-                <button onClick={() => setShowHowToPlay(false)} className="text-muted-foreground hover:text-foreground h-8 w-8 flex items-center justify-center">
+                <button aria-label="Close how to play" onClick={() => setShowHowToPlay(false)} className="text-muted-foreground hover:text-foreground h-8 w-8 flex items-center justify-center">
                   <X className="h-5 w-5" />
                 </button>
               </div>

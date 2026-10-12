@@ -118,6 +118,7 @@ export const Keyboard = ({ onKeyPress, onBackspace, onEnter, usedKeys = new Map(
                 active:scale-90
               `}
               variant="secondary"
+              aria-label={key === "ENTER" ? "Submit guess" : key === "BACK" ? "Delete letter" : key}
             >
               {key === 'BACK' ? <Delete className="h-3.5 w-3.5 sm:h-4 sm:w-4 pointer-events-none text-primary" /> : 
                key === 'ENTER' ? <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 pointer-events-none" /> : key}

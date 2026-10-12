@@ -56,6 +56,7 @@ const PlayerCardsCompact = ({
               <div
                 key={p.user_id}
                 onClick={() => onProfileClick(p.user_id)}
+                role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={`View ${p.profiles?.display_name ?? "player"} profile`}
                 className={`flex min-w-0 items-center gap-1 rounded-md px-1 py-0 cursor-pointer transition-colors ${
                   isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
                 } ${hasResigned ? "opacity-60 grayscale" : ""} ${isLeftCol ? "pr-6" : "pl-6"}`}
@@ -123,6 +124,7 @@ const PlayerCardsCompact = ({
           <div
             key={p.user_id}
             onClick={() => onProfileClick(p.user_id)}
+                role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={`View ${p.profiles?.display_name ?? "player"} profile`}
             className={`flex-1 min-w-0 flex items-center gap-1 rounded-md px-1 py-0.5 cursor-pointer transition-colors ${
               isTurn ? "bg-primary text-primary-foreground" : "bg-transparent"
             } ${hasResigned ? "opacity-60 grayscale" : ""}`}

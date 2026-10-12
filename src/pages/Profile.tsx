@@ -309,7 +309,7 @@ const Profile = () => {
       <div className="container mx-auto p-4 space-y-6 max-w-2xl">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" aria-label="Go back" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <img src={babbleBattleLogo} alt="BabbleBattle" className="h-10 w-auto" />
@@ -327,6 +327,7 @@ const Profile = () => {
               {isOwnProfile && (
                 <button
                   onClick={() => fileInputRef.current?.click()}
+                  aria-label="Change profile photo"
                   disabled={uploadingAvatar}
                   className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
                 >
@@ -406,7 +407,7 @@ const Profile = () => {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm text-muted-foreground">Username</label>
-                  <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+                  <Input aria-label="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
                 </div>
                 <Button onClick={handleUpdateProfile} disabled={saving} className="w-full">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
@@ -437,9 +438,9 @@ const Profile = () => {
                 <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Change Password</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <PasswordInput label="current password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-                <PasswordInput label="new password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                <PasswordInput label="confirm password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <PasswordInput aria-label="Current password" label="current password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                <PasswordInput aria-label="New password" label="new password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <PasswordInput aria-label="Confirm password" label="confirm password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                 <Button onClick={handleChangePassword} disabled={changingPassword} variant="secondary" className="w-full">
                   {changingPassword ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Update Password
@@ -458,6 +459,8 @@ const Profile = () => {
                   <div className="flex gap-2">
                     <Input
                       placeholder="Username to block..."
+                      aria-label="Username to block"
+                      aria-autocomplete="list"
                       value={blockUsername}
                       onChange={(e) => { setBlockUsername(e.target.value); setShowBlockSuggestions(true); }}
                       onFocus={() => setShowBlockSuggestions(true)}
@@ -467,7 +470,7 @@ const Profile = () => {
                       role="combobox"
                       aria-expanded={showBlockSuggestions && blockSuggestions.length > 0}
                     />
-                    <Button variant="destructive" onClick={() => handleBlockUser()}>
+                    <Button variant="destructive" aria-label="Block user" onClick={() => handleBlockUser()}>
                       <UserX className="h-4 w-4" />
                     </Button>
                   </div>
