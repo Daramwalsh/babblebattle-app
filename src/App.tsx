@@ -17,6 +17,7 @@ import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
 import NativePushBridge from "./components/NativePushBridge";
 import NotificationNavigation from "./components/NotificationNavigation";
+import SuspensionGuard from "./components/SuspensionGuard";
 
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
         
         <BrowserRouter>
           <NotificationNavigation />
+          <SuspensionGuard />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />

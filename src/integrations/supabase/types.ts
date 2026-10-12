@@ -730,6 +730,42 @@ export type Database = {
           },
         ]
       }
+      user_suspensions: {
+        Row: {
+          created_at: string
+          reason: string
+          suspended_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          reason: string
+          suspended_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reason?: string
+          suspended_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_suspensions_suspended_by_fkey"
+            columns: ["suspended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_suspensions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       game_words_safe: {
@@ -791,10 +827,18 @@ export type Database = {
       }
     }
     Functions: {
+      _force_resign: {
+        Args: { p_game_id: string; p_user_id: string }
+        Returns: undefined
+      }
       _get_notify_secret: { Args: never; Returns: string }
       accept_game_invite: {
         Args: { p_participant_id: string }
         Returns: undefined
+      }
+      admin_set_suspension: {
+        Args: { p_reason?: string; p_suspend: boolean; p_user_id: string }
+        Returns: Json
       }
       claim_invite_token: { Args: { p_token: string }; Returns: Json }
       cleanup_expired_games: { Args: never; Returns: undefined }
@@ -814,6 +858,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_suspended: { Args: { _user_id: string }; Returns: boolean }
       is_user_in_game: {
         Args: { _game_id: string; _user_id: string }
         Returns: boolean

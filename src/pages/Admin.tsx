@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Loader2, Shield, ShieldOff, Users, Gamepad2, Sparkles, Upload, Download,
-  Pencil, Trash2, Plus, Search, AlertTriangle, ImagePlus, X,
+  Pencil, Trash2, Plus, Search, AlertTriangle, ImagePlus, X, Ban, CircleCheck,
 } from "lucide-react";
 import type { GameTheme } from "@/hooks/useActiveThemes";
 
@@ -81,6 +81,10 @@ const Admin = () => {
   const [search, setSearch] = useState("");
   const [roleTarget, setRoleTarget] = useState<AdminPlayer | null>(null);
   const [savingRole, setSavingRole] = useState(false);
+  const [suspensions, setSuspensions] = useState<Record<string, string>>({});
+  const [suspendTarget, setSuspendTarget] = useState<AdminPlayer | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [savingSuspend, setSavingSuspend] = useState(false);
 
   const [draft, setDraft] = useState<typeof emptyDraft | null>(null);
   const [parsed, setParsed] = useState<ParsedThemeWords | null>(null);
@@ -99,10 +103,12 @@ const Admin = () => {
   }, [checking, isAdmin, navigate]);
 
   const loadAll = async () => {
-    const [{ data: statsData }, { data: themeData }] = await Promise.all([
+    const [{ data: statsData }, { data: themeData }, { data: suspData }] = await Promise.all([
       (supabase.rpc as any)("get_admin_dashboard_stats"),
       supabase.from("game_themes").select("*").order("start_date", { ascending: false }),
+      (supabase.from as any)("user_suspensions").select("user_id, reason"),
     ]);
+    setSuspensions(Object.fromEntries(((suspData as any[]) || []).map(r => [r.user_id, r.reason])));
     if (statsData && !statsData.error) setStats(statsData as AdminStats);
     setThemes((themeData as unknown as GameTheme[]) || []);
     setLoading(false);
@@ -141,6 +147,30 @@ const Admin = () => {
       setRoleTarget(null);
       loadAll();
     }
+  };
+
+  const handleSuspension = async () => {
+    if (!suspendTarget) return;
+    const suspending = !suspensions[suspendTarget.id];
+    if (suspending && !suspendReason.trim()) return;
+    setSavingSuspend(true);
+    const { data, error } = await (supabase.rpc as any)("admin_set_suspension", {
+      p_user_id: suspendTarget.id,
+      p_suspend: suspending,
+      p_reason: suspending ? suspendReason.trim() : null,
+    });
+    setSavingSuspend(false);
+    if (error || data?.error) {
+      toast({
+        title: "Couldn't update suspension",
+        description: data?.error === "cannot_suspend_self" ? "You can't suspend yourself." : "Please try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSuspendTarget(null);
+    setSuspendReason("");
+    loadAll();
   };
 
   const openNewTheme = () => {
@@ -505,7 +535,11 @@ const Admin = () => {
                     <div className="flex items-center gap-2">
                       <p className="font-medium truncate">{p.display_name || p.username}</p>
                       {p.is_admin && <Badge variant="secondary" className="text-[10px]">Admin</Badge>}
+                      {suspensions[p.id] && <Badge variant="destructive" className="text-[10px]">Suspended</Badge>}
                     </div>
+                    {suspensions[p.id] && (
+                      <p className="text-xs text-destructive truncate">Reason: {suspensions[p.id]}</p>
+                    )}
                     <p className="text-xs text-muted-foreground truncate">@{p.username}</p>
                     <p className="text-xs text-muted-foreground">
                       {p.games_played} played · {p.wins}W/{p.losses}L/{p.draws}D · best {p.best_score} · {p.active_games} active
@@ -517,6 +551,14 @@ const Admin = () => {
                     onClick={() => setRoleTarget(p)}
                   >
                     {p.is_admin ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={suspensions[p.id] ? "Unsuspend player" : "Suspend player"}
+                    onClick={() => { setSuspendReason(""); setSuspendTarget(p); }}
+                  >
+                    {suspensions[p.id] ? <CircleCheck className="h-4 w-4" /> : <Ban className="h-4 w-4 text-destructive" />}
                   </Button>
                 </CardContent>
               </Card>
@@ -564,6 +606,44 @@ const Admin = () => {
       </div>
 
       {/* Role confirmation */}
+      <Dialog open={!!suspendTarget} onOpenChange={(o) => !o && setSuspendTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {suspendTarget && suspensions[suspendTarget.id] ? "Unsuspend this player?" : "Suspend this player?"}
+            </DialogTitle>
+            <DialogDescription>
+              {suspendTarget && suspensions[suspendTarget.id]
+                ? `${suspendTarget.display_name || suspendTarget.username} will be able to sign in and play again.`
+                : `${suspendTarget?.display_name || suspendTarget?.username} will be signed out and can't use the app. Their active games will be resigned and pending invites declined.`}
+            </DialogDescription>
+          </DialogHeader>
+          {suspendTarget && !suspensions[suspendTarget.id] && (
+            <div className="space-y-2">
+              <Label htmlFor="suspend-reason">Reason (shown to the player)</Label>
+              <Textarea
+                id="suspend-reason"
+                maxLength={500}
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                placeholder="e.g. Repeated abusive chat messages"
+              />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSuspendTarget(null)}>Cancel</Button>
+            <Button
+              variant={suspendTarget && suspensions[suspendTarget.id] ? "default" : "destructive"}
+              disabled={savingSuspend || (!!suspendTarget && !suspensions[suspendTarget.id] && !suspendReason.trim())}
+              onClick={handleSuspension}
+            >
+              {savingSuspend && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {suspendTarget && suspensions[suspendTarget.id] ? "Unsuspend" : "Suspend"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog open={!!roleTarget} onOpenChange={(o) => !o && setRoleTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
