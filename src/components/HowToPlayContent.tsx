@@ -57,8 +57,15 @@ const ColourExamples = () => {
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
               <p className="text-[11px] font-semibold text-muted-foreground">Your guess</p>
-              <div className="flex gap-0.5" role="img" aria-label={`Guessed word ${current.guess}, placed across. Its middle letter ${current.letter} lands on the crossing square. Other guess tiles show no feedback in this example.`}>
-                {current.guess.split("").map((letter, i) => <ExTile key={i} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={i === 2 ? current.state : "answer"} ring={i === 2 ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />)}
+              <div className="flex flex-col gap-0.5" role="img" aria-label={`Guessed word ${current.guess} placed across, crossing a vertical word. The letter ${current.letter} sits on the shared crossing square and shows the feedback colour. Other guess tiles show no feedback in this example.`}>
+                {[0, 1, 2, 3].map(r => <div key={r} className="flex gap-0.5">{[0, 1, 2, 3, 4].map(c => {
+                  const across = r === 1;
+                  const down = c === 2;
+                  if (!across && !down) return <span key={c} className="h-6 w-6 sm:h-8 sm:w-8" />;
+                  const crossing = across && down;
+                  const letter = across ? current.guess[c] : current.letter;
+                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={crossing ? current.state : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />;
+                })}</div>)}
               </div>
             </div>
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
