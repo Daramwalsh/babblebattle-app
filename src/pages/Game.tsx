@@ -387,6 +387,38 @@ const Game = () => {
     activateWord(preferredWords[0]);
   }, [gameRef, wordsRef, guessesRef, setActiveWordIdSafe, getPrefilledGuess, setGuessEnforced, activeWordIdRefLocal]);
 
+  // ─── Arrow-key word navigation ───
+  const handleCycleWord = useCallback((step: 1 | -1) => {
+    const currentGame = gameRef.current;
+    if (currentGame?.status === 'resigned' || currentGame?.status === 'completed') return;
+    const latestWords = wordsRef.current;
+    const selectable = latestWords.filter(w => !w.is_solved);
+    if (selectable.length === 0) return;
+    const currentActiveId = activeWordIdRefLocal.current;
+    const currentIdx = selectable.findIndex(w => w.id === currentActiveId);
+    const nextIdx = currentIdx === -1
+      ? (step === 1 ? 0 : selectable.length - 1)
+      : (currentIdx + step + selectable.length) % selectable.length;
+    const word = selectable[nextIdx];
+    setActiveWordIdSafe(word.id);
+    const prefilled = getPrefilledGuess(word, latestWords);
+    const existing = guessesRef.current.get(word.id) || prefilled;
+    const merged = existing.split('').map((ch, i) => prefilled[i] !== ' ' ? prefilled[i] : ch).join('');
+    setGuessEnforced(word.id, merged);
+  }, [gameRef, wordsRef, guessesRef, setActiveWordIdSafe, getPrefilledGuess, setGuessEnforced, activeWordIdRefLocal]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      e.preventDefault();
+      handleCycleWord(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleCycleWord]);
+
   // ─── Key press / backspace handlers ───
   const handleKeyPress = useCallback((key: string) => {
     if (exhaustedLettersRef.current.has(key)) return;
