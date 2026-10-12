@@ -23,7 +23,7 @@ const CROSS_ROWS: (string | null)[][] = [
   [null, null, "N", null, null],
 ];
 const CROSS_CASES = [
-  { letter: "A", guess: "CHAIR", downGuess: "BAND", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
+  { letter: "A", guess: "BEARD", downGuess: "BAND", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
   { letter: "R", guess: "SHRUB", downGuess: "TRIP", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "R: elsewhere", downText: "R: elsewhere" },
   { letter: "N", guess: "PINCH", downGuess: "SNOW", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "N: elsewhere" },
   { letter: "S", guess: "BASIC", downGuess: "ISLE", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
