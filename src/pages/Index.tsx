@@ -1,233 +1,129 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import HowToPlayContent from "@/components/HowToPlayContent";
-import { PasswordInput } from "@/components/PasswordInput";
-import { useToast } from "@/hooks/use-toast";
-
 import logo from "@/assets/babble-battle-logo.png";
+
+const Tile = ({ letter, className }: { letter: string; className: string }) => (
+  <span className={`inline-flex h-9 w-9 items-center justify-center rounded-md border-2 font-bold text-lg text-foreground ${className}`}>
+    {letter}
+  </span>
+);
 
 const Index = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [searchParams] = useSearchParams();
-  const inviteToken = searchParams.get("invite");
-  const [authReady, setAuthReady] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [signupEmail, setSignupEmail] = useState("");
-  const [signupPassword, setSignupPassword] = useState("");
-  const [signupUsername, setSignupUsername] = useState("");
+  const invite = searchParams.get("invite");
+  const [ready, setReady] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const authLink = invite ? `/auth?invite=${invite}` : "/auth";
 
   useEffect(() => {
-    if (inviteToken) {
-      localStorage.setItem("babble_invite_token", inviteToken);
-    }
-  }, [inviteToken]);
-
-  useEffect(() => {
-    // getUser() validates the token with the server. getSession() can return a
-    // stale/expired cached session, which sends Dashboard's getUser() check
-    // back to /auth and creates an infinite redirect loop.
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) {
-        navigate("/dashboard", { replace: true });
-      } else {
-        setAuthReady(true);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        navigate("/dashboard", { replace: true });
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
-
-  if (!authReady) return null;
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password: loginPassword,
-      });
-      if (error) throw error;
-      navigate("/dashboard");
-    } catch (error: any) {
-      toast({ title: "Login failed", description: error.message || "Check your credentials and try again.", variant: "destructive" });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const usernamePattern = /^[a-zA-Z0-9_-]{3,20}$/;
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!usernamePattern.test(signupUsername)) {
-      toast({ title: "Invalid username", description: "3-20 characters: letters, numbers, underscores, or dashes.", variant: "destructive" });
+    if (invite) {
+      localStorage.setItem("babble_invite_token", invite);
+      navigate(`/auth?invite=${invite}`, { replace: true });
       return;
     }
-    setIsLoading(true);
-    try {
-      const { error } = await supabase.auth.signUp({
-        email: signupEmail,
-        password: signupPassword,
-        options: {
-          data: {
-            username: signupUsername,
-            display_name: signupUsername,
-          },
-        },
-      });
-      if (error) throw error;
-      navigate("/dashboard");
-    } catch (error: any) {
-      toast({ title: "Sign up failed", description: error.message || "Please try again.", variant: "destructive" });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) navigate("/dashboard", { replace: true });
+      else setReady(true);
+    });
+  }, [navigate, invite]);
 
-  /** @internal Development-only: ensures test users are friends for QA. Gated behind import.meta.env.DEV. */
-  const ensureFriendshipAfterLogin = async () => {
-    try {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, username")
-        .in("username", ["DaveTest", "PeterTest"]);
-      if (!profiles || profiles.length < 2) return;
-      const user1 = profiles.find(p => p.username === "DaveTest")!;
-      const user2 = profiles.find(p => p.username === "PeterTest")!;
-      const { data: existing } = await supabase
-        .from("friendships")
-        .select("id")
-        .or(`and(user_id.eq.${user1.id},friend_id.eq.${user2.id}),and(user_id.eq.${user2.id},friend_id.eq.${user1.id})`);
-      if (existing && existing.length > 0) return;
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || (user.id !== user1.id && user.id !== user2.id)) return;
-      const friendId = user.id === user1.id ? user2.id : user1.id;
-      await supabase.from("friendships").insert({
-        user_id: user.id,
-        friend_id: friendId,
-        status: "accepted",
-      });
-    } catch { /* silently ignore */ }
-  };
+  if (!ready) return null;
 
-  const loginAsTestUser = async (email: string, password: string, username: string, displayName: string) => {
-    setIsLoading(true);
-    try {
-      const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-      if (loginError) {
-        const { error: signupError } = await supabase.auth.signUp({
-          email, password,
-          options: { data: { username, display_name: displayName } },
-        });
-        if (signupError) throw signupError;
-        const { error: retryError } = await supabase.auth.signInWithPassword({ email, password });
-        if (retryError) {
-          console.error("Account created but email confirmation may be required.");
-          setLoginEmail(email);
-          setLoginPassword(password);
-          return;
-        }
-      }
-      await ensureFriendshipAfterLogin();
-      sessionStorage.setItem("babble_debug", "1");
-      navigate("/dashboard");
-    } catch (error: any) {
-      console.error(error.message || "Failed to login as test user");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleTestLogin = () => loginAsTestUser("testuser1@test.com", "testpass123", "testuser1", "TestUser1");
-  const handleTestLogin2 = () => loginAsTestUser("testuser2@test.com", "testpass123", "testuser2", "TestUser2");
+  const steps = [
+    {
+      title: "Choose a word",
+      text: "Pick any unsolved or partly solved word on the board.",
+      icon: (
+        <div className="flex gap-1">
+          <Tile letter="A" className="bg-green-600 border-green-400" />
+          <Tile letter="B" className="bg-orange-500 border-orange-300" />
+          <Tile letter="C" className="bg-muted border-muted-foreground/40" />
+        </div>
+      ),
+    },
+    {
+      title: "Reveal clues",
+      text: "Correct letters score points and uncover hints.",
+      icon: <Tile letter="A" className="bg-green-600 border-green-400 shadow-[0_0_16px_hsl(48_96%_53%/0.7)]" />,
+    },
+    {
+      title: "Claim the word",
+      text: "Solve the full word to win its complete Scrabble-style score.",
+      icon: <Trophy className="h-10 w-10 text-yellow-400 drop-shadow-[0_0_10px_hsl(48_96%_53%/0.6)]" />,
+    },
+  ];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8">
-      {/* Logo */}
-      <h1 className="m-0"><img src={logo} alt="BabbleBattle" className="h-12 md:h-14" /></h1>
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto w-full max-w-md px-4 pb-10">
+        <header className="flex items-center justify-between py-4">
+          <img src={logo} alt="BabbleBattle" className="h-8" />
+          <div className="flex items-center gap-4">
+            <Link to={authLink} className="text-muted-foreground hover:text-foreground">Log In</Link>
+            <button aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} className="text-foreground">
+              {menuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
+            </button>
+          </div>
+        </header>
+        {menuOpen && (
+          <nav className="mb-4 rounded-xl border border-border bg-card p-2 flex flex-col">
+            <Link to="/how-to-play" className="px-3 py-2 rounded-md hover:bg-muted">How to Play</Link>
+            <Link to={authLink} className="px-3 py-2 rounded-md hover:bg-muted">Log In / Sign Up</Link>
+          </nav>
+        )}
 
-      {/* Login Card */}
-      <Card className="w-full max-w-md border-primary/30 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.15)]">
-        <CardContent className="pt-6">
-          <Tabs defaultValue={inviteToken ? "signup" : "login"} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 bg-muted">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
-            </TabsList>
+        <section className="text-center mt-2">
+          <h1 className="font-black tracking-tight leading-none text-4xl sm:text-5xl">
+            <span className="text-foreground">Crack the word.</span>
+            <br />
+            <span className="text-primary">Steal the points.</span>
+          </h1>
+          <p className="mt-4 text-muted-foreground text-lg leading-snug">
+            A head-to-head word game where every guess reveals clues, but only one player claims the full word.
+          </p>
+        </section>
 
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input id="login-email" type="email" placeholder="you@example.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
-                  <PasswordInput id="login-password" label="login password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
-                </div>
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
-                  {isLoading ? "Logging in..." : "Login"}
-                </Button>
-              </form>
-            </TabsContent>
+        {/* Board showcase — image to be supplied */}
+        <div className="mt-6 rounded-2xl border-2 border-primary shadow-[0_0_30px_hsl(var(--primary)/0.5)] bg-card aspect-[2/1] flex flex-col items-center justify-center text-muted-foreground gap-2">
+          <ImageIcon className="h-8 w-8" />
+          <span className="text-sm">Board image coming soon</span>
+        </div>
 
-            <TabsContent value="signup">
-              <form onSubmit={handleSignup} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-username">Username</Label>
-                  <Input id="signup-username" type="text" placeholder="wordmaster" value={signupUsername} onChange={(e) => setSignupUsername(e.target.value)} required minLength={3} maxLength={20} pattern="^[a-zA-Z0-9_-]{3,20}$" title="3-20 characters: letters, numbers, underscores, or dashes" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
-                  <Input id="signup-email" type="email" placeholder="you@example.com" value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
-                  <PasswordInput id="signup-password" label="sign up password" placeholder="••••••••" value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} required />
-                </div>
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading}>
-                  {isLoading ? "Creating account..." : "Sign Up"}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+        <Link to={authLink} className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-primary py-4 text-2xl font-bold text-primary-foreground shadow-[0_0_24px_hsl(var(--primary)/0.45)] hover:bg-primary/90">
+          <Play className="h-7 w-7 fill-current" /> Play Now
+        </Link>
+        <Link to={authLink} className="mt-3 flex items-center justify-between rounded-2xl border border-border bg-card px-5 py-4 text-foreground hover:bg-muted">
+          <span className="flex items-center gap-3 font-semibold"><Users className="h-5 w-5" /> Challenge a Friend or Play Solo</span>
+          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+        </Link>
 
-          {searchParams.get("debug") === "1" && (
-            <div className="mt-6 pt-4 border-t border-dashed border-muted-foreground/30">
-              <p className="text-xs text-muted-foreground text-center mb-2">Development Only</p>
-              <div className="space-y-2">
-                <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin} disabled={isLoading}>
-                  {isLoading ? "Logging in..." : "🧪 Login as Dave Test"}
-                </Button>
-                <Button variant="outline" className="w-full border-dashed border-primary/50 text-primary hover:bg-primary/10" onClick={handleTestLogin2} disabled={isLoading}>
-                  {isLoading ? "Logging in..." : "🧪 Login as Peter Test"}
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-primary/30 px-4 py-3 text-sm">
+          <Zap className="h-5 w-5 text-primary fill-current shrink-0" />
+          <span className="h-5 w-px bg-border" />
+          <p className="text-foreground">Every clue helps you. <span className="text-primary font-semibold">Every clue helps your rival.</span></p>
+        </div>
 
-      {/* How to Play */}
-      <div className="w-full max-w-md">
-        <h2 className="text-lg font-semibold text-primary text-center mb-3">How to Play</h2>
-        <HowToPlayContent />
+        <section className="mt-8">
+          <h2 className="text-3xl font-black text-foreground mb-2">How It Works</h2>
+          <ol>
+            {steps.map((s, i) => (
+              <li key={s.title} className="flex items-center gap-4 py-4 border-b border-border last:border-0">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-primary text-primary text-xl">{i + 1}</span>
+                <div className="w-28 shrink-0 flex justify-center">{s.icon}</div>
+                <div>
+                  <h3 className="font-bold text-foreground">{s.title}</h3>
+                  <p className="text-sm text-muted-foreground">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Link to="/how-to-play" className="mt-4 inline-flex items-center gap-1 text-primary font-semibold">
+            Read the full rules <ChevronRight className="h-4 w-4" />
+          </Link>
+        </section>
       </div>
     </div>
   );
