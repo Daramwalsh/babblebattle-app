@@ -453,7 +453,7 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
                 <MessagesSquare className="h-4 w-4 text-primary" />
                 Game Chat
               </h3>
-              <button onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <button aria-label="Close chat" onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -577,7 +577,7 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
               >
                 <ImageIcon className="h-4 w-4" />
               </button>
-              <input
+              <input aria-label="Chat message"
                 ref={(el) => {
                   inputRef.current = el;
                   if (el && shouldFocusRef.current) {
@@ -599,6 +599,7 @@ const GameChat = ({ gameId, userId, profiles, triggerLabel }: GameChatProps) => 
                 onMouseDown={(e) => e.preventDefault()}
                 onTouchStart={(e) => e.preventDefault()}
                 onClick={handleSend}
+                aria-label="Send message"
                 disabled={!newMessage.trim() || sending}
                 className="rounded-full h-9 w-9 flex-shrink-0"
               >

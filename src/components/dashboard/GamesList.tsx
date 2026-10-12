@@ -310,13 +310,15 @@ export const SwipeableGameCard = ({
   return (
     <div className="relative overflow-hidden rounded-lg" ref={containerRef}>
       <div className="absolute inset-y-0 right-0 flex flex-col items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" style={{ width: THRESHOLD }}
+        role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={isSwipeResign ? "Resign game" : "Delete game"}
         onClick={(e) => { e.stopPropagation(); onDelete(); setOffset(0); setRevealed(false); }}>
         {isSwipeResign ? <CircleMinus className="h-5 w-5" /> : <Trash2 className="h-5 w-5" />}
         <span className="text-[10px] font-semibold mt-0.5">{isSwipeResign ? "Resign" : "Delete"}</span>
       </div>
       <div className="relative border border-border rounded-lg bg-card transition-transform cursor-pointer"
         style={{ transform: `translateX(-${offset}px)`, transition: swipingRef.current ? "none" : "transform 0.2s ease-out" }}
-        onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}>
+        onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onClick={handleClick}
+        role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label="Open game">
 
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold text-destructive-foreground pointer-events-none">

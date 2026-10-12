@@ -56,6 +56,7 @@ const SinglePlayerCard = React.memo(({ participant, isTurn, onClick }: {
   <div
     className={`rounded-lg p-1 sm:p-1.5 transition-colors relative overflow-hidden cursor-pointer ${isTurn ? 'border-2 border-primary bg-primary text-primary-foreground' : 'border-0 bg-card'}`}
     onClick={() => onClick(participant.user_id)}
+    role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }} aria-label={`View ${participant.profiles.display_name} profile`}
   >
     <div className="flex items-center gap-1.5 sm:gap-2 h-full">
       <div className="flex-shrink-0 aspect-square h-full min-h-[1.4rem] max-h-[2.5rem] rounded-full bg-muted flex items-center justify-center overflow-hidden ring-2 ring-primary m-0.5">
@@ -922,7 +923,7 @@ const Game = () => {
         {/* Header */}
         <div className="pb-1.5 mb-1 sm:mb-2 border-b border-gray-800 bg-header-bg -mx-1 sm:-mx-2 px-1 sm:px-2 pt-1.5 sm:pt-2">
           <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2 pt-0.5 sm:pt-1">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')} className="text-white hover:text-white/80 h-8 w-8 flex-shrink-0">
+            <Button variant="ghost" size="icon" aria-label="Back to dashboard" onClick={() => navigate('/dashboard')} className="text-white hover:text-white/80 h-8 w-8 flex-shrink-0">
               <Home className="h-4 w-4" />
             </Button>
             {lastGuess ? (

@@ -95,7 +95,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
         <div className="flex items-center gap-2">
           {wordGuesses.length > 0 && (
             <button
-              onClick={onToggleHistory}
+              onClick={onToggleHistory} aria-label="Guess history" aria-pressed={showHistory}
               className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showHistory ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
@@ -104,7 +104,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           )}
           {activeWord && (
             <button
-              onClick={onToggleZoom}
+              onClick={onToggleZoom} aria-label={isZoomed ? "Zoom out" : "Zoom in"}
               className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${isZoomed ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >
@@ -113,7 +113,7 @@ const GameToolbar = ({ activeWordId, words, guesses, guessHistory, profiles, sho
           )}
           {activeWordText && (
             <button
-              onClick={() => onToggleDefinition(activeWordText)}
+              onClick={() => onToggleDefinition(activeWordText)} aria-label="Word definition"
               className={`flex items-center justify-center rounded-full shadow-md transition-colors border-[3px] border-primary ${showDefinition ? 'bg-primary text-black' : 'bg-gray-800/90 hover:bg-gray-700/90 text-white/70'}`}
               style={{ width: 30, height: 30 }}
             >

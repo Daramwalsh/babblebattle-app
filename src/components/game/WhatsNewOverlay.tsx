@@ -30,6 +30,7 @@ const WhatsNewOverlay = ({ onDismiss }: WhatsNewOverlayProps) => {
         style={{ maxHeight: "85dvh" }}
       >
         <button
+          aria-label="Close what's new"
           onClick={onDismiss}
           className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         >

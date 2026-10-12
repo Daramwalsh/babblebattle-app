@@ -105,6 +105,7 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
 
       {/* Toolbar icon rendered by parent via slot — this is the trigger */}
       <button
+        aria-label="Dictionary search"
         onClick={() => {
           const opening = !isOpen;
           if (opening) {
@@ -136,7 +137,7 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
                 <BookOpen className="h-4 w-4 text-primary" />
                 Dictionary Search
               </h3>
-              <button onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <button aria-label="Close dictionary search" onClick={() => setIsOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -241,6 +242,7 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
                 onChange={(e) => setQuery(e.target.value.replace(/[^a-zA-Z]/g, "").slice(0, 15))}
                 onKeyDown={handleKeyDown}
                 placeholder="Type a word..."
+                aria-label="Word to look up"
                 className="flex-1 bg-secondary text-foreground text-base rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted-foreground uppercase tracking-wider"
                 autoCapitalize="characters"
                 autoComplete="off"
@@ -251,6 +253,7 @@ const DictionarySearch = ({ dictionary }: DictionarySearchProps) => {
                 onMouseDown={(e) => e.preventDefault()}
                 onTouchStart={(e) => e.preventDefault()}
                 onClick={handleSearch}
+                aria-label="Search"
                 disabled={!query.trim()}
                 className="rounded-full h-9 w-9 flex-shrink-0 flex items-center justify-center bg-primary text-primary-foreground disabled:opacity-50"
               >

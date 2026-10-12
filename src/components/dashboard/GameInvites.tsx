@@ -167,10 +167,10 @@ export const GameInvites = ({ userId }: { userId: string }) => {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => acceptInvite(invite)}>
+            <Button size="sm" onClick={() => acceptInvite(invite)} aria-label="Accept invite">
               <Check className="h-4 w-4" />
             </Button>
-            <Button size="sm" variant="outline" onClick={() => declineInvite(invite)}>
+            <Button size="sm" variant="outline" onClick={() => declineInvite(invite)} aria-label="Decline invite">
               <X className="h-4 w-4" />
             </Button>
           </div>

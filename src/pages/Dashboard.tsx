@@ -183,7 +183,7 @@ const Dashboard = () => {
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring ring-2 ring-primary">
+              <button aria-label="Account menu" className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring ring-2 ring-primary">
                 <Avatar className="h-10 w-10">
                   <AvatarImage src={profile?.avatar_url} />
                   <AvatarFallback className="bg-primary text-primary-foreground">
@@ -349,7 +349,7 @@ const Dashboard = () => {
                 <CardContent className="px-4 pb-3 space-y-2">
                   {pendingFriendRequests.map((req) => (
                     <div key={req.id} className="flex items-center justify-between p-2 rounded-lg border border-border bg-card">
-                      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(`/profile/${req.user_id}`)}>
+                      <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(`/profile/${req.user_id}`)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}>
                         <Avatar className="h-7 w-7 ring-2 ring-primary">
                           <AvatarImage src={req.sender_profile?.avatar_url || undefined} />
                           <AvatarFallback>{req.sender_profile?.username?.[0]?.toUpperCase()}</AvatarFallback>
@@ -357,14 +357,14 @@ const Dashboard = () => {
                         <span className="text-sm font-medium">{req.sender_profile?.username}</span>
                       </div>
                       <div className="flex gap-1.5">
-                        <Button size="sm" className="h-7 px-2" onClick={async () => {
+                        <Button size="sm" aria-label="Accept friend request" className="h-7 px-2" onClick={async () => {
                           await supabase.from("friendships").update({ status: "accepted" }).eq("id", req.id);
                           fetchPendingFriendRequests(user!.id);
                           navigate(`/new-game?invite=${req.user_id}`);
                         }}>
                           <Check className="h-3.5 w-3.5" />
                         </Button>
-                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={async () => {
+                        <Button size="sm" variant="outline" aria-label="Reject friend request" className="h-7 px-2" onClick={async () => {
                           await supabase.from("friendships").delete().eq("id", req.id);
                           fetchPendingFriendRequests(user!.id);
                         }}>
