@@ -70,12 +70,12 @@ const ColourExamples = () => {
             </div>
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
               <p className="text-[11px] font-semibold text-muted-foreground">Answers</p>
-              <div className="flex flex-col gap-0.5" role="img" aria-label={`Answers: CHAIR across and RAIN down, sharing the crossing square. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Matching answer letters are outlined in orange.`}>
+              <div className="flex flex-col gap-0.5" role="img" aria-label={`Answers: CHAIR across and RAIN down, sharing the crossing square. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Answer tiles holding the letter are filled with the same colour as the crossing tile.`}>
                 {CROSS_ROWS.map((row, r) => <div key={r} className="flex gap-0.5">{row.map((letter, c) => {
                   if (letter === null) return <span key={c} className="h-6 w-6 sm:h-8 sm:w-8" />;
                   const crossing = r === 1 && c === 2;
                   const match = r === 1 ? current.across.includes(c) : c === 2 && current.down.includes(r);
-                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state="answer" ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : match ? "example-target" : undefined} />;
+                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={match ? current.state : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />;
                 })}</div>)}
               </div>
             </div>
