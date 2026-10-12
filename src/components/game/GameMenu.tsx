@@ -39,6 +39,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
   const [open, setOpen] = useState(false);
   const [resignConfirm, setResignConfirm] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  useEscapeKey(() => (showHowToPlay ? setShowHowToPlay(false) : setOpen(false)), open || showHowToPlay);
   const navigate = useNavigate();
   const { toast } = useToast();
 

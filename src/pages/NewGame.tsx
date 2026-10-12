@@ -415,6 +415,8 @@ const NewGame = () => {
                         setPlayerCount(count);
                         setSelectedFriends((prev) => prev.slice(0, count - 1));
                       }}
+                      aria-pressed={playerCount === count}
+                      aria-label={`${count} players`}
                       className={`p-3 rounded-lg border-2 transition-colors font-semibold ${
                         playerCount === count
                           ? "border-primary bg-primary/10 text-primary"
