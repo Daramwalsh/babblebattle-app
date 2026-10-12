@@ -23,11 +23,11 @@ const CROSS_ROWS: (string | null)[][] = [
   [null, null, "N", null, null],
 ];
 const CROSS_CASES = [
-  { letter: "A", guess: "CHAIR", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
-  { letter: "R", guess: "SHRUB", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "R: elsewhere", downText: "R: elsewhere" },
-  { letter: "N", guess: "PINCH", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "N: elsewhere" },
-  { letter: "S", guess: "BASIC", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
-] satisfies { letter: string; guess: string; state: ExState; title: string; across: number[]; down: number[]; acrossText: string; downText: string }[];
+  { letter: "A", guess: "CHAIR", downGuess: "BAND", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
+  { letter: "R", guess: "SHRUB", downGuess: "TRIP", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "R: elsewhere", downText: "R: elsewhere" },
+  { letter: "N", guess: "PINCH", downGuess: "SNOW", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "N: elsewhere" },
+  { letter: "S", guess: "BASIC", downGuess: "ISLE", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
+] satisfies { letter: string; guess: string; downGuess: string; state: ExState; title: string; across: number[]; down: number[]; acrossText: string; downText: string }[];
 
 const ColourExamples = () => {
   const [selected, setSelected] = useState("N");
@@ -57,30 +57,30 @@ const ColourExamples = () => {
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
               <p className="text-[11px] font-semibold text-muted-foreground">Your guess</p>
-              <div className="flex flex-col gap-0.5" role="img" aria-label={`Guessed word ${current.guess} placed across, crossing a vertical word. The letter ${current.letter} sits on the shared crossing square and shows the feedback colour. Other guess tiles show no feedback in this example.`}>
+              <div className="flex flex-col gap-0.5" role="img" aria-label={`Guessed words ${current.guess} across and ${current.downGuess} down, sharing the crossing square. Only the shared letter ${current.letter} shows the feedback colour; the rest of both guesses stay plain.`}>
                 {[0, 1, 2, 3].map(r => <div key={r} className="flex gap-0.5">{[0, 1, 2, 3, 4].map(c => {
                   const across = r === 1;
                   const down = c === 2;
                   if (!across && !down) return <span key={c} className="h-6 w-6 sm:h-8 sm:w-8" />;
                   const crossing = across && down;
-                  const letter = across ? current.guess[c] : current.letter;
+                  const letter = across ? current.guess[c] : current.downGuess[r];
                   return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={crossing ? current.state : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />;
                 })}</div>)}
               </div>
             </div>
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
               <p className="text-[11px] font-semibold text-muted-foreground">Answers</p>
-              <div className="flex flex-col gap-0.5" role="img" aria-label={`Answers: CHAIR across and RAIN down, sharing the crossing square. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Answer tiles holding the letter are filled with the same colour as the crossing tile.`}>
+              <div className="flex flex-col gap-0.5" role="img" aria-label={`Answers: CHAIR across and RAIN down. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Green marks where the letter sits in each answer; no green means the word does not contain it.`}>
                 {CROSS_ROWS.map((row, r) => <div key={r} className="flex gap-0.5">{row.map((letter, c) => {
                   if (letter === null) return <span key={c} className="h-6 w-6 sm:h-8 sm:w-8" />;
                   const crossing = r === 1 && c === 2;
                   const match = r === 1 ? current.across.includes(c) : c === 2 && current.down.includes(r);
-                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={match ? current.state : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />;
+                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={match ? "correct" : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />;
                 })}</div>)}
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-center text-muted-foreground">Ring = crossing square · Matching tiles share its colour</p>
+          <p className="text-[11px] text-center text-muted-foreground">Ring = crossing square · Green shows the letter's home in each answer</p>
           <p className="min-h-8 flex items-center justify-center text-center font-semibold text-foreground text-sm">{current.title}</p>
           <div className="grid grid-cols-2 gap-3 text-center text-xs">
             <div><p className="font-semibold text-foreground">CHAIR →</p><p className="mt-0.5">{current.acrossText}</p></div>
