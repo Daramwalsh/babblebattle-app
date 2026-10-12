@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2, EyeOff } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useToast } from "@/hooks/use-toast";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
@@ -436,9 +437,9 @@ const Profile = () => {
                 <CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Change Password</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <Input type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-                <Input type="password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-                <Input type="password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <PasswordInput label="current password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                <PasswordInput label="new password" placeholder="New password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <PasswordInput label="confirm password" placeholder="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                 <Button onClick={handleChangePassword} disabled={changingPassword} variant="secondary" className="w-full">
                   {changingPassword ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Update Password
