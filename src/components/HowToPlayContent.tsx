@@ -1,75 +1,20 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Crosshair, CircleDot, Star, Trophy, Keyboard, Wrench, History, ZoomIn, Info, BookOpen, Skull, CircleFadingPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Board palette, matched to WordSearchGrid: green-500 / orange-500 / purple-500 / gray-500.
+// Worked examples are illustrative answers, never live game clues.
 const EX_STYLES = {
-  correct: "bg-green-500 text-white",
-  present: "bg-orange-500 text-white",
-  purple: "bg-purple-500 text-white",
-  absent: "bg-gray-500 text-white",
-  answer: "bg-white text-gray-900",
+  correct: "example-correct",
+  present: "example-present",
+  purple: "example-purple",
+  absent: "example-absent",
+  answer: "example-answer",
 } as const;
-
 type ExState = keyof typeof EX_STYLES;
-
-const ExTile = ({
-  letter,
-  state,
-  size = "h-6 w-6 text-xs",
-  ring,
-}: {
-  letter: string;
-  state: ExState;
-  size?: string;
-  ring?: string;
-}) => (
-  <span
-    className={cn(
-      "inline-flex shrink-0 items-center justify-center rounded font-bold",
-      size,
-      EX_STYLES[state],
-      ring
-    )}
-  >
-    {letter}
-  </span>
-);
-
-const RowLabel = ({ children }: { children: React.ReactNode }) => (
-  <span className="w-16 shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground">
-    {children}
-  </span>
-);
-
-// One crossing word, with the letters that match the dropped tile lit up.
-const MiniWord = ({
-  word,
-  marks,
-  state,
-  marker,
-}: {
-  word: string;
-  marks: number[];
-  state: ExState;
-  marker: string;
-}) => (
-  <div className="flex items-center gap-[4px]">
-    <span className="w-3 shrink-0 text-[10px] leading-none text-muted-foreground">{marker}</span>
-    {word.split("").map((ch, i) => (
-      <span
-        key={i}
-        className={cn(
-          "flex h-4 w-4 items-center justify-center rounded-[3px] text-[9px] font-bold",
-          marks.includes(i)
-            ? EX_STYLES[state]
-            : "border border-white/15 bg-white/10 text-white/70"
-        )}
-      >
-        {ch}
-      </span>
-    ))}
-  </div>
-);
+const ExTile = ({ letter, state, size = "h-9 w-9 text-base", ring }: {
+  letter: string; state: ExState; size?: string; ring?: string;
+}) => <span className={cn("inline-flex shrink-0 items-center justify-center rounded font-bold", size, EX_STYLES[state], ring)}>{letter}</span>;
 
 const CROSS_ROWS: (string | null)[][] = [
   [null, null, "R", null, null],
@@ -77,43 +22,57 @@ const CROSS_ROWS: (string | null)[][] = [
   [null, null, "I", null, null],
   [null, null, "N", null, null],
 ];
+const CROSS_CASES = [
+  { letter: "A", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "Right spot", downText: "Right spot" },
+  { letter: "R", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "Has R", downText: "Has R" },
+  { letter: "N", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "Has N" },
+  { letter: "S", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
+] satisfies { letter: string; state: ExState; title: string; across: number[]; down: number[]; acrossText: string; downText: string }[];
 
-const CROSS_CASES: {
-  letter: string;
-  state: ExState;
-  across: number[];
-  down: number[];
-  text: string;
-}[] = [
-  {
-    letter: "A",
-    state: "correct",
-    across: [2],
-    down: [1],
-    text: "The letter this square really holds — both words agree.",
-  },
-  {
-    letter: "R",
-    state: "present",
-    across: [4],
-    down: [0],
-    text: "In both words, just not on this square.",
-  },
-  {
-    letter: "N",
-    state: "purple",
-    across: [],
-    down: [3],
-    text: "In one word only — the game won't say which.",
-  },
-  {
-    letter: "S",
-    state: "absent",
-    across: [],
-    down: [],
-    text: "In neither word.",
-  },
-];
+const ColourExamples = () => {
+  const [selected, setSelected] = useState("N");
+  const current = CROSS_CASES.find(item => item.letter === selected) ?? CROSS_CASES[2];
+  return (
+    <section aria-labelledby="colour-guide-title" className="border-b border-border py-4 space-y-6">
+      <h2 id="colour-guide-title" className="font-semibold text-foreground flex items-center gap-2"><CircleDot className="h-4 w-4 text-primary" /> Colour Codes</h2>
+      <div className="space-y-3">
+        <div className="grid grid-cols-[64px_1fr] items-center gap-2">
+          <span className="text-xs">Answer</span>
+          <div className="flex gap-1">{"TRAIN".split("").map((letter, i) => <ExTile key={i} letter={letter} state="answer" ring={i === 3 ? "example-target" : undefined} />)}</div>
+          <span className="text-xs">Guess</span>
+          <div className="flex gap-1">{"TRIES".split("").map((letter, i) => <ExTile key={i} letter={letter} state={i < 2 ? "correct" : i === 2 ? "present" : "absent"} />)}</div>
+        </div>
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center gap-3"><ExTile letter="T" state="correct" /><span className="text-foreground"><strong>Green</strong> · Right spot</span></div>
+          <div className="flex items-center gap-3"><ExTile letter="I" state="present" /><span className="text-foreground"><strong>Orange</strong> · Wrong spot</span></div>
+          <div className="flex items-center gap-3"><ExTile letter="E" state="absent" /><span className="text-foreground"><strong>Grey</strong> · Not in the word</span></div>
+        </div>
+      </div>
+      <div className="space-y-4 border-t border-border pt-4">
+        <h3 className="font-semibold text-foreground">At a crossing: check both words</h3>
+        <div className="flex justify-center gap-2" role="group" aria-label="Crossover letter examples">
+          {CROSS_CASES.map(item => <Button key={item.letter} variant="ghost" size="icon" aria-label={`Try ${item.letter}`} aria-pressed={selected === item.letter} onClick={() => setSelected(item.letter)} className={cn("h-11 w-11 hover:bg-muted", selected === item.letter && "ring-2 ring-primary ring-offset-2 ring-offset-background")}><ExTile letter={item.letter} state={item.state} /></Button>)}
+        </div>
+        <div role="status" aria-live="polite" aria-atomic="true" className="space-y-4">
+          <p className="min-h-10 flex items-center justify-center text-center font-semibold text-foreground">{current.title}</p>
+          <div className="flex flex-col items-center gap-1" aria-label={`CHAIR across and RAIN down. ${current.letter} guessed at the shared square. ${current.acrossText} in CHAIR; ${current.downText} in RAIN.`} role="img">
+            {CROSS_ROWS.map((row, r) => <div key={r} className="flex gap-1">{row.map((letter, c) => {
+              if (letter === null) return <span key={c} className="h-9 w-9" />;
+              const crossing = r === 1 && c === 2;
+              const match = r === 1 ? current.across.includes(c) : c === 2 && current.down.includes(r);
+              return <ExTile key={c} letter={crossing ? current.letter : letter} state={crossing || match ? current.state : "answer"} ring={crossing ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : undefined} />;
+            })}</div>)}
+          </div>
+          <div className="grid grid-cols-2 gap-3 text-center text-xs">
+            <div><p className="font-semibold text-foreground">CHAIR →</p><p className="mt-1">{current.acrossText}</p></div>
+            <div><p className="font-semibold text-foreground">RAIN ↓</p><p className="mt-1">{current.downText}</p></div>
+          </div>
+        </div>
+        <p className="text-xs text-center">Purple: one word has it. Which word stays hidden.</p>
+      </div>
+    </section>
+  );
+};
 
 const ExhaustedKeyMini = () => (
   <span
@@ -148,104 +107,7 @@ const HowToPlayContent = () => (
       <p>Challenge a friend or play solo. Take turns guessing hidden words on the board.</p>
     </div>
 
-    <div className="rounded-lg border bg-card p-4 space-y-3">
-      <p className="font-medium text-foreground flex items-center gap-1.5">
-        <CircleDot className="h-4 w-4 text-primary shrink-0" /> Colour Codes
-      </p>
-
-      {/* Worked example: one guess against one hidden word */}
-      <div className="rounded-md border border-border/60 bg-muted/30 p-3 space-y-2">
-        <p className="text-[11px] text-muted-foreground">
-          You guess <span className="text-foreground font-semibold">TRIES</span> into a five-letter slot.
-          The word turns out to be <span className="text-foreground font-semibold">TRAIN</span>.
-        </p>
-        <div className="flex items-center gap-2">
-          <RowLabel>You guess</RowLabel>
-          <div className="flex gap-1">
-            <ExTile letter="T" state="correct" />
-            <ExTile letter="R" state="correct" />
-            <ExTile letter="I" state="present" />
-            <ExTile letter="E" state="absent" />
-            <ExTile letter="S" state="absent" />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <RowLabel>The word</RowLabel>
-          <div className="flex gap-1">
-            <ExTile letter="T" state="answer" />
-            <ExTile letter="R" state="answer" />
-            <ExTile letter="A" state="answer" />
-            <ExTile letter="I" state="answer" ring="ring-2 ring-orange-400" />
-            <ExTile letter="N" state="answer" />
-          </div>
-        </div>
-        <div className="space-y-1 text-[11px] pt-1">
-          <p>
-            <span className="text-green-400 font-medium">Green</span> — right letter, right spot:
-            your T and R already sit where they belong.
-          </p>
-          <p>
-            <span className="text-orange-400 font-medium">Orange</span> — right letter, wrong spot:
-            your I is in the word, but at the ringed square, not yours.
-          </p>
-          <p>
-            <span className="text-gray-400 font-medium">Grey</span> — not in the word at all:
-            E and S are gone for this word.
-          </p>
-        </div>
-      </div>
-
-      {/* Crossover squares */}
-      <div className="pt-1 border-t border-border/40 space-y-2.5">
-        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-          Crossover squares
-        </h3>
-        <p className="text-[11px] text-muted-foreground">
-          Where two words cross, one square belongs to both of them. A letter dropped there is
-          checked against each word, and the two answers combine into one colour.
-        </p>
-
-        <div className="flex items-center gap-3">
-          <div className="inline-flex shrink-0 flex-col gap-1">
-            {CROSS_ROWS.map((row, r) => (
-              <div key={r} className="flex gap-1">
-                {row.map((ch, c) =>
-                  ch === null ? (
-                    <span key={c} className="h-5 w-5 shrink-0" />
-                  ) : (
-                    <ExTile
-                      key={c}
-                      letter={ch}
-                      state="answer"
-                      size="h-5 w-5 text-[10px]"
-                      ring={r === 1 && c === 2 ? "ring-2 ring-primary" : undefined}
-                    />
-                  )
-                )}
-              </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            <span className="text-foreground font-medium">CHAIR</span> runs across,
-            <span className="text-foreground font-medium"> RAIN</span> runs down, and the pink square
-            is in both.
-          </p>
-        </div>
-
-        <div className="space-y-2.5">
-          {CROSS_CASES.map((cse) => (
-            <div key={cse.letter} className="flex items-start gap-2.5">
-              <ExTile letter={cse.letter} state={cse.state} />
-              <div className="min-w-0 space-y-1">
-                <MiniWord word="CHAIR" marks={cse.across} state={cse.state} marker="→" />
-                <MiniWord word="RAIN" marks={cse.down} state={cse.state} marker="↓" />
-                <p className="text-[11px] text-muted-foreground">{cse.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <ColourExamples />
 
     <div className="rounded-lg border bg-card p-4 space-y-1">
       <p className="font-medium text-foreground flex items-center gap-1.5">
