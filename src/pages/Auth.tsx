@@ -160,7 +160,7 @@ const Auth = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8">
       {/* Logo */}
-      <h1 className="m-0"><img src={logo} alt="BabbleBattle" className="h-12 md:h-14" /></h1>
+      <h1 className="m-0"><Link to="/"><img src={logo} alt="BabbleBattle" className="h-12 md:h-14" /></Link></h1>
 
       {/* Login Card */}
       <Card className="w-full max-w-md border-primary/30 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.15)]">
@@ -224,10 +224,9 @@ const Auth = () => {
         </CardContent>
       </Card>
 
-      {/* How to Play */}
-      <div className="w-full max-w-md">
-        <h2 className="text-lg font-semibold text-primary text-center mb-3">How to Play</h2>
-        <HowToPlayContent />
+      <div className="flex gap-6 text-sm text-muted-foreground">
+        <Link to="/" className="hover:text-foreground">Back to home</Link>
+        <Link to="/how-to-play" className="hover:text-foreground">How to play</Link>
       </div>
     </div>
   );
