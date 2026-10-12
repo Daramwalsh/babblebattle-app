@@ -652,6 +652,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           display_name: string | null
+          hide_from_search: boolean
           id: string
           updated_at: string
           username: string
@@ -660,6 +661,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          hide_from_search?: boolean
           id: string
           updated_at?: string
           username: string
@@ -668,6 +670,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           display_name?: string | null
+          hide_from_search?: boolean
           id?: string
           updated_at?: string
           username?: string
@@ -823,6 +826,15 @@ export type Database = {
       pass_turn: { Args: { p_game_id: string }; Returns: Json }
       record_game_stats: { Args: { p_game_id: string }; Returns: undefined }
       resign_game: { Args: { p_game_id: string }; Returns: Json }
+      search_users_by_username: {
+        Args: { p_query: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          id: string
+          username: string
+        }[]
+      }
       set_user_admin: {
         Args: { p_is_admin: boolean; p_user_id: string }
         Returns: Json
