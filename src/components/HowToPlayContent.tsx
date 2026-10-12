@@ -17,6 +17,13 @@ const ExhaustedKeyMini = () => (
   </span>
 );
 
+// Miniature of a toolbar button: round, pink-ringed, dark fill.
+const ToolChip = ({ children }: { children: React.ReactNode }) => (
+  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-gray-800 text-white/80">
+    {children}
+  </span>
+);
+
 const HowToPlayContent = () => (
   <div className="space-y-3 text-sm text-muted-foreground">
     <div className="rounded-lg border bg-card p-4 space-y-1">
