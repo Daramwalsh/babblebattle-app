@@ -53,27 +53,31 @@ const ColourExamples = () => {
         <div className="flex justify-center gap-2" role="group" aria-label="Crossover letter examples">
           {CROSS_CASES.map(item => <Button key={item.letter} variant="ghost" size="icon" aria-label={`Try ${item.letter}`} aria-pressed={selected === item.letter} onClick={() => setSelected(item.letter)} className={cn("h-11 w-11 hover:bg-muted", selected === item.letter && "ring-2 ring-primary ring-offset-2 ring-offset-background")}><ExTile letter={item.letter} state={item.state} /></Button>)}
         </div>
-        <div role="status" aria-live="polite" aria-atomic="true" className="space-y-4">
-          <div className="flex flex-col items-center gap-3" role="img" aria-label={`Guessed word ${current.guess} across. Its third letter ${current.letter} lands on the crossing square. ${current.title}. Other guess tiles have no feedback shown in this example.`}>
-            <p className="text-xs font-semibold text-foreground">Guessed word →</p>
-            <div className="flex gap-1">{current.guess.split("").map((letter, i) => <ExTile key={i} letter={letter} state={i === 2 ? current.state : "answer"} ring={i === 2 ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : undefined} />)}</div>
-            <p className="text-xs">Outlined tile = crossing square</p>
+        <div role="status" aria-live="polite" aria-atomic="true" className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-lg border bg-card p-2 space-y-1.5">
+              <p className="text-[11px] font-semibold text-muted-foreground">Your guess</p>
+              <div className="flex gap-0.5" role="img" aria-label={`Guessed word ${current.guess}, placed across. Its middle letter ${current.letter} lands on the crossing square. Other guess tiles show no feedback in this example.`}>
+                {current.guess.split("").map((letter, i) => <ExTile key={i} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state={i === 2 ? current.state : "answer"} ring={i === 2 ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : undefined} />)}
+              </div>
+            </div>
+            <div className="rounded-lg border bg-card p-2 space-y-1.5">
+              <p className="text-[11px] font-semibold text-muted-foreground">Answers</p>
+              <div className="flex flex-col gap-0.5" role="img" aria-label={`Answers: CHAIR across and RAIN down, sharing the crossing square. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Matching answer letters are outlined in orange.`}>
+                {CROSS_ROWS.map((row, r) => <div key={r} className="flex gap-0.5">{row.map((letter, c) => {
+                  if (letter === null) return <span key={c} className="h-6 w-6 sm:h-8 sm:w-8" />;
+                  const crossing = r === 1 && c === 2;
+                  const match = r === 1 ? current.across.includes(c) : c === 2 && current.down.includes(r);
+                  return <ExTile key={c} letter={letter} size="h-6 w-6 sm:h-8 sm:w-8 text-sm" state="answer" ring={crossing ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : match ? "example-target" : undefined} />;
+                })}</div>)}
+              </div>
+            </div>
           </div>
-          <p className="min-h-10 flex items-center justify-center text-center font-semibold text-foreground">{current.title}</p>
-          <div className="border-t border-border pt-4 space-y-3">
-          <p className="text-center text-xs font-semibold text-foreground">Answers · revealed for this example</p>
-          <div className="flex flex-col items-center gap-1" aria-label={`Answers: CHAIR across and RAIN down, sharing A. ${current.acrossText} in CHAIR; ${current.downText} in RAIN. Matching answer letters are outlined.`} role="img">
-            {CROSS_ROWS.map((row, r) => <div key={r} className="flex gap-1">{row.map((letter, c) => {
-              if (letter === null) return <span key={c} className="h-9 w-9" />;
-              const crossing = r === 1 && c === 2;
-              const match = r === 1 ? current.across.includes(c) : c === 2 && current.down.includes(r);
-              return <ExTile key={c} letter={letter} state="answer" ring={crossing ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : match ? "example-target" : undefined} />;
-            })}</div>)}
-          </div>
+          <p className="text-[11px] text-center text-muted-foreground">Ring = crossing square · Orange outline = letter is there</p>
+          <p className="min-h-8 flex items-center justify-center text-center font-semibold text-foreground text-sm">{current.title}</p>
           <div className="grid grid-cols-2 gap-3 text-center text-xs">
-            <div><p className="font-semibold text-foreground">CHAIR →</p><p className="mt-1">{current.acrossText}</p></div>
-            <div><p className="font-semibold text-foreground">RAIN ↓</p><p className="mt-1">{current.downText}</p></div>
-          </div>
+            <div><p className="font-semibold text-foreground">CHAIR →</p><p className="mt-0.5">{current.acrossText}</p></div>
+            <div><p className="font-semibold text-foreground">RAIN ↓</p><p className="mt-0.5">{current.downText}</p></div>
           </div>
         </div>
         <p className="text-xs text-center">Purple: one word has it. Which word stays hidden.</p>
