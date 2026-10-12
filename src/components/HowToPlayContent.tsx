@@ -38,7 +38,7 @@ const ColourExamples = () => {
       <div className="space-y-3">
         <div className="grid grid-cols-[64px_1fr] items-center gap-2">
           <span className="text-xs">Answer</span>
-          <div className="flex gap-1">{"TRAIN".split("").map((letter, i) => <ExTile key={i} letter={letter} state="answer" ring={i === 3 ? "example-target" : undefined} />)}</div>
+          <div className="flex gap-1">{"TRAIN".split("").map((letter, i) => <ExTile key={i} letter={letter} state={i === 3 ? "present" : "answer"} />)}</div>
           <span className="text-xs">Guess</span>
           <div className="flex gap-1">{"TRIES".split("").map((letter, i) => <ExTile key={i} letter={letter} state={i < 2 ? "correct" : i === 2 ? "present" : "absent"} />)}</div>
         </div>
@@ -80,7 +80,7 @@ const ColourExamples = () => {
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-center text-muted-foreground">Ring = crossing square · Orange outline = letter is there</p>
+          <p className="text-[11px] text-center text-muted-foreground">Ring = crossing square · Matching tiles share its colour</p>
           <p className="min-h-8 flex items-center justify-center text-center font-semibold text-foreground text-sm">{current.title}</p>
           <div className="grid grid-cols-2 gap-3 text-center text-xs">
             <div><p className="font-semibold text-foreground">CHAIR →</p><p className="mt-0.5">{current.acrossText}</p></div>
