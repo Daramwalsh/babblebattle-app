@@ -53,14 +53,16 @@ const MiniWord = ({
   state: ExState;
   marker: string;
 }) => (
-  <div className="flex items-center gap-[3px]">
-    <span className="w-2 shrink-0 text-[9px] leading-none text-muted-foreground">{marker}</span>
+  <div className="flex items-center gap-[4px]">
+    <span className="w-3 shrink-0 text-[10px] leading-none text-muted-foreground">{marker}</span>
     {word.split("").map((ch, i) => (
       <span
         key={i}
         className={cn(
           "flex h-4 w-4 items-center justify-center rounded-[3px] text-[9px] font-bold",
-          marks.includes(i) ? EX_STYLES[state] : "bg-white/10 text-white/40"
+          marks.includes(i)
+            ? EX_STYLES[state]
+            : "border border-white/15 bg-white/10 text-white/70"
         )}
       >
         {ch}
