@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2 } from "lucide-react";
+import { ArrowLeft, Camera, Shield, Lock, UserX, Loader2, EyeOff } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 
 import babbleBattleLogo from "@/assets/babble-battle-logo.png";
@@ -27,6 +28,7 @@ const Profile = () => {
   // Editable fields
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [hideFromSearch, setHideFromSearch] = useState(false);
 
   // Password change
   const [currentPassword, setCurrentPassword] = useState("");
@@ -72,6 +74,7 @@ const Profile = () => {
         setProfile(profileData);
         setUsername(profileData.username || "");
         setDisplayName(profileData.display_name || "");
+        setHideFromSearch(!!(profileData as any).hide_from_search);
       }
 
       // Fetch stats for the target user (and current user if comparing)
@@ -175,6 +178,19 @@ const Profile = () => {
       toast({ title: "Upload failed", description: err.message || "Failed to upload avatar", variant: "destructive" });
     } finally {
       setUploadingAvatar(false);
+    }
+  };
+
+  const handleToggleHideFromSearch = async (checked: boolean) => {
+    if (!user) return;
+    setHideFromSearch(checked);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ hide_from_search: checked } as any)
+      .eq("id", user.id);
+    if (error) {
+      setHideFromSearch(!checked);
+      toast({ title: "Update failed", description: error.message, variant: "destructive" });
     }
   };
 
@@ -380,6 +396,22 @@ const Profile = () => {
                   {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                   Save Changes
                 </Button>
+              </CardContent>
+            </Card>
+
+            {/* Privacy */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2"><EyeOff className="h-4 w-4" />Privacy</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium">Hide me from search</p>
+                    <p className="text-xs text-muted-foreground">Others won't see you in username suggestions. They can still add you by typing your exact username.</p>
+                  </div>
+                  <Switch checked={hideFromSearch} onCheckedChange={handleToggleHideFromSearch} aria-label="Hide me from search" />
+                </div>
               </CardContent>
             </Card>
 

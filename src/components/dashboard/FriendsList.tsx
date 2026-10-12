@@ -134,6 +134,8 @@ export const FriendsList = ({ userId }: { userId: string }) => {
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ type: "remove" | "block"; friend: Friend } | null>(null);
+  const [suggestions, setSuggestions] = useState<Array<{ id: string; username: string; avatar_url: string | null }>>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   useEffect(() => {
     fetchFriends();
@@ -196,12 +198,24 @@ export const FriendsList = ({ userId }: { userId: string }) => {
     setLoading(false);
   };
 
-  const sendFriendRequest = async () => {
-    if (!searchUsername.trim()) return;
+  useEffect(() => {
+    const q = searchUsername.trim();
+    if (q.length < 2) { setSuggestions([]); return; }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data, error } = await (supabase.rpc as any)("search_users_by_username", { p_query: q });
+      if (!cancelled && !error) setSuggestions((data as any[]) || []);
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [searchUsername]);
+
+  const sendFriendRequest = async (usernameOverride?: string) => {
+    const target = (usernameOverride ?? searchUsername).trim();
+    if (!target) return;
     try {
       const { data: foundUserId, error: lookupError } = await (supabase.rpc as any)(
         "lookup_user_by_username",
-        { p_username: searchUsername.trim() }
+        { p_username: target }
       );
 
       if (lookupError || !foundUserId) {
@@ -374,16 +388,46 @@ export const FriendsList = ({ userId }: { userId: string }) => {
   return (
     <div className="space-y-6">
       {/* Add Friend */}
-      <div className="flex gap-2">
-        <Input
-          placeholder="Enter username..."
-          value={searchUsername}
-          onChange={(e) => setSearchUsername(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && sendFriendRequest()}
-        />
-        <Button onClick={sendFriendRequest}>
-          <UserPlus className="h-4 w-4" />
-        </Button>
+      <div className="relative">
+        <div className="flex gap-2">
+          <Input
+            placeholder="Enter username..."
+            value={searchUsername}
+            onChange={(e) => { setSearchUsername(e.target.value); setShowSuggestions(true); }}
+            onFocus={() => setShowSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+            onKeyDown={(e) => { if (e.key === "Enter") { setShowSuggestions(false); sendFriendRequest(); } else if (e.key === "Escape") setShowSuggestions(false); }}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={showSuggestions && suggestions.length > 0}
+          />
+          <Button onClick={() => sendFriendRequest()}>
+            <UserPlus className="h-4 w-4" />
+          </Button>
+        </div>
+        {showSuggestions && suggestions.length > 0 && (
+          <ul role="listbox" className="absolute left-0 right-12 top-full mt-1 z-50 rounded-lg border border-border bg-popover shadow-lg overflow-hidden">
+            {suggestions.map((s) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { setSearchUsername(s.username); setShowSuggestions(false); sendFriendRequest(s.username); }}
+                >
+                  <Avatar className="h-7 w-7 ring-2 ring-primary">
+                    <AvatarImage src={s.avatar_url || undefined} />
+                    <AvatarFallback>{s.username?.[0]?.toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <span className="font-medium flex-1 truncate">{s.username}</span>
+                  <UserPlus className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Share Invite Link */}
