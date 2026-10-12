@@ -1,4 +1,4 @@
-import { Crosshair, CircleDot, Star, Trophy, Keyboard } from "lucide-react";
+import { Crosshair, CircleDot, Star, Trophy, Keyboard, Wrench, History, ZoomIn, Info, BookOpen, Skull, CircleFadingPlus } from "lucide-react";
 
 const ExhaustedKeyMini = () => (
   <span
@@ -14,6 +14,13 @@ const ExhaustedKeyMini = () => (
           'linear-gradient(to top right, transparent calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% - 1.5px), rgba(107, 114, 128, 0.7) calc(50% + 1.5px), transparent calc(50% + 1.5px))',
       }}
     />
+  </span>
+);
+
+// Miniature of a toolbar button: round, pink-ringed, dark fill.
+const ToolChip = ({ children }: { children: React.ReactNode }) => (
+  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-gray-800 text-white/80">
+    {children}
   </span>
 );
 
@@ -72,6 +79,43 @@ const HowToPlayContent = () => (
       <div className="flex items-center gap-2 text-xs">
         <ExhaustedKeyMini />
         <span>A diagonal line through a keyboard key means every instance of that letter on the board has already been guessed.</span>
+      </div>
+    </div>
+
+    <div className="rounded-lg border bg-card p-4 space-y-2">
+      <p className="font-medium text-foreground flex items-center gap-1.5">
+        <Wrench className="h-4 w-4 text-primary shrink-0" /> Game Toolbar
+      </p>
+      <p className="text-xs">The strip above the keyboard tracks your guess and holds the tools for the selected word.</p>
+      <div className="space-y-2 text-xs">
+        <div className="flex items-start gap-2">
+          <span aria-hidden className="flex h-6 shrink-0 items-center gap-1 rounded border border-border bg-muted/60 px-1.5 text-[10px] text-white/60">
+            <CircleFadingPlus className="h-3 w-3" /> 12
+          </span>
+          <span><span className="text-foreground font-medium">Guess value</span> — live score your current guess would earn, including letter and word multipliers.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <ToolChip aria-hidden><History className="h-3.5 w-3.5" /></ToolChip>
+          <span><span className="text-foreground font-medium">Guess history</span> — every guess made on the selected word, oldest first. Appears once that word has a guess.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <ToolChip aria-hidden><ZoomIn className="h-3.5 w-3.5" /></ToolChip>
+          <span><span className="text-foreground font-medium">Zoom</span> — enlarges the selected word so it fills the board. Tap again to zoom back out.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <ToolChip aria-hidden><Info className="h-3.5 w-3.5" /></ToolChip>
+          <span><span className="text-foreground font-medium">Definition</span> — opens the meaning of the word. Appears once a word is solved or fully revealed.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <ToolChip aria-hidden><BookOpen className="h-3.5 w-3.5" /></ToolChip>
+          <span><span className="text-foreground font-medium">Dictionary</span> — look up any word, check a spelling, or confirm letter values. Always available.</span>
+        </div>
+        <div className="flex items-start gap-2">
+          <span aria-hidden className="flex h-6 shrink-0 items-center gap-1 rounded border border-border bg-muted/60 px-1.5 text-white/70">
+            <Skull className="h-3 w-3" />
+          </span>
+          <span><span className="text-foreground font-medium">Evil Mode</span> — a skull in the centre of the strip means wrong guesses cost points.</span>
+        </div>
       </div>
     </div>
 
