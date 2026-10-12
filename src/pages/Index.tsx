@@ -65,16 +65,43 @@ const Index = () => {
           <img src={logo} alt="BabbleBattle" className="h-8" />
           <div className="flex items-center gap-4">
             <Link to={authLink} className="text-muted-foreground hover:text-foreground">Log In</Link>
-            <button aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} className="text-foreground">
-              {menuOpen ? <X className="h-7 w-7" /> : <Menu className="h-7 w-7" />}
+            <button aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="text-foreground">
+              <Menu className="h-7 w-7" />
             </button>
           </div>
         </header>
+
         {menuOpen && (
-          <nav className="mb-4 rounded-xl border border-border bg-card p-2 flex flex-col">
-            <Link to="/how-to-play" className="px-3 py-2 rounded-md hover:bg-muted">How to Play</Link>
-            <Link to={authLink} className="px-3 py-2 rounded-md hover:bg-muted">Log In / Sign Up</Link>
-          </nav>
+          <>
+            <div aria-hidden="true" className="fixed inset-0 z-[99] bg-black/50" onClick={() => setMenuOpen(false)} />
+            <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-y-0 right-0 w-3/4 z-[100] bg-background flex flex-col animate-in slide-in-from-right duration-200">
+              {/* Logo + Close */}
+              <div className="flex items-center justify-between p-4">
+                <img src={logo} alt="BabbleBattle" className="h-10" />
+                <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="text-white hover:text-white/80 h-10 w-10 flex items-center justify-center">
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              {/* Menu items */}
+              <div className="flex flex-col items-center gap-4 px-8 pt-2">
+                <Link
+                  to="/how-to-play"
+                  className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-border text-foreground text-lg font-medium transition-colors hover:bg-accent"
+                >
+                  <HelpCircle className="h-6 w-6 text-primary" />
+                  How to Play
+                </Link>
+                <Link
+                  to={authLink}
+                  className="w-full max-w-xs flex items-center gap-4 px-6 py-4 rounded-xl bg-card border border-border text-foreground text-lg font-medium transition-colors hover:bg-accent"
+                >
+                  <LogIn className="h-6 w-6 text-primary" />
+                  Log In / Sign Up
+                </Link>
+              </div>
+            </div>
+          </>
         )}
 
         <section className="text-center mt-2">
