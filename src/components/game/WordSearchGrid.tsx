@@ -390,7 +390,7 @@ export const WordSearchGrid = ({
           return {
             letter: prevGuessStr[cellIndex],
             feedback: activeFb,
-            isPrevious: true
+            isPrevious: !draftMatchesPrevious
           };
         }
 
