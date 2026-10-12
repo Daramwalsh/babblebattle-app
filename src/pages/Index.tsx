@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, Image as ImageIcon } from "lucide-react";
+import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, HelpCircle, LogIn, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import logo from "@/assets/babble-battle-logo.png";
 
 const Tile = ({ letter, className }: { letter: string; className: string }) => (
@@ -17,6 +18,7 @@ const Index = () => {
   const [ready, setReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const authLink = invite ? `/auth?invite=${invite}` : "/auth";
+  useEscapeKey(() => setMenuOpen(false), menuOpen);
 
   useEffect(() => {
     if (invite) {
