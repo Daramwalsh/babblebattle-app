@@ -46,7 +46,7 @@ const HowToPlayContent = () => (
       </div>
 
       <div className="mt-2 pt-2 border-t border-border/40 space-y-1.5">
-        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Crossover squares</p>
+        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Crossover squares</h3>
         <div className="flex items-start gap-2 text-xs">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded font-bold bg-orange-500 text-white shrink-0">B</span>
           <span><span className="text-orange-400 font-medium">Orange</span> — letter belongs in both crossing words (just not at this square)</span>

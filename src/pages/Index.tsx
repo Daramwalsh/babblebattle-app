@@ -160,7 +160,7 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 gap-8">
       {/* Logo */}
-      <img src={logo} alt="BabbleBattle" className="h-12 md:h-14" />
+      <h1 className="m-0"><img src={logo} alt="BabbleBattle" className="h-12 md:h-14" /></h1>
 
       {/* Login Card */}
       <Card className="w-full max-w-md border-primary/30 shadow-[0_0_30px_-5px_hsl(var(--primary)/0.15)]">
