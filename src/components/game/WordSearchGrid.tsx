@@ -359,20 +359,25 @@ export const WordSearchGrid = ({
         }
 
         const guess = guesses.get(activeWord.id) || '';
+        const prevGuessStr = previousGuesses.get(activeWord.id) || '';
+        const prevFeedbackMap = previousFeedback.get(activeWord.id);
+        const draftChar = guess[cellIndex];
+        const prevChar = prevGuessStr[cellIndex];
+        const draftMatchesPrevious = !!draftChar && !!prevChar &&
+          draftChar.toUpperCase() === prevChar.toUpperCase();
 
-        // Show current guess if available (no feedback while typing)
-        if (guess[cellIndex] && guess[cellIndex] !== ' ') {
+        // Show freshly typed letters without feedback. Letters that match the
+        // board's known result keep their colour (orange/purple/grey).
+        if (draftChar && draftChar !== ' ' && !draftMatchesPrevious) {
           return {
-            letter: guess[cellIndex],
+            letter: draftChar,
             feedback: undefined,
             isPrevious: false
           };
         }
 
-        // Show previous guess at 30% opacity if no current guess
-        const prevGuessStr = previousGuesses.get(activeWord.id) || '';
-        const prevFeedbackMap = previousFeedback.get(activeWord.id);
-        if (prevGuessStr[cellIndex] && prevGuessStr[cellIndex] !== ' ') {
+        // Show previous guess with its feedback
+        if (prevChar && prevChar !== ' ') {
           let activeFb = prevFeedbackMap?.get(cellIndex);
           // Resolve crossover color using centralized engine
           if (activeFb === 'present' || activeFb === 'absent' || activeFb === undefined) {
@@ -385,7 +390,7 @@ export const WordSearchGrid = ({
           return {
             letter: prevGuessStr[cellIndex],
             feedback: activeFb,
-            isPrevious: true
+            isPrevious: !draftMatchesPrevious
           };
         }
 
