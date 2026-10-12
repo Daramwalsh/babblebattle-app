@@ -39,6 +39,8 @@ const Profile = () => {
   // Blocked users
   const [blockedUsers, setBlockedUsers] = useState<Array<{ id: string; blocked_user_id: string; profiles?: { display_name: string | null; username: string } | null }>>([]);
   const [blockUsername, setBlockUsername] = useState("");
+  const [blockSuggestions, setBlockSuggestions] = useState<Array<{ id: string; username: string; avatar_url: string | null }>>([]);
+  const [showBlockSuggestions, setShowBlockSuggestions] = useState(false);
 
   // Stats
   type StatBlock = {
@@ -141,6 +143,18 @@ const Profile = () => {
     init();
   }, [navigate, profileId]);
 
+  // Autocomplete suggestions for the block-user search (same source as friend search)
+  useEffect(() => {
+    const q = blockUsername.trim();
+    if (q.length < 2) { setBlockSuggestions([]); return; }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data, error } = await (supabase.rpc as any)("search_users_by_username", { p_query: q });
+      if (!cancelled && !error) setBlockSuggestions((data as any[]) || []);
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [blockUsername]);
+
   const fetchBlockedUsers = async (uid: string) => {
     const { data } = await supabase
       .from("blocked_users")
@@ -242,12 +256,13 @@ const Profile = () => {
     }
   };
 
-  const handleBlockUser = async () => {
-    if (!blockUsername.trim() || !user) return;
+  const handleBlockUser = async (usernameOverride?: string) => {
+    const target = (usernameOverride ?? blockUsername).trim();
+    if (!target || !user) return;
     try {
       const { data: foundUserId, error: lookupError } = await (supabase.rpc as any)(
         "lookup_user_by_username",
-        { p_username: blockUsername.trim() }
+        { p_username: target }
       );
       if (lookupError || !foundUserId) { toast({ title: "User not found", variant: "destructive" }); return; }
       if (foundUserId === user.id) { toast({ title: "Can't block yourself", variant: "destructive" }); return; }
@@ -438,11 +453,46 @@ const Profile = () => {
                 <CardDescription>Block users to prevent them from interacting with you</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex gap-2">
-                  <Input placeholder="Username to block..." value={blockUsername} onChange={(e) => setBlockUsername(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleBlockUser()} />
-                  <Button variant="destructive" onClick={handleBlockUser}>
-                    <UserX className="h-4 w-4" />
-                  </Button>
+                <div className="relative">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Username to block..."
+                      value={blockUsername}
+                      onChange={(e) => { setBlockUsername(e.target.value); setShowBlockSuggestions(true); }}
+                      onFocus={() => setShowBlockSuggestions(true)}
+                      onBlur={() => setTimeout(() => setShowBlockSuggestions(false), 150)}
+                      onKeyDown={(e) => { if (e.key === "Enter") { setShowBlockSuggestions(false); handleBlockUser(); } else if (e.key === "Escape") setShowBlockSuggestions(false); }}
+                      autoComplete="off"
+                      role="combobox"
+                      aria-expanded={showBlockSuggestions && blockSuggestions.length > 0}
+                    />
+                    <Button variant="destructive" onClick={() => handleBlockUser()}>
+                      <UserX className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {showBlockSuggestions && blockSuggestions.length > 0 && (
+                    <ul role="listbox" className="absolute left-0 right-16 top-full mt-1 z-50 rounded-lg border border-border bg-popover shadow-lg overflow-hidden">
+                      {blockSuggestions.map((s) => (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={false}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => { setBlockUsername(s.username); setShowBlockSuggestions(false); handleBlockUser(s.username); }}
+                          >
+                            <Avatar className="h-7 w-7 ring-2 ring-primary">
+                              <AvatarImage src={s.avatar_url || undefined} />
+                              <AvatarFallback>{s.username?.[0]?.toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            <span className="font-medium flex-1 truncate">{s.username}</span>
+                            <UserX className="h-4 w-4 text-muted-foreground" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 {blockedUsers.length > 0 ? (
                   <div className="space-y-2">
