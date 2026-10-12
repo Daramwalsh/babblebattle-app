@@ -23,10 +23,10 @@ const CROSS_ROWS: (string | null)[][] = [
   [null, null, "N", null, null],
 ];
 const CROSS_CASES = [
-  { letter: "A", guess: "BEARD", downGuess: "BAND", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
-  { letter: "R", guess: "SHRUB", downGuess: "TRIP", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "R: elsewhere", downText: "R: elsewhere" },
-  { letter: "N", guess: "PINCH", downGuess: "SNOW", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "N: elsewhere" },
-  { letter: "S", guess: "BASIC", downGuess: "ISLE", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
+  { letter: "A", guess: "FEAST", downGuess: "SALT", state: "correct", title: "Green · Right square", across: [2], down: [1], acrossText: "A: right spot", downText: "A: right spot" },
+  { letter: "R", guess: "WORDS", downGuess: "FROG", state: "present", title: "Orange · Both words, wrong square", across: [4], down: [0], acrossText: "R: elsewhere", downText: "R: elsewhere" },
+  { letter: "N", guess: "PONDS", downGuess: "SNOW", state: "purple", title: "Purple · One word, wrong square", across: [], down: [3], acrossText: "No N", downText: "N: elsewhere" },
+  { letter: "S", guess: "DUSTY", downGuess: "USED", state: "absent", title: "Grey · Neither word", across: [], down: [], acrossText: "No S", downText: "No S" },
 ] satisfies { letter: string; guess: string; downGuess: string; state: ExState; title: string; across: number[]; down: number[]; acrossText: string; downText: string }[];
 
 const ColourExamples = () => {
