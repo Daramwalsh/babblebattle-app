@@ -51,6 +51,14 @@
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 10%;
 
+    /* Instruction examples mirror the board's four feedback colours. */
+    --example-correct: 142 71% 45%;
+    --example-present: 25 95% 53%;
+    --example-purple: 271 91% 65%;
+    --example-absent: 220 9% 46%;
+    --example-tile: 0 0% 100%;
+    --example-ink: 220 20% 15%;
+
     /* Distinct participant shades drawn from the BabbleBattle pink/crimson palette */
     --chat-player-1: 338 85% 48%;
     --chat-player-2: 358 78% 38%;
@@ -163,6 +171,13 @@
 }
 
 @layer components {
+  .example-correct { background: hsl(var(--example-correct)); color: hsl(var(--example-tile)); }
+  .example-present { background: hsl(var(--example-present)); color: hsl(var(--example-tile)); }
+  .example-purple { background: hsl(var(--example-purple)); color: hsl(var(--example-tile)); }
+  .example-absent { background: hsl(var(--example-absent)); color: hsl(var(--example-tile)); }
+  .example-answer { background: hsl(var(--example-tile)); color: hsl(var(--example-ink)); }
+  .example-target { outline: 2px solid hsl(var(--example-present)); outline-offset: 2px; }
+
   .chat-player-1,
   .chat-player-2,
   .chat-player-3,
