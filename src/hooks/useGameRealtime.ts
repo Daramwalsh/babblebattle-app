@@ -188,6 +188,17 @@ export function useGameRealtime(params: UseGameRealtimeParams) {
               } else {
                 guessState.setLastGuess({ word: g.guess.toUpperCase(), feedback: enrichedFb, playerName: opponentName });
               }
+              // Points are stamped on the row right after insert — fetch them for the banner
+              const rowId = (payload.new as { id?: string }).id;
+              if (rowId) {
+                const word = g.guess.toUpperCase();
+                supabase.from('game_guesses').select('points_awarded').eq('id', rowId).maybeSingle()
+                  .then(({ data }) => {
+                    const pts = (data as { points_awarded: number | null } | null)?.points_awarded;
+                    if (pts == null) return;
+                    guessState.setLastGuess(prev => (prev && prev.word === word && prev.playerName === opponentName) ? { ...prev, points: pts } : prev);
+                  });
+              }
             }
 
             // Apply opponent's incorrect guess to board overlays
