@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, HelpCircle, LogIn, Image as ImageIcon } from "lucide-react";
+import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, HelpCircle, LogIn } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import logo from "@/assets/babble-battle-logo.png";
+import boardImage from "@/assets/homeimage.webp.asset.json";
 
 const Tile = ({ letter, className }: { letter: string; className: string }) => (
   <span className={`inline-flex h-8 w-8 items-center justify-center rounded-md border-2 font-bold text-base text-foreground ${className}`}>
@@ -115,10 +116,15 @@ const Index = () => {
           </p>
         </section>
 
-        {/* Board showcase — image to be supplied */}
-        <div className="mt-5 rounded-2xl border-2 border-primary shadow-[0_0_30px_hsl(var(--primary)/0.5)] bg-card aspect-[2/1] flex flex-col items-center justify-center text-muted-foreground gap-2">
-          <ImageIcon className="h-7 w-7" />
-          <span className="text-sm">Board image coming soon</span>
+        {/* Board showcase */}
+        <div className="mt-5 overflow-hidden rounded-2xl border-2 border-primary shadow-[0_0_30px_hsl(var(--primary)/0.5)] bg-card">
+          <img
+            src={boardImage.url}
+            alt="Word board with solved words glowing in green, orange and grey tiles"
+            width={1211}
+            height={600}
+            className="block h-auto w-full object-cover"
+          />
         </div>
 
         <Link to={authLink} className="mt-5 flex items-center justify-center gap-3 rounded-2xl bg-primary py-3.5 text-xl font-bold text-primary-foreground shadow-[0_0_24px_hsl(var(--primary)/0.45)] hover:bg-primary/90">
