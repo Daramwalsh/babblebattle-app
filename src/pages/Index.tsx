@@ -119,7 +119,7 @@ const Index = () => {
         {/* Board showcase */}
         <div className="mt-5 overflow-hidden rounded-2xl border-2 border-primary shadow-[0_0_30px_hsl(var(--primary)/0.5)] bg-card">
           <img
-            src={boardImage.url}
+            src={boardImage}
             alt="Word board with solved words glowing in green, orange and grey tiles"
             width={1211}
             height={600}
