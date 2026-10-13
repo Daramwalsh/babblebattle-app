@@ -199,6 +199,7 @@ export type Database = {
           id: string
           is_chain_solved: boolean
           is_correct: boolean
+          points_awarded: number | null
           user_id: string
           word_id: string
         }
@@ -211,6 +212,7 @@ export type Database = {
           id?: string
           is_chain_solved?: boolean
           is_correct: boolean
+          points_awarded?: number | null
           user_id: string
           word_id: string
         }
@@ -223,6 +225,7 @@ export type Database = {
           id?: string
           is_chain_solved?: boolean
           is_correct?: boolean
+          points_awarded?: number | null
           user_id?: string
           word_id?: string
         }
@@ -897,6 +900,10 @@ export type Database = {
       }
       _get_notify_secret: { Args: never; Returns: string }
       _record_match_history: { Args: { p_game_id: string }; Returns: undefined }
+      _submit_game_guess_core: {
+        Args: { p_game_id: string; p_guess: string; p_word_id: string }
+        Returns: Json
+      }
       accept_game_invite: {
         Args: { p_participant_id: string }
         Returns: undefined

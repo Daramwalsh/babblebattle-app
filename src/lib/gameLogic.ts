@@ -395,6 +395,12 @@ export function buildBannerGuess(
     ? undefined
     : (participants.find(p => p.user_id === g.user_id)?.profiles?.display_name || 'Opponent');
 
+  if (typeof g.points_awarded === 'number') {
+    return {
+      lastGuess: { word: g.guess.toUpperCase(), points: g.points_awarded, feedback: enrichedFb, playerName },
+      lastPlayedWordId: g.word_id,
+    };
+  }
   if (g.is_correct) {
     const wordObj = words.find(w => w.id === g.word_id);
     const chainBonus = getChainBonusPoints(g, allGuesses, words);
