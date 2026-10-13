@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Crosshair, CircleDot, Star, Trophy, Keyboard, Wrench, History, ZoomIn, Info, BookOpen, Skull, CircleFadingPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -50,9 +50,16 @@ const ColourExamples = () => {
       </div>
       <div className="space-y-4 border-t border-border pt-4">
         <h3 className="font-semibold text-foreground">At a crossing: check both words</h3>
-        <div className="flex justify-center gap-2" role="group" aria-label="Crossover letter examples">
-          {CROSS_CASES.map(item => <Button key={item.letter} variant="ghost" size="icon" aria-label={`Try ${item.letter}`} aria-pressed={selected === item.letter} onClick={() => setSelected(item.letter)} className={cn("h-11 w-11 hover:bg-muted", selected === item.letter && "ring-2 ring-primary ring-offset-2 ring-offset-background")}><ExTile letter={item.letter} state={item.state} /></Button>)}
-        </div>
+        <Tabs value={selected} onValueChange={setSelected} className="w-full">
+          <TabsList className="grid w-full grid-cols-4 h-auto p-1">
+            {CROSS_CASES.map(item => (
+              <TabsTrigger key={item.letter} value={item.letter} className="flex-col gap-1 py-2 px-1 data-[state=active]:bg-card">
+                <ExTile letter={item.letter} state={item.state} size="h-7 w-7 text-sm" />
+                <span className="text-[11px] font-medium">{item.title.split(" · ")[0]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <div role="status" aria-live="polite" aria-atomic="true" className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border bg-card p-2 space-y-1.5">
