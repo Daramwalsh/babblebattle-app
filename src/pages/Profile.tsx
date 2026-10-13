@@ -103,71 +103,35 @@ const Profile = () => {
         const myRow = statsRows?.find(r => r.user_id === currentUser.id);
         setMyStats(toBlock(myRow));
 
-        // Head-to-head: finished games where both users participated
-        const [{ data: myGames }, { data: theirGames }] = await Promise.all([
-          supabase
-            .from("game_participants")
-            .select("game_id, score, games:game_id(status)")
-            .eq("user_id", currentUser.id)
-            .eq("status", "accepted"),
-          supabase
-            .from("game_participants")
-            .select("game_id, score")
-            .eq("user_id", targetId)
-            .eq("status", "accepted"),
-        ]);
-
-        const theirByGame = new Map<string, number>();
-        (theirGames || []).forEach((r: any) => theirByGame.set(r.game_id, r.score));
-
-        const sharedIds = (myGames || [])
-          .filter((row: any) => {
-            const g = row.games;
-            return g && (g.status === "completed" || g.status === "resigned") && theirByGame.has(row.game_id);
-          })
-          .map((row: any) => row.game_id as string);
-
-        // Keep only games played between just these two players
-        let soloIds = new Set<string>();
-        const wordsBy: Record<string, number> = { [currentUser.id]: 0, [targetId]: 0 };
-        if (sharedIds.length > 0) {
-          const [{ data: allParts }, { data: solvedWords }] = await Promise.all([
-            supabase.from("game_participants").select("game_id").in("game_id", sharedIds).eq("status", "accepted"),
-            supabase
-              .from("game_words")
-              .select("game_id, solved_by_user_id")
-              .in("game_id", sharedIds)
-              .in("solved_by_user_id", [currentUser.id, targetId]),
-          ]);
-          const counts = new Map<string, number>();
-          (allParts || []).forEach((p: any) => counts.set(p.game_id, (counts.get(p.game_id) ?? 0) + 1));
-          soloIds = new Set(sharedIds.filter((id) => counts.get(id) === 2));
-          (solvedWords || []).forEach((w: any) => {
-            if (soloIds.has(w.game_id) && w.solved_by_user_id) wordsBy[w.solved_by_user_id] += 1;
-          });
-        }
+        // Head-to-head: permanent 1v1 match history
+        const [a, b] = [currentUser.id, targetId].sort();
+        const { data: matches } = await (supabase as any)
+          .from("match_history")
+          .select("player_a_id, player_a_score, player_b_score, player_a_words, player_b_words, winner_id")
+          .eq("player_a_id", a)
+          .eq("player_b_id", b);
 
         let h2hWins = 0, h2hLosses = 0, h2hDraws = 0, h2hPlayed = 0;
         const mine: StatBlock = { ...emptyStats };
         const theirs: StatBlock = { ...emptyStats };
-        (myGames || []).forEach((row: any) => {
-          if (!soloIds.has(row.game_id)) return;
+        (matches || []).forEach((m: any) => {
+          const iAmA = m.player_a_id === currentUser.id;
+          const myScore = iAmA ? m.player_a_score : m.player_b_score;
+          const theirScore = iAmA ? m.player_b_score : m.player_a_score;
           h2hPlayed += 1;
-          const theirScore = theirByGame.get(row.game_id)!;
-          const myScore = row.score ?? 0;
-          if (myScore > theirScore) h2hWins += 1;
-          else if (myScore < theirScore) h2hLosses += 1;
-          else h2hDraws += 1;
+          if (!m.winner_id) h2hDraws += 1;
+          else if (m.winner_id === currentUser.id) h2hWins += 1;
+          else h2hLosses += 1;
           mine.totalPoints += myScore;
           theirs.totalPoints += theirScore;
           mine.bestScore = Math.max(mine.bestScore, myScore);
           theirs.bestScore = Math.max(theirs.bestScore, theirScore);
+          mine.correctGuesses += iAmA ? m.player_a_words : m.player_b_words;
+          theirs.correctGuesses += iAmA ? m.player_b_words : m.player_a_words;
         });
         mine.gamesPlayed = theirs.gamesPlayed = h2hPlayed;
         mine.wins = h2hWins; mine.losses = h2hLosses; mine.draws = h2hDraws;
         theirs.wins = h2hLosses; theirs.losses = h2hWins; theirs.draws = h2hDraws;
-        mine.correctGuesses = wordsBy[currentUser.id];
-        theirs.correctGuesses = wordsBy[targetId];
 
         setHeadToHead({ wins: h2hWins, losses: h2hLosses, draws: h2hDraws, played: h2hPlayed, mine, theirs });
       }
