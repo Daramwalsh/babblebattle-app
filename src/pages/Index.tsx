@@ -4,7 +4,7 @@ import { Menu, X, Play, Users, ChevronRight, Zap, Trophy, HelpCircle, LogIn } fr
 import { supabase } from "@/integrations/supabase/client";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import logo from "@/assets/babble-battle-logo.png";
-import boardImage from "@/assets/homeimage.webp.asset.json";
+import boardImage from "@/assets/homeimage.webp";
 
 const Tile = ({ letter, className }: { letter: string; className: string }) => (
   <span className={`inline-flex h-8 w-8 items-center justify-center rounded-md border-2 font-bold text-base text-foreground ${className}`}>
