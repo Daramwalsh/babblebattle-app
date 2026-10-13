@@ -856,7 +856,7 @@ const Game = () => {
       });
 
       const enrichedIncorrectFb = enrichBannerFeedbackWithPurple(feedback, currentActiveId, result.crossover_updates || [], wordsRef.current);
-      setLastGuess({ word: guessWord, feedback: enrichedIncorrectFb });
+      setLastGuess({ word: guessWord, points: totalIncorrectPoints, feedback: enrichedIncorrectFb });
       // Clear the draft buffer synchronously so re-selecting the word shows the submitted result, not the stale draft
       const clearedGuesses = new Map(guessesRef.current); clearedGuesses.delete(currentActiveId);
       guessesRef.current = clearedGuesses;

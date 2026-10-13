@@ -96,6 +96,8 @@ export interface GuessRecord {
   /** Persisted crossover feedback entries for intersection positions. */
   crossover_feedback?: CrossoverFeedbackEntry[] | null;
   is_chain_solved?: boolean;
+  /** Total points this guess scored (null for older guesses). */
+  points_awarded?: number | null;
   created_at?: string;
 }
 
