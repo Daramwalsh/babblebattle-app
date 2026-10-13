@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Crosshair, CircleDot, Star, Trophy, Keyboard, Wrench, History, ZoomIn, Info, BookOpen, Skull, CircleFadingPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
