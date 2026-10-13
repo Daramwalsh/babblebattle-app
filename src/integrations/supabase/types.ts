@@ -575,6 +575,70 @@ export type Database = {
           },
         ]
       }
+      match_history: {
+        Row: {
+          created_at: string
+          ended_at: string
+          game_id: string | null
+          id: string
+          player_a_id: string
+          player_a_score: number
+          player_a_words: number
+          player_b_id: string
+          player_b_score: number
+          player_b_words: number
+          winner_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          ended_at?: string
+          game_id?: string | null
+          id?: string
+          player_a_id: string
+          player_a_score?: number
+          player_a_words?: number
+          player_b_id: string
+          player_b_score?: number
+          player_b_words?: number
+          winner_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string
+          game_id?: string | null
+          id?: string
+          player_a_id?: string
+          player_a_score?: number
+          player_a_words?: number
+          player_b_id?: string
+          player_b_score?: number
+          player_b_words?: number
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_history_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: true
+            referencedRelation: "games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_history_player_a_id_fkey"
+            columns: ["player_a_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_history_player_b_id_fkey"
+            columns: ["player_b_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           created_at: string
@@ -832,6 +896,7 @@ export type Database = {
         Returns: undefined
       }
       _get_notify_secret: { Args: never; Returns: string }
+      _record_match_history: { Args: { p_game_id: string }; Returns: undefined }
       accept_game_invite: {
         Args: { p_participant_id: string }
         Returns: undefined
