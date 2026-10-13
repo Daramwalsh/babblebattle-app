@@ -888,7 +888,10 @@ export const WordSearchGrid = ({
 
           const gridW = gridRef.current!.offsetWidth;
           const gridH = gridRef.current!.offsetHeight;
-          const panelW = 180; // realistic rendered width (5 tiles + index + avatar + padding)
+          // Dynamic width: grow with the longest guess so long words are never cropped.
+          // Layout: px-2 (16) + index (12) + gap (6) + tiles (22 per letter) + gap (6) + avatar (16)
+          const maxGuessLen = Math.max(1, ...wordGuesses.map(g => g.guess.length));
+          const panelW = Math.max(180, 16 + 12 + 6 + (maxGuessLen * 22 - 2) + 6 + 16);
           const panelMaxH = 200; // max-h-[200px]
           const gap = 6;
 
