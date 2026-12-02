@@ -446,7 +446,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
       channelRef.current = null;
       forceResubscribeRef.current = null;
     };
-  }, [gameId, guessState, setGame, setWords, updateSolvedCells, setActiveWordIdSafe, loader]);
+  }, [gameId, setGame, setWords, updateSolvedCells, setActiveWordIdSafe, guessState.syncBoardFromServer]);
 
   // ─── Foreground refetch + force re-subscribe (fixes iOS PWA zombie sockets) ───
   useEffect(() => {
@@ -496,7 +496,7 @@ export function useGameRealtime({ gameId, loader, guessState, onGazumped, onEmoj
       window.removeEventListener('pageshow', onPageShow);
       navigator.serviceWorker?.removeEventListener('message', onSwMessage);
     };
-  }, [gameId, guessState]);
+  }, [gameId, guessState.syncBoardFromServer]);
 
   return { channelRef };
 }

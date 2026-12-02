@@ -1,0 +1,24 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "App.tsx",
+    "src/screens/WebAppScreen.tsx",
+    "../../packages/game-engine/src/**/*.ts"
+  ],
+  "exclude": [
+    "app",
+    "src/screens/AuthScreen.tsx",
+    "src/screens/BoardScreen.tsx",
+    "src/screens/DashboardScreen.tsx",
+    "src/screens/NewGameScreen.tsx",
+    "src/screens/ProfileScreen.tsx"
+  ]
+}

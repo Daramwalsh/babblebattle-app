@@ -1,0 +1,46 @@
+{
+  "cli": {
+    "version": "27.11.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "image": "sdk-58",
+        "simulator": true
+      }
+    },
+    "development-device": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "ios": {
+        "image": "sdk-58",
+        "simulator": false
+      }
+    },
+    "development": {
+      "extends": "development-simulator"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "image": "sdk-58",
+        "simulator": false
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "ios": {
+        "image": "sdk-58"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

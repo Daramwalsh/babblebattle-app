@@ -8,9 +8,15 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.expo/
+.npm-cache
 dist
 dist-ssr
 *.local
+*-service-account*.json
+firebase-service-account*.json
+fcm-service-account*.json
+service-account*.json
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +28,36 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Private configuration
+.env
+.env.*
+!.env.example
+credentials.json
+credentials/
+*.p12
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+
+# Generated files
+node_modules/
+.expo/
+dist/
+.DS_Store
+supabase/.temp/
+tmp/
+
+# Migration checkpoints
+package-lock.sdk*
+*.backup.json
+eas.xcode26.backup.json
+
+# Native build outputs
+Pods/
+DerivedData/
+*.xcarchive
+*.ipa
+*.xcuserstate
+xcuserdata/

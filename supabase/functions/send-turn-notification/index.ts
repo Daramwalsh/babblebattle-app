@@ -288,6 +288,78 @@ async function sendPushNotification(
   return response;
 }
 
+async function sendExpoPushNotification(
+  expoPushToken: string,
+  payload: string,
+  badgeCount?: number
+): Promise<Response> {
+  let parsedPayload: Record<string, unknown> = {};
+  try {
+    parsedPayload = JSON.parse(payload);
+  } catch {
+    parsedPayload = {};
+  }
+
+  const title = typeof parsedPayload.title === "string"
+    ? parsedPayload.title
+    : "BabbleBattle";
+  const body = typeof parsedPayload.body === "string"
+    ? parsedPayload.body
+    : "It's your turn.";
+  const data = typeof parsedPayload === "object" && parsedPayload !== null
+    ? parsedPayload
+    : {};
+
+  const message: Record<string, unknown> = {
+    to: expoPushToken,
+    title,
+    body,
+    data,
+    channelId: "default",
+    sound: "default",
+  };
+
+  if (typeof badgeCount === "number") {
+    message.badge = badgeCount;
+  }
+
+  return fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Accept-Encoding": "gzip, deflate",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(message),
+  });
+}
+
+async function getServerBadgeCount(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  extraCount = 0
+): Promise<number> {
+  const [turns, friends, invites] = await Promise.all([
+    supabase
+      .from("games")
+      .select("id", { count: "exact", head: true })
+      .eq("current_turn_user_id", userId)
+      .eq("status", "active"),
+    supabase
+      .from("friendships")
+      .select("id", { count: "exact", head: true })
+      .eq("friend_id", userId)
+      .eq("status", "pending"),
+    supabase
+      .from("game_participants")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "pending"),
+  ]);
+
+  return (turns.count ?? 0) + (friends.count ?? 0) + (invites.count ?? 0) + extraCount;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -559,13 +631,53 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     const expiredIds: string[] = [];
+    const badgeCount = await getServerBadgeCount(
+      supabase,
+      targetUserId,
+      type === "chat_message" ? 1 : 0
+    );
 
     for (const sub of subscriptions) {
       try {
         const subData = sub.subscription as {
-          endpoint: string;
-          keys: { p256dh: string; auth: string };
+          endpoint?: string;
+          keys?: { p256dh: string; auth: string };
+          expo_push_token?: string;
+          platform?: string;
         };
+
+        if (subData?.expo_push_token) {
+          console.log(`[notify] Sending Expo push to ${sub.id} platform=${subData.platform ?? "unknown"}`);
+          const response = await sendExpoPushNotification(
+            subData.expo_push_token,
+            notificationPayload,
+            badgeCount
+          );
+
+          if (response.ok) {
+            const result = await response.json();
+            const ticket = Array.isArray(result?.data) ? result.data[0] : result?.data;
+            if (ticket?.status === "ok") {
+              console.log(`[notify] ✓ Expo push sent to ${sub.id}`);
+              sent++;
+              continue;
+            }
+            if (ticket?.details?.error === "DeviceNotRegistered") {
+              console.log(`[notify] Expo token ${sub.id} is unregistered, will clean up`);
+              expiredIds.push(sub.id);
+              continue;
+            }
+            console.error(
+              `[notify] Expo push rejected for ${sub.id}: status=${ticket?.status ?? "unknown"} error=${ticket?.details?.error ?? "unknown"} message=${ticket?.message ?? "none"}`,
+              ticket
+            );
+            continue;
+          }
+
+          const respBody = await response.text();
+          console.error(`[notify] Expo push failed for ${sub.id}: ${response.status} ${respBody}`);
+          continue;
+        }
 
         if (!subData?.endpoint || !subData?.keys?.p256dh || !subData?.keys?.auth) {
           console.error(`[notify] Invalid subscription data for ${sub.id}, skipping`);

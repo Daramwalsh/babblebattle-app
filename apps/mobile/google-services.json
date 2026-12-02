@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "330314887964",
+    "project_id": "babblebattle-571eb",
+    "storage_bucket": "babblebattle-571eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:330314887964:android:6e29a8d7344084842f00d9",
+        "android_client_info": {
+          "package_name": "com.babblebattle.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_D1qofc2hMwxhZ28uLvVO9Nv-jl2UZUg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

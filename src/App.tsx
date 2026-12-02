@@ -17,6 +17,7 @@ import AppBadgeSync from "./components/AppBadgeSync";
 
 
 const queryClient = new QueryClient();
+const isNativeShell = new URLSearchParams(window.location.search).get("native") === "1";
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -24,9 +25,9 @@ const App = () => (
       <TooltipProvider>
         <Sonner />
         <Toaster />
-        <PwaInstallPrompt />
-        <PushNotificationSync />
-        <AppBadgeSync />
+        {!isNativeShell && <PwaInstallPrompt />}
+        {!isNativeShell && <PushNotificationSync />}
+        {!isNativeShell && <AppBadgeSync />}
         
         <BrowserRouter>
           <Routes>
