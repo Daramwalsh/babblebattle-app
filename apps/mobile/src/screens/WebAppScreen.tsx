@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
-import { ActivityIndicator, Linking, StyleSheet, View } from "react-native";
+import { ActivityIndicator, BackHandler, Linking, Platform, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from "react-native-webview";
 import { clearNativeBadge, syncNativeBadgeForUser } from "../lib/nativeBadge";
@@ -53,6 +53,7 @@ export function WebAppScreen() {
   const webAppUrl = process.env.EXPO_PUBLIC_WEB_APP_URL?.trim();
   const [loading, setLoading] = useState(Boolean(webAppUrl));
   const webViewRef = useRef<WebView>(null);
+  const pendingBackAtRef = useRef(0);
   const registeredPushUserRef = useRef<string | null>(null);
   const lastBadgeSyncAtRef = useRef(0);
   const lastBadgeReadStateRef = useRef("");
@@ -85,6 +86,17 @@ export function WebAppScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!webViewRef.current || !webAppUrl) return false;
+      pendingBackAtRef.current = Date.now();
+      webViewRef.current.injectJavaScript(androidBackScript);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [webAppUrl]);
+
   const handleNavigation = (event: WebViewNavigation) => {
     const url = event.url;
     if (url.startsWith("mailto:") || url.startsWith("tel:")) {
@@ -97,6 +109,18 @@ export function WebAppScreen() {
   const handleMessage = async (event: WebViewMessageEvent) => {
     try {
       const payload = JSON.parse(event.nativeEvent.data);
+      if (payload?.type === "native-back-root") {
+        const requestedAt = pendingBackAtRef.current;
+        pendingBackAtRef.current = 0;
+        if (Platform.OS === "android" && requestedAt > 0 && Date.now() - requestedAt < 2000 && webAppUrl) {
+          const page = new URL(event.nativeEvent.url);
+          const app = new URL(webAppUrl);
+          if (page.origin === app.origin && ["/", "/auth", "/dashboard"].includes(page.pathname)) {
+            BackHandler.exitApp();
+          }
+        }
+        return;
+      }
       if (payload?.type === "SET_BADGE") {
         await Notifications.setBadgeCountAsync(typeof payload.count === "number" ? payload.count : 0);
       }
@@ -227,6 +251,45 @@ async function dismissPresentedNotifications(gameId?: string) {
     }),
   );
 }
+
+// The hosted SPA uses local state for chat, so browser history alone cannot close it.
+const androidBackScript = `
+(function () {
+  var chat = Array.from(document.querySelectorAll('h3')).find(function (heading) {
+    return heading.textContent.trim() === 'Game Chat' && heading.getClientRects().length > 0;
+  });
+  if (chat) {
+    var close = chat.parentElement && chat.parentElement.querySelector('button');
+    if (close) { close.click(); return; }
+  }
+
+  // Radix dialogs and menus listen for Escape; dismiss them before routing.
+  var overlays = Array.from(document.querySelectorAll(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]'
+  ));
+  if (overlays.some(function (element) { return element.getClientRects().length > 0; })) {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', bubbles: true, cancelable: true
+    }));
+    return;
+  }
+
+  var path = window.location.pathname.replace(/\\/$/, '') || '/';
+  if (path === '/' || path === '/auth' || path === '/dashboard') {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'native-back-root' }));
+    return;
+  }
+
+  // React Router tracks same-document history in history.state.idx.
+  if (window.history.state && window.history.state.idx > 0) {
+    window.history.back();
+  } else {
+    // Deep links have no in-app history. Keep the native-shell flag on fallback.
+    window.location.replace('/dashboard?native=1');
+  }
+})();
+true;
+`;
 
 const webBridgeScript = `
 (function () {
