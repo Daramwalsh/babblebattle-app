@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { onNativeMessage } from "@/lib/nativeBridge";
+
 
 type NotificationMessage = {
   type?: unknown;
@@ -39,11 +39,11 @@ const NotificationNavigation = () => {
 
     const onServiceWorkerMessage = (event: MessageEvent) => openDestination(event.data ?? {});
     navigator.serviceWorker?.addEventListener("message", onServiceWorkerMessage);
-    const offNative = onNativeMessage(openDestination);
+
 
     return () => {
       navigator.serviceWorker?.removeEventListener("message", onServiceWorkerMessage);
-      offNative();
+
     };
   }, [navigate]);
 

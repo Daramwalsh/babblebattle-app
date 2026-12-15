@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
-    VitePWA({
+    mode !== "mobile" && VitePWA({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",

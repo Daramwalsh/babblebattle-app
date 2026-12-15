@@ -16,7 +16,8 @@ import NotFound from "./pages/NotFound";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
 import PushNotificationSync from "./components/PushNotificationSync";
 import AppBadgeSync from "./components/AppBadgeSync";
-import NativePushBridge from "./components/NativePushBridge";
+import { NativeShell } from "@/mobile/NativeShell";
+import { native } from "@/mobile/platform";
 import NotificationNavigation from "./components/NotificationNavigation";
 import SuspensionGuard from "./components/SuspensionGuard";
 
@@ -32,9 +33,10 @@ const App = () => (
         <PwaInstallPrompt />
         <PushNotificationSync />
         <AppBadgeSync />
-        <NativePushBridge />
-        
+
+
         <BrowserRouter>
+          {native && <NativeShell />}
           <NotificationNavigation />
           <SuspensionGuard />
           <main id="main-content">

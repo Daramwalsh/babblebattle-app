@@ -18,8 +18,10 @@ function gameTag(gameId: string): string {
 
 /** Ask the service worker to close all notifications for a specific game. */
 export async function clearGameNotifications(gameId: string): Promise<void> {
-  // Native shell (Expo) manages its own notification tray.
-  clearNativeNotifications(gameId);
+  if (isNativeApp()) {
+    await clearNativeNotifications(gameId);
+    return;
+  }
 
   const registration = await navigator.serviceWorker?.ready;
   if (!registration) return;
@@ -53,22 +55,26 @@ export function requestBadgeRefresh(): void {
 
 /** Ask the service worker to apply a specific badge count immediately. */
 export async function applyBadgeCount(count: number): Promise<void> {
+  if (isNativeApp()) {
+    await setNativeBadgeCount(count);
+    return;
+  }
+
   const registration = await navigator.serviceWorker?.ready;
   if (!registration?.active) return;
   registration.active.postMessage({ type: 'SET_BADGE', count });
 }
 
 /**
- * Native shells (Expo iOS/Android) cannot set the app-icon badge from the web
- * layer, so after the user acts we ask the server to deliver a silent,
- * data-only push carrying the authoritative badge count for this device.
+ * Synchronise the authoritative badge count across native devices
+ * without displaying a visible notification.
  */
 export async function syncNativeBadge(gameId?: string): Promise<void> {
   if (!isNativeApp()) return;
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) return;
-    await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`, {
+    const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-turn-notification`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -76,6 +82,10 @@ export async function syncNativeBadge(gameId?: string): Promise<void> {
       },
       body: JSON.stringify({ type: 'badge_sync', game_id: gameId ?? null }),
     });
+
+    if (!response.ok) {
+      throw new Error(`Badge sync failed: ${response.status}`);
+    }
   } catch (e) {
     console.warn('[Push] badge sync failed', e);
   }

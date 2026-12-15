@@ -1,3 +1,4 @@
+import { signOut as mobileSignOut } from "@/mobile/push";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ const GameMenu = ({ gameId, isMultiplayer, isMyTurn, gameStatus, onResigned, act
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await mobileSignOut();
     navigate("/");
   };
 

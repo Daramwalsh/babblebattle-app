@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { setNativeBadgeCount } from "@/lib/nativeBridge";
+import { setNativeBadgeCount, onNativeMessage } from "@/lib/nativeBridge";
 
 
 /**
@@ -29,7 +29,7 @@ const AppBadgeSync = () => {
 
   const setBadge = (count: number) => {
     badgeRef.current = count;
-    // Mirror to the native shell (Expo iOS/Android) when running inside it
+    // Mirror to the Capacitor native shell
     setNativeBadgeCount(count);
     if (!("setAppBadge" in navigator)) return;
     if (count > 0) {
@@ -128,6 +128,17 @@ const AppBadgeSync = () => {
     };
     navigator.serviceWorker?.addEventListener("message", onSwMessage);
 
+    const stopNativeMessages = onNativeMessage(message => {
+      if (
+        message.type === "PUSH_RECEIVED" ||
+        message.type === "NOTIFICATION_CLICKED" ||
+        message.type === "APP_RESUMED"
+      ) {
+        void refreshBadge(userId);
+      }
+    });
+
+
     // Periodic fallback poll every 30s
     const interval = setInterval(() => refreshBadge(userId), 30_000);
 
@@ -138,6 +149,7 @@ const AppBadgeSync = () => {
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("babble:refresh-badge", onRefreshBadge);
       navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+      stopNativeMessages();
       clearInterval(interval);
     };
   }, [userId]);

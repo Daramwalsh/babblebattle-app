@@ -1,3 +1,4 @@
+import { signOut as mobileSignOut } from "@/mobile/push";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,7 @@ const SuspensionGuard = () => {
       .maybeSingle();
     if (data) {
       setReason(data.reason || "Your account has been suspended.");
-      await supabase.auth.signOut();
+      await mobileSignOut();
       navigate("/auth", { replace: true });
     }
   }, [navigate]);

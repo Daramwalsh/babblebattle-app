@@ -1,3 +1,4 @@
+import { signOut as mobileSignOut } from "@/mobile/push";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -157,7 +158,7 @@ const Dashboard = () => {
   const { showWhatsNew, dismissWhatsNew } = useWhatsNewOverlay();
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await mobileSignOut();
     navigate("/");
   };
 

@@ -1,3 +1,4 @@
+import { sendNativePush } from "../_shared/native-push.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -8,7 +9,7 @@ const corsHeaders = {
 
 // ─── Web Push RFC 8291 encryption utilities ───
 
-function base64UrlToUint8Array(b64url: string): Uint8Array {
+function base64UrlToUint8Array(b64url: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (b64url.length % 4)) % 4);
   const base64 = (b64url + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(base64);
@@ -23,7 +24,7 @@ function uint8ArrayToBase64Url(arr: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function concatUint8Arrays(...arrays: Uint8Array[]): Uint8Array {
+function concatUint8Arrays(...arrays: Uint8Array[]): Uint8Array<ArrayBuffer> {
   const total = arrays.reduce((sum, a) => sum + a.length, 0);
   const result = new Uint8Array(total);
   let offset = 0;
@@ -87,7 +88,7 @@ async function generateVapidJwt(
 async function encryptPayload(
   payload: string,
   subscriptionKeys: { p256dh: string; auth: string }
-): Promise<{ encrypted: Uint8Array; localPublicKey: Uint8Array; salt: Uint8Array }> {
+): Promise<{ encrypted: Uint8Array<ArrayBuffer>; localPublicKey: Uint8Array; salt: Uint8Array }> {
   const encoder = new TextEncoder();
 
   // Decode subscriber keys
@@ -321,6 +322,20 @@ Deno.serve(async (req) => {
       authenticatedUserId = user.id;
     } else {
       const notifySecret = Deno.env.get("NOTIFY_SECRET");
+      if (!notifySecret) {
+        console.error("[notify] Authentication not configured");
+        return new Response(
+          JSON.stringify({ error: "Service unavailable" }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders,
+              "Content-Type": "application/json"
+            }
+          }
+        );
+      }
+
       if (notifySecret) {
         const requestSecret = req.headers.get("x-notify-secret");
         if (!requestSecret || requestSecret !== notifySecret) {
@@ -336,7 +351,6 @@ Deno.serve(async (req) => {
     const vapidPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY")!;
     const vapidSubject = Deno.env.get("VAPID_SUBJECT")!;
 
-    console.log(`[notify] VAPID pub=${vapidPublicKey?.slice(0,4)}...${vapidPublicKey?.slice(-4)}, priv=${vapidPrivateKey?.slice(0,4)}...${vapidPrivateKey?.slice(-4)}, sub=${vapidSubject}`);
 
     let targetUserId: string;
     let notificationPayload: string;
@@ -657,152 +671,68 @@ Deno.serve(async (req) => {
     const seenKeys = new Set<string>();
     const duplicateIds: string[] = [];
 
-    // Parse payload once for Expo path (which expects structured fields, not encrypted blob)
-    let parsedPayload: { title?: string; body?: string; url?: string; tag?: string; game_id?: string | null; silent?: boolean; action?: string } = {};
-    try {
-      parsedPayload = JSON.parse(notificationPayload);
-    } catch {
-      // only used for Expo path
-    }
-
-    const getExpoToken = (subData: any): string | undefined => {
-      const rawToken =
-        (typeof subData?.token === "string" && subData.token) ||
-        (typeof subData?.expo_push_token === "string" && subData.expo_push_token) ||
-        (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")
-          ? subData.endpoint.replace(/^expo:\/\//, "")
-          : undefined);
-      return typeof rawToken === "string" ? rawToken.trim() : undefined;
-    };
-
-    const getNativePlatform = (subData: any): string | undefined => {
-      const platform = typeof subData?.platform === "string" ? subData.platform.toLowerCase() : "";
-      if (platform === "android" || platform === "ios") return platform;
-      return undefined;
-    };
-
     for (const sub of subscriptions) {
       try {
         const subData = sub.subscription as any;
 
-        // Dedupe: same physical device may be registered multiple times
-        // (e.g. web bridge inserted `expo://...` row + native shell inserted
-        // `expo_push_token` row for the same ExponentPushToken). Send once.
-        const expoTokenKey = getExpoToken(subData);
-        const dedupeKey = expoTokenKey
-          ? `expo:${expoTokenKey}`
-          : typeof subData?.endpoint === "string"
-            ? `web:${subData.endpoint}`
-            : `id:${sub.id}`;
-        const platformKey = expoTokenKey && getNativePlatform(subData)
-          ? `expo-platform:${getNativePlatform(subData)}`
-          : undefined;
+        const isNative =
+          subData?.provider === "apns" ||
+          subData?.provider === "fcm";
 
-        if (seenKeys.has(dedupeKey) || (platformKey && seenKeys.has(platformKey))) {
-          console.log(`[notify] Duplicate native subscription ${sub.id} (${(platformKey || dedupeKey).slice(0, 40)}…) — skipping and cleaning up`);
+        // Ignore retired subscriptions without deleting them.
+        if (!isNative && !subData?.keys?.p256dh) continue;
+
+        if (isNative && (
+          !subData.device_token ||
+          !["sandbox", "production"].includes(subData.environment)
+        )) continue;
+
+        const dedupeKey = isNative
+          ? `native:${subData.provider}:${subData.environment}:${subData.device_token}`
+          : `web:${subData.endpoint}`;
+
+        if (seenKeys.has(dedupeKey)) {
           duplicateIds.push(sub.id);
           continue;
         }
+
         seenKeys.add(dedupeKey);
-        if (platformKey) seenKeys.add(platformKey);
 
-        // ─── Expo Push API path (native iOS/Android shell) ───
-        const isExpo =
-          subData?.expo === true ||
-          (typeof subData?.endpoint === "string" && subData.endpoint.startsWith("expo://")) ||
-          (typeof subData?.token === "string" && subData.token.startsWith("ExponentPushToken")) ||
-          (typeof subData?.expo_push_token === "string" && subData.expo_push_token.startsWith("ExponentPushToken"));
-
-        if (isExpo) {
-          const token = getExpoToken(subData);
-
-          if (!token || !/^ExponentPushToken\[.+\]$/.test(token)) {
-            console.error(`[notify] Invalid Expo token for ${sub.id}, will clean up`);
-            expiredIds.push(sub.id);
+        if (
+          subData?.provider === "apns" ||
+          subData?.provider === "fcm"
+        ) {
+          if (
+            !subData.device_token ||
+            !subData.environment
+          ) {
+            console.warn("[notify] Invalid native subscription");
             continue;
           }
 
-          const platform: string = typeof subData?.platform === "string" ? subData.platform : "unknown";
-          const isSilent = parsedPayload.silent === true;
-          const collapseId = parsedPayload.tag || "babble-general";
-
-          // Android has no silent-push equivalent: Expo/FCM renders every push
-          // it delivers, so a data-only badge sync surfaces as a blank
-          // notification. Skip it — the shell updates the badge in-app.
-          if (isSilent && platform !== "ios") {
-            console.log(`[notify] Skipping silent push for non-iOS subscription ${sub.id}`);
-            continue;
-          }
-
-          // Android requires a notification channel registered by the native shell
-          // with the same channelId for the notification to surface. The Expo shell
-          // must register a channel with ID "default".
-          const expoMessage: Record<string, unknown> = {
-
-            to: token,
-            badge: badgeCount,
-            // Collapse/replace: a newer alert for the same game supersedes the old
-            // one instead of stacking in the tray.
-            collapseKey: collapseId,
-            categoryId: collapseId,
-            data: {
-              url: parsedPayload.url || "/dashboard",
-              tag: parsedPayload.tag,
-              badge: badgeCount,
-              game_id: parsedPayload.game_id,
-              action: parsedPayload.action ?? (isSilent ? "clear" : "show"),
-              silent: isSilent,
+          const result = await sendNativePush(
+            {
+              provider: subData.provider,
+              device_token: subData.device_token,
+              environment: subData.environment,
             },
-          };
+            notificationPayload,
+            badgeCount
+          );
 
-          if (isSilent) {
-            // Data-only: wake the shell so it can update the badge / dismiss
-            // notifications without showing anything to the user.
-            expoMessage.priority = "normal";
-            expoMessage._contentAvailable = true;
-          } else {
-            expoMessage.title = parsedPayload.title || "BabbleBattle";
-            expoMessage.body = parsedPayload.body || "";
-            expoMessage.sound = "default";
-            expoMessage.priority = "high";
-            expoMessage.channelId = "default";
-            if (platform === "android") {
-              // Helps Android render the notification with a stable group/icon color
-              expoMessage.icon = "/pwa-192x192.png";
-            }
-          }
-
-
-          const expoResp = await fetch("https://exp.host/--/api/v2/push/send", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-              "Accept-Encoding": "gzip, deflate",
-            },
-            body: JSON.stringify(expoMessage),
-          });
-
-          if (!expoResp.ok) {
-            const txt = await expoResp.text();
-            console.error(`[notify] ✗ Expo push HTTP ${expoResp.status} for ${sub.id}: ${txt}`);
-            continue;
-          }
-
-          const expoJson = await expoResp.json().catch(() => null) as any;
-          const ticket = expoJson?.data;
-          if (ticket?.status === "ok") {
-            console.log(`[notify] ✓ Expo push sent to ${sub.id}`);
+          if (result.ok) {
             sent++;
-          } else if (ticket?.status === "error") {
-            const errCode = ticket?.details?.error;
-            console.error(`[notify] ✗ Expo error for ${sub.id}: ${ticket.message} (${errCode})`);
-            if (errCode === "DeviceNotRegistered") {
-              expiredIds.push(sub.id);
-            }
+            console.log(
+              `[notify] ${subData.provider} accepted ${sub.id}`
+            );
+          } else if (result.expired) {
+            expiredIds.push(sub.id);
           } else {
-            console.error(`[notify] ✗ Expo unexpected response for ${sub.id}:`, expoJson);
+            console.error(
+              `[notify] Native push failed: ${result.status} ${result.reason ?? ""}`
+            );
           }
+
           continue;
         }
 

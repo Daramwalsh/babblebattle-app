@@ -894,6 +894,22 @@ export type Database = {
       }
     }
     Functions: {
+      unregister_native_push: {
+        Args: {
+          p_installation_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      register_native_push: {
+        Args: {
+          p_provider: string
+          p_device_token: string
+          p_installation_id: string
+          p_environment: string
+        }
+        Returns: undefined
+      }
       _force_resign: {
         Args: { p_game_id: string; p_user_id: string }
         Returns: undefined
